@@ -2,6 +2,8 @@
 
 **Cansado, Liso e Tentando.** Escolha sua escala, seu salário e sua sorte em um jogo de pixel art sobre trabalho, boletos e vida adulta no Brasil.
 
+**[Jogar agora no navegador](https://manuelamariano.github.io/clt-simulator/)**
+
 ![Tela do jogo com as vagas do TrampoJá abertas no celular](docs/capturas/jogo.png)
 
 ## O jogo
@@ -35,13 +37,6 @@ python3 -m http.server 8000
 ```
 
 Abra <http://localhost:8000>. O `index.html` não funciona aberto direto do disco, porque o navegador bloqueia os arquivos de dados.
-
-## Publicar no GitHub Pages
-
-1. Envie o conteúdo desta pasta para um repositório.
-2. No GitHub, abra **Settings > Pages**.
-3. Em **Source**, escolha **Deploy from a branch**, a branch `main` e a pasta `/ (root)`.
-4. Salve e aguarde alguns minutos. O endereço aparece na mesma página.
 
 O jogo não usa servidor, cadastro, serviço pago nem inteligência artificial para funcionar.
 
