@@ -246,7 +246,7 @@ export class UI {
   actionCard({ act, ok, reason, effects, periods }, after) {
     const names = Object.fromEntries(this.data.npcs.map((n) => [n.id, n.name]));
     return el('button', { type: 'button', class: 'action', disabled: !ok, data: { key: `act-${act.id}` }, onClick: () => { after?.(); if (act.job) this.workDialog(); else this.doActivity(act, periods, effects); } },
-      el('span', { class: 'action-top' }, el('strong', {}, act.name), el('em', {}, periods ? `${periods} período${periods > 1 ? 's' : ''}` : 'na hora')), el('small', {}, act.desc), effectChips(effects, names), act.sleep ? el('small', {}, `Você acorda com cerca de ${act.sleep > 48 ? 'mais' : 'menos'} energia que o normal.`) : null, ok ? null : el('small', { class: 'why' }, reason));
+      el('span', { class: 'action-top' }, el('strong', {}, act.name), el('em', {}, periods ? `${periods} período${periods > 1 ? 's' : ''}` : 'na hora')), el('small', {}, act.desc), effectChips(effects, names), act.sleep ? el('small', {}, `Você acorda com ${act.sleep > 48 ? 'mais' : 'menos'} energia que o normal.`) : null, ok ? null : el('small', { class: 'why' }, reason));
   }
 
   renderPhone(reset = false) {
