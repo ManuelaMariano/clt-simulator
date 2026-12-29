@@ -1,6 +1,8 @@
 # CLT Simulator
 
-**Cansado, Liso e Tentando.** Escolha sua escala, seu salário e sua sorte em um jogo de pixel art sobre trabalho, boletos e vida adulta no Brasil.
+**Cansado, Liso e Tentando.**
+
+Jogo em pixel art sobre trabalho, boletos e vida adulta no Brasil. Escolha sua escala, seu salário e sua sorte. **154 eventos, 51 conquistas e 9 finais.** JavaScript puro, sem frameworks.
 
 **[Jogar agora no navegador](https://manuelamariano.github.io/clt-simulator/)**
 
