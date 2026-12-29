@@ -1,0 +1,19 @@
+[
+  {"id":"computador","name":"Computador","priceCents":140000,"scene":"quarto","desc":"Freelance rende 20% a mais e estudar rende 15% a mais.","perks":{"freelanceBonus":0.2,"studyBonus":0.15}},
+  {"id":"videogame","name":"Videogame","priceCents":90000,"scene":"sala","desc":"Jogar passa a aliviar 15 de estresse e dar 12 de felicidade.","perks":{"gaming":true}},
+  {"id":"ar","name":"Ar-condicionado","priceCents":110000,"scene":"quarto","desc":"+8 de energia ao dormir. A conta de luz sobe R$ 45.","perks":{"sleepBonus":8,"powerCents":4500}},
+  {"id":"cama","name":"Cama melhor","priceCents":75000,"scene":"quarto","desc":"+7 de energia e +1 de saúde ao dormir.","perks":{"sleepBonus":7,"sleepHealth":1}},
+  {"id":"planta","name":"Jiboia no vaso","priceCents":4500,"scene":"sala","desc":"+1 de felicidade por dia. Aceita conversa.","perks":{"dailyHappiness":1}},
+  {"id":"poster","name":"Pôster retrô","priceCents":3500,"scene":"quarto","desc":"+1 de felicidade por dia. Esconde a infiltração.","perks":{"dailyHappiness":1}},
+  {"id":"luzes","name":"Fita de LED","priceCents":6000,"scene":"quarto","desc":"-1 de estresse por dia. Seu quarto virou cenário de vídeo.","perks":{"dailyStress":-1}},
+  {"id":"roupas","name":"Roupa social","priceCents":16000,"scene":"quarto","desc":"+1 de reputação por dia trabalhado.","perks":{"workReputation":1}},
+  {"id":"bicicleta","name":"Bicicleta","priceCents":48000,"scene":"praca","desc":"Zera o transporte do próximo mês, dá +2 de saúde por dia de trabalho e evita eventos de ônibus.","perks":{"bike":true}},
+  {"id":"celular","name":"Celular novo","priceCents":120000,"scene":"quarto","desc":"Publicações no Social rendem o dobro.","perks":{"socialBonus":true}},
+  {"id":"airfryer","name":"Air fryer","priceCents":32000,"scene":"cozinha","desc":"Cozinhar tira 10 a mais de fome e dá +2 de felicidade.","perks":{"cookBonus":true}},
+  {"id":"geladeira","name":"Geladeira nova","priceCents":130000,"scene":"cozinha","desc":"Compras no mercado rendem 2 porções a mais. A antiga para de quebrar.","perks":{"extraPortions":2}},
+  {"id":"viagem","name":"Viagem dos sonhos","priceCents":280000,"scene":"sala","desc":"Na chegada: +40 de felicidade e -50 de estresse. A foto fica na parede.","perks":{"trip":true},"life":true},
+  {"id":"moto","name":"Moto usada","priceCents":720000,"scene":"ponto","desc":"Sem ônibus: o transporte vira R$ 110 de combustível, e o caminho não cansa.","perks":{"vehicleCents":11000},"life":true},
+  {"id":"carro","name":"Carro usado","priceCents":2100000,"scene":"ponto","desc":"Sem ônibus: o transporte vira R$ 380 de combustível e seguro, e +3 de felicidade por dia.","perks":{"vehicleCents":38000,"dailyHappiness":3},"life":true},
+  {"id":"apartamento","name":"Entrada do apartamento","priceCents":3800000,"scene":"quarto","desc":"Seu aluguel cai pela metade e vira prestação. É seu!","perks":{"ownHome":true},"life":true},
+  {"id":"ventilador","name":"Ventilador","priceCents":11000,"scene":"sala","desc":"+3 de energia ao dormir. Fala \"aaaaa\" com voz de robô.","perks":{"sleepBonus":3}}
+]

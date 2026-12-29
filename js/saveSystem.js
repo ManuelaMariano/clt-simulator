@@ -1,0 +1,181 @@
+/** Saves em LocalStorage: três slots, cópia de segurança, versão, importação e exportação. */
+import { ATTRIBUTES, JOB_STATS, MODES, SAVE_VERSION, buildJob, clamp } from './gameState.js';
+import { absoluteDay } from './calendar.js';
+import { OBJECTIVES, pickObjectives } from './objectives.js';
+
+export const SLOTS = [1, 2, 3];
+// O prefixo é do nome antigo do jogo. Mudá-lo apagaria as partidas de quem já jogava.
+const PREFIX = 'sobrou-mes';
+const EXPORT_ID = 'clt-simulator';
+const key = (slot) => `${PREFIX}:slot:${slot}`;
+const backupKey = (slot) => `${key(slot)}:backup`;
+/** Cópia intocada do save antigo, feita antes de migrar. */
+export const migrationKey = (slot, version) => `${key(slot)}:v${version}`;
+
+// ---------- Migração da versão 1 (quando o jogo se chamava Sobrou Mês)
+/** Cada profissão antiga vira um conjunto equivalente de condições de trabalho. */
+const OLD_JOBS = {
+  estagiario: { kind: 'estagio', scale: 'meio', shift: 'vespertino', level: 0, benefits: {}, names: ['Estagiário(a)', 'Assistente', 'Analista júnior'] },
+  atendente: { kind: 'clt', scale: '6x1', shift: 'comercial', level: 1, benefits: { vr: 45000 }, names: ['Atendente', 'Atendente sênior', 'Supervisor(a) de loja'] },
+  auxiliar: { kind: 'clt', scale: '5x2', shift: 'comercial', level: 1, benefits: { vr: 33000 }, names: ['Auxiliar administrativo', 'Assistente administrativo', 'Analista administrativo'] },
+  ecommerce: { kind: 'clt', scale: '5x2', shift: 'comercial', level: 2, benefits: { vr: 33000 }, names: ['Analista de e-commerce', 'E-commerce pleno', 'Coordenação de e-commerce'] },
+  designer: { kind: 'clt', scale: '5x2', shift: 'comercial', level: 2, benefits: { vr: 33000 }, names: ['Designer', 'Designer pleno', 'Direção de arte'] },
+  dev: { kind: 'clt', scale: '5x2', shift: 'comercial', level: 2, benefits: { vr: 33000 }, names: ['Desenvolvimento', 'Desenvolvimento pleno', 'Desenvolvimento sênior'] },
+  freelancer: { kind: 'freelancer', names: ['Freelancer', 'Freelancer', 'Estúdio próprio'] },
+};
+/** Eventos de uma profissão só que viraram eventos universais. */
+const OLD_EVENTS = {
+  ecom_recusado: 'trab_recusado', ecom_100: 'trab_100', ecom_estoque: 'trab_conta', ecom_barras: 'trab_etiqueta', ecom_troca: 'trab_troca', ecom_queda: 'trab_queda', est_cafe: 'trab_cafe', est_impressora: 'trab_impressora',
+  ate_cliente: 'trab_gerente', ate_gorjeta: 'auto_gorjeta', aux_planilha: 'trab_planilha', aux_ar: 'trab_ar', des_logo: 'fre_impacto', des_final: 'fre_final', dev_sexta: 'trab_sexta', dev_maquina: 'trab_comigo', promocao: 'trab_elogio',
+};
+
+function migrateV1(old, data) {
+  const s = structuredClone(old);
+  const rename = (id) => OLD_EVENTS[id] ?? id;
+  const map = OLD_JOBS[s.job.id];
+  if (!map) throw new Error('Profissão antiga desconhecida.');
+  const boss = map.kind !== 'freelancer';
+  const conditions = { kind: s.job.active ? map.kind : 'desempregado', title: map.names[s.job.level] ?? map.names[0], salaryCents: s.job.salaryCents, scale: map.scale, shift: map.shift, mode: 'presencial', benefits: map.benefits, level: boss ? (map.level ?? 0) + s.job.level : 0, free: true };
+  const today = absoluteDay(s.month, s.day);
+  s.job = {
+    ...buildJob(data, conditions), streak: s.job.streak ?? 0, everFired: !!s.job.everFired, startAbs: Math.min(1, today) - 30,
+    monthsHere: s.month - 1, yearMonths: (s.month - 1) % 12, absences: s.stats.absences ?? 0,
+  };
+  if (s.job.active && boss) Object.assign(s.job, { prod: 60, stability: clamp(s.attrs.reputation, 20, 90), team: clamp(s.npcs.duda.affinity, 20, 90) });
+  s.version = 2;
+  s.mode = s.month > 1 ? 'vida' : 'desafio';
+  s.custom = null;
+  s.age = null;
+  s.travel = 'onibus';
+  s.study = { active: true, period: 2 };
+  s.wallets = { va: 0, vr: 0 };
+  s.paidOnce = [];
+  s.delayedMonth = null;
+  s.self = { clients: 45, stock: 2, level: map.kind === 'freelancer' ? Math.min(4, old.job.level) : 0, baseXp: s.xp, earnedCents: 0 };
+  s.market = { vacancies: [], number: 24, applications: [], interview: null, helpMonth: 0 };
+  s.life = { ...s.stats.counters };
+  s.months = [];
+  s.startedInDebt = false;
+  s.workedNight = false;
+  s.stats.startNetCents = s.stats.startMoneyCents;
+  s.routine = { night: 'descansar', eat: true, pay: true, ...s.routine, work: 'normal', ask: true };
+  if (s.pending.some((p) => p.id === 'promocao') && !s.flags.includes('promovido')) s.flags.push('promovido');
+  s.pending = s.pending.map((p) => (p.id ? { ...p, id: rename(p.id) } : p));
+  s.scheduled = s.scheduled.map((x) => ({ ...x, event: rename(x.event) }));
+  s.eventDays = Object.fromEntries(Object.entries(s.eventDays).map(([id, d]) => [rename(id), d]));
+  delete s.gigDone;
+  s.objectives = s.mode === 'desafio' ? pickObjectives(s) : [];
+  return s;
+}
+
+/** MIGRATIONS[n] leva um save da versão n para a n + 1. */
+const MIGRATIONS = { 1: migrateV1 };
+
+const isInt = Number.isSafeInteger;
+const isObj = (o) => o !== null && typeof o === 'object' && !Array.isArray(o);
+
+/** Confere a estrutura inteira. Devolve a lista de problemas (vazia = válido). */
+export function validateState(state, data) {
+  const errors = [];
+  const need = (ok, msg) => { if (!ok) errors.push(msg); };
+  if (!isObj(state)) return ['O arquivo não contém uma partida.'];
+  need(state.version === SAVE_VERSION, 'Versão desconhecida.');
+  need(typeof state.name === 'string' && state.name.length > 0 && state.name.length <= 16, 'Nome inválido.');
+  need(isInt(state.rng) && state.rng >= 0, 'Seed inválida.');
+  need(isInt(state.month) && state.month >= 1 && state.month < 1000, 'Mês inválido.');
+  need(isInt(state.day) && state.day >= 1 && state.day <= data.config.days, 'Dia inválido.');
+  need(isInt(state.period) && state.period >= 0 && state.period <= 3, 'Período inválido.');
+  need(isObj(state.attrs) && ATTRIBUTES.every((k) => isInt(state.attrs[k]) && state.attrs[k] >= 0 && state.attrs[k] <= 100), 'Atributos fora dos limites.');
+  need(isInt(state.xp) && state.xp >= 0, 'Experiência inválida.');
+  need(isInt(state.moneyCents) && state.moneyCents >= 0 && isInt(state.reserveCents) && state.reserveCents >= 0, 'Dinheiro inválido.');
+  for (const [field, group] of [['difficulty', 'difficulties'], ['housing', 'housing'], ['personality', 'personalities']]) need(Object.hasOwn(data.config[group], state[field] ?? ''), `Opção inválida: ${field}.`);
+const jobs = data.jobs;
+  const validJob = (j) => isObj(j) && Object.hasOwn(jobs.kinds, j.kind ?? '') && typeof j.active === 'boolean' && typeof j.title === 'string' && j.title.length <= 40 && isInt(j.salaryCents) && j.salaryCents >= 0
+    && isInt(j.level) && j.level >= 0 && j.level <= 9 && Object.hasOwn(jobs.scales, j.scale ?? '') && Object.hasOwn(jobs.shifts, j.shift ?? '') && Object.hasOwn(jobs.modes, j.mode ?? '') && isObj(j.benefits)
+    && Object.entries(j.benefits).every(([k, v]) => Object.hasOwn(jobs.benefits, k) && (v === true || (isInt(v) && v >= 0))) && Array.isArray(j.offDays) && isInt(j.offset) && isInt(j.startAbs) && isInt(j.monthsHere)
+    && isInt(j.warnings) && isInt(j.env) && Object.keys(JOB_STATS).every((k) => isInt(j[k]) && j[k] >= 0 && j[k] <= 100);
+  need(validJob(state.job), 'Emprego inválido.');
+  need(MODES.includes(state.mode), 'Modo de jogo inválido.');
+  need(isObj(state.study) && typeof state.study.active === 'boolean' && [0, 1, 2].includes(state.study.period), 'Estudos inválidos.');
+  need(isObj(state.wallets) && ['va', 'vr'].every((k) => isInt(state.wallets[k]) && state.wallets[k] >= 0), 'Vales inválidos.');
+  need(isObj(state.self) && ['clients', 'stock', 'level', 'earnedCents'].every((k) => isInt(state.self[k]) && state.self[k] >= 0) && state.self.level <= 4, 'Negócio inválido.');
+  const validVacancy = (v) => isObj(v) && isInt(v.number) && isInt(v.minKnowledge) && isInt(v.minXp) && validJob(v.job);
+  need(isObj(state.market) && Array.isArray(state.market.vacancies) && state.market.vacancies.every(validVacancy) && Array.isArray(state.market.applications)
+    && state.market.applications.every((a) => isObj(a) && typeof a.id === 'string' && typeof a.status === 'string' && validVacancy(a.vacancy)), 'Vagas inválidas.');
+  const talk = state.market?.interview;
+  need(talk === null || (isObj(talk) && Array.isArray(talk.questions) && talk.questions.every((q) => data.interviews.some((x) => x.id === q)) && isInt(talk.index) && talk.index >= 0 && talk.index < talk.questions.length && Array.isArray(talk.tones) && state.market.applications.some((a) => a.id === talk.app)), 'Entrevista inválida.');
+  need(isObj(state.life) && Array.isArray(state.months) && Array.isArray(state.objectives) && state.objectives.every((o) => Object.hasOwn(OBJECTIVES, o)), 'Histórico inválido.');
+  need(isObj(state.look) && ['skin', 'hair', 'hairColor', 'outfit', 'acc'].every((k) => isInt(state.look[k]) && state.look[k] >= 0 && state.look[k] < 12), 'Aparência inválida.');
+  const listOf = (arr, test) => Array.isArray(arr) && arr.every(test);
+  need(listOf(state.bills, (b) => isObj(b) && typeof b.id === 'string' && typeof b.name === 'string' && isInt(b.cents) && b.cents >= 0 && isInt(b.baseCents) && isInt(b.day) && isInt(b.month)), 'Contas inválidas.');
+  need(isObj(state.card) && isInt(state.card.limitCents) && listOf(state.card.charges, (c) => isObj(c) && isInt(c.cents) && c.cents >= 0 && isInt(c.invoice)), 'Cartão inválido.');
+  need(listOf(state.debts, (d) => isObj(d) && isInt(d.cents) && d.cents >= 0 && typeof d.dailyRate === 'number'), 'Dívidas inválidas.');
+  need(listOf(state.ledger, (l) => isObj(l) && isInt(l.cents) && typeof l.desc === 'string'), 'Extrato inválido.');
+  need(listOf(state.items, (i) => data.items.some((x) => x.id === i)), 'Itens inválidos.');
+  need(listOf(state.pending, (p) => isObj(p) && ((p.exam && data.config.exams[state.day]) || (['promocao', 'efetivacao'].includes(p.work) && isInt(p.salaryCents)) || data.events.some((e) => e.id === p.id))), 'Eventos inválidos.');
+  need(isObj(state.npcs) && data.npcs.every((n) => isObj(state.npcs[n.id]) && isInt(state.npcs[n.id].affinity) && Array.isArray(state.npcs[n.id].history)), 'Relacionamentos inválidos.');
+  need(isObj(state.chat) && listOf(state.chat.inbox, (c) => isObj(c) && data.chats.some((x) => x.id === c.id)) && Array.isArray(state.chat.done), 'Conversas inválidas.');
+  need(isObj(state.stats) && isObj(state.stats.counters) && isObj(state.stats.byCategory) && isObj(state.stats.exams) && Array.isArray(state.stats.decisions) && isObj(state.stats.startAttrs), 'Estatísticas inválidas.');
+  need(isObj(state.limits) && isObj(state.limits.day) && isObj(state.limits.week) && isObj(state.limits.last), 'Limites inválidos.');
+  need(isObj(state.today) && Array.isArray(state.today.notes) && isObj(state.eventDays) && isObj(state.routine), 'Dados do dia inválidos.');
+  for (const f of ['deliveries', 'purchases', 'flags', 'scheduled', 'feed', 'gigs', 'history', 'notifications', 'unlocked', 'salaryMonths', 'paidOnce']) need(Array.isArray(state[f]), `Lista ausente: ${f}.`);
+  return errors;
+}
+
+function parse(text, data) {
+  let state = JSON.parse(text);
+  if ([PREFIX, EXPORT_ID].includes(state?.game)) state = state.state;
+  const from = state?.version;
+  while (isObj(state) && state.version < SAVE_VERSION && MIGRATIONS[state.version]) {
+    try { state = MIGRATIONS[state.version](state, data); } catch { throw new Error('Não consegui converter esta partida antiga.'); }
+  }
+  const errors = validateState(state, data);
+  if (errors.length) throw new Error(errors[0]);
+  return { state, from };
+}
+
+export class SaveSystem {
+  constructor(data, storage) {
+    this.data = data;
+    this.storage = storage;
+  }
+
+  #get(k) { try { return this.storage.getItem(k); } catch { return null; } }
+  #set(k, v) { try { this.storage.setItem(k, v); return true; } catch { return false; } }
+
+  /** Grava e guarda a versão anterior como cópia de segurança. */
+  save(slot, state) {
+    const previous = this.#get(key(slot));
+    if (previous) this.#set(backupKey(slot), previous);
+    return this.#set(key(slot), JSON.stringify(state));
+  }
+
+  /** Lê um slot. Se estiver corrompido, tenta a cópia de segurança. */
+  load(slot) {
+    const main = this.#get(key(slot));
+    const backup = this.#get(backupKey(slot));
+    if (!main && !backup) return { ok: false, empty: true };
+    for (const [text, recovered] of [[main, false], [backup, true]]) {
+      if (!text) continue;
+      try {
+        const { state, from } = parse(text, this.data);
+        const migrated = from < SAVE_VERSION;
+        // O arquivo original fica guardado antes de qualquer gravação na versão nova
+        if (migrated && !this.#get(migrationKey(slot, from))) this.#set(migrationKey(slot, from), text);
+        return { ok: true, state, recovered, migrated };
+      } catch { /* tenta a próxima cópia */ }
+    }
+    return { ok: false, corrupted: true, reason: 'Este save está corrompido e a cópia de segurança também.' };
+  }
+
+  remove(slot) { try { this.storage.removeItem(key(slot)); this.storage.removeItem(backupKey(slot)); this.storage.removeItem(migrationKey(slot, 1)); } catch { /* armazenamento bloqueado */ } }
+  exportText(state) { return JSON.stringify({ game: EXPORT_ID, exportedAt: new Date().toISOString(), state }, null, 2); }
+  importText(text) {
+    if (text.length > 3_000_000) return { ok: false, reason: 'Arquivo grande demais para ser um save.' };
+    try { const { state, from } = parse(text, this.data); return { ok: true, state, migrated: from < SAVE_VERSION }; }
+    catch (e) { return { ok: false, reason: e instanceof SyntaxError ? 'O arquivo não é um JSON válido.' : e.message }; }
+  }
+
+  readJson(name, fallback) { try { const v = JSON.parse(this.#get(`${PREFIX}:${name}`)); return isObj(v) ? { ...fallback, ...v } : fallback; } catch { return fallback; } }
+  writeJson(name, value) { return this.#set(`${PREFIX}:${name}`, JSON.stringify(value)); }
+}

@@ -1,0 +1,56 @@
+/** Pequenos utilitários de tela. Todo texto entra como texto, nunca como HTML. */
+import { icon } from './art.js';
+import { ATTR_NAMES, BAD_WHEN_HIGH, JOB_STATS } from './gameState.js';
+import { formatMoney } from './economy.js';
+
+export function el(tag, props = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(props ?? {})) {
+    if (v === undefined || v === null || v === false) continue;
+    if (k === 'class') node.className = v;
+    else if (k === 'style') node.style.cssText = v;
+    else if (k.startsWith('on')) node.addEventListener(k.slice(2).toLowerCase(), v);
+    else if (k === 'data') Object.assign(node.dataset, v);
+    else if (k in node && k !== 'list' && !k.startsWith('aria')) node[k] = v;
+    else node.setAttribute(k, v === true ? '' : v);
+  }
+  node.append(...children.flat(Infinity).filter((c) => c !== null && c !== undefined && c !== false));
+  return node;
+}
+
+const SVG = 'http://www.w3.org/2000/svg';
+export function svg(tag, attrs = {}, ...children) {
+  const node = document.createElementNS(SVG, tag);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+  node.append(...children.flat());
+  return node;
+}
+
+export const button = (label, onClick, { cls = '', ico, ...props } = {}) =>
+  el('button', { type: 'button', class: `btn ${cls}`, onClick, ...props }, ico ? icon(ico, 18) : null, el('span', {}, label));
+
+const ORDER = ['moneyCents', 'energy', 'happiness', 'health', 'hunger', 'stress', 'knowledge', 'reputation', 'social', 'xp'];
+
+/** Etiquetas de efeito: verde é bom para você, vermelho é ruim. */
+export function effectChips(fx, names = {}) {
+  const chips = [];
+  for (const key of ORDER) {
+    const v = fx?.[key];
+    if (!v) continue;
+    const good = BAD_WHEN_HIGH.has(key) ? v < 0 : v > 0;
+    const text = key === 'moneyCents' ? `${v > 0 ? '+' : '-'}${formatMoney(Math.abs(v))}` : `${v > 0 ? '+' : ''}${v} ${key === 'xp' ? 'experiência' : ATTR_NAMES[key].toLowerCase()}`;
+    chips.push(el('span', { class: `chip ${good ? 'good' : 'bad'}` }, icon(key === 'moneyCents' ? 'money' : key === 'xp' ? 'star' : key, 14), text));
+  }
+  const chip = (good, ico, text) => chips.push(el('span', { class: `chip ${good ? 'good' : 'bad'}` }, icon(ico, 14), text));
+  if (fx?.range) chips.unshift(el('span', { class: 'chip good' }, icon('money', 14), `${formatMoney(fx.range[0])} a ${formatMoney(fx.range[1])}`));
+  if (fx?.va) chip(false, 'cart', `-${formatMoney(-fx.va)} no vale-alimentação`);
+  if (fx?.vr) chip(false, 'food', `-${formatMoney(-fx.vr)} no vale-refeição`);
+  if (fx?.clients) chip(fx.clients > 0, 'social', `${fx.clients > 0 ? '+' : ''}${fx.clients} clientela`);
+  if (fx?.salaryPct) chip(fx.salaryPct > 0, 'money', `${fx.salaryPct > 0 ? '+' : ''}${fx.salaryPct}% de salário`);
+  if (fx?.warning) chip(false, 'stress', 'advertência');
+  if (fx?.offer) chip(true, 'trampos', 'proposta no TrampoJá');
+  for (const [key, v] of Object.entries(fx?.job ?? {})) if (v) chip(key === 'burnout' ? v < 0 : v > 0, 'work', `${v > 0 ? '+' : ''}${v} ${JOB_STATS[key].toLowerCase()}`);
+  for (const [id, v] of Object.entries(fx?.affinity ?? {})) if (names[id]) chips.push(el('span', { class: `chip ${v > 0 ? 'good' : 'bad'}` }, icon('heart', 14), `${v > 0 ? '+' : ''}${v} ${names[id]}`));
+  if (fx?.counters?.portions) chips.push(el('span', { class: 'chip good' }, icon('food', 14), `+${fx.counters.portions} porções`));
+  return el('div', { class: 'chips' }, chips.length ? chips : el('span', { class: 'chip' }, 'Sem efeito imediato'));
+}

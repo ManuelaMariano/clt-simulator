@@ -1,0 +1,479 @@
+{
+ "kinds": {
+  "clt": {
+   "name": "CLT",
+   "desc": "Salário fixo, benefícios e escala definida. E um chefe.",
+   "good": "Renda previsível, benefícios e promoções",
+   "bad": "Horário fixo, cobrança e risco de demissão",
+   "boss": true,
+   "salaryRange": [
+    120000,
+    1000000
+   ],
+   "scales": [
+    "5x2",
+    "5x2alt",
+    "6x1",
+    "12x36",
+    "meio",
+    "flex"
+   ],
+   "benefits": true,
+   "startFactor": 0.3
+  },
+  "estagio": {
+   "name": "Estágio",
+   "desc": "Meio período, muito aprendizado e um crachá provisório.",
+   "good": "Ganha conhecimento em todo expediente",
+   "bad": "Bolsa menor e sem bônus",
+   "boss": true,
+   "salaryRange": [
+    90000,
+    200000
+   ],
+   "salaryCents": 140000,
+   "scales": [
+    "meio"
+   ],
+   "learn": 4,
+   "xpFactor": 1.3,
+   "benefits": [
+    "vt",
+    "vr"
+   ],
+   "startFactor": 0.38
+  },
+  "aprendiz": {
+   "name": "Jovem aprendiz",
+   "desc": "Primeiro emprego: menos horas, menos dinheiro, menos cobrança.",
+   "good": "A menor pressão do jogo e contas mais baixas",
+   "bad": "A menor renda",
+   "boss": true,
+   "salaryRange": [
+    70000,
+    130000
+   ],
+   "salaryCents": 100000,
+   "scales": [
+    "meio"
+   ],
+   "learn": 3,
+   "xpFactor": 1.15,
+   "benefits": [
+    "vt",
+    "vr"
+   ],
+   "startFactor": 0.6,
+   "easy": 0.55
+  },
+  "freelancer": {
+   "name": "Freelancer",
+   "desc": "Projetos por conta própria. A renda depende da sua carteira de clientes.",
+   "good": "Trabalha em casa e escolhe os dias",
+   "bad": "Sem projeto, sem dinheiro",
+   "self": true,
+   "refCents": 220000,
+   "startCents": 90000,
+   "costCents": 6000,
+   "costName": "Ferramentas e assinaturas",
+   "activity": "projeto",
+   "payCents": [
+    6200,
+    10400
+   ],
+   "weekLimit": 5,
+   "ladder": [
+    "Primeiros clientes",
+    "Carteira formada",
+    "Requisitado(a)",
+    "Especialista",
+    "Estúdio próprio"
+   ]
+  },
+  "autonomo": {
+   "name": "Autônomo(a)",
+   "desc": "Você faz a sua agenda, compra o material e atende na rua ou no ponto.",
+   "good": "Atende até seis vezes por semana, em qualquer horário",
+   "bad": "Cansa mais e tem custo de material",
+   "self": true,
+   "refCents": 230000,
+   "startCents": 90000,
+   "costCents": 22000,
+   "costName": "Material e deslocamento",
+   "activity": "atender",
+   "payCents": [
+    5900,
+    9600
+   ],
+   "weekLimit": 6,
+   "ladder": [
+    "Começando na raça",
+    "Conhecido(a) no bairro",
+    "Agenda cheia",
+    "Referência na área",
+    "Equipe própria"
+   ]
+  },
+  "empreendedor": {
+   "name": "Empreendedor(a)",
+   "desc": "Um pequeno negócio com estoque, custos fixos e dias imprevisíveis.",
+   "good": "O maior potencial de ganho",
+   "bad": "Começa com dívida, e dia fraco também tem custo",
+   "self": true,
+   "refCents": 260000,
+   "startCents": 140000,
+   "startDebtCents": 90000,
+   "costCents": 42000,
+   "costName": "Custos do negócio",
+   "activity": "abrir",
+   "payCents": [
+    8400,
+    24500
+   ],
+   "weekLimit": 5,
+   "ladder": [
+    "Portinha aberta",
+    "Clientela fiel",
+    "Negócio de verdade",
+    "Segunda unidade",
+    "Rede própria"
+   ]
+  },
+  "desempregado": {
+   "name": "Desempregado(a)",
+   "desc": "Sem salário por enquanto. Bicos, ajuda da família e o TrampoJá seguram as pontas.",
+   "good": "Tempo livre, mais bicos por semana e contas menores",
+   "bad": "Nenhuma renda garantida",
+   "refCents": 150000,
+   "startCents": 130000
+  }
+ },
+ "scales": {
+  "5x2": {
+   "name": "5x2, folga no fim de semana",
+   "short": "5x2",
+   "desc": "Segunda a sexta. Feriado é feriado.",
+   "holiday": true
+  },
+  "5x2alt": {
+   "name": "5x2, folgas alternadas",
+   "short": "5x2 alternada",
+   "desc": "Dois dias de folga por semana, que mudam a cada semana."
+  },
+  "6x1": {
+   "name": "6x1",
+   "short": "6x1",
+   "desc": "Seis dias de trabalho para um de folga. Inclusive nos feriados."
+  },
+  "12x36": {
+   "name": "12x36",
+   "short": "12x36",
+   "desc": "Um dia puxado, outro de folga. O calendário não quer saber de domingo."
+  },
+  "meio": {
+   "name": "Meio período",
+   "short": "Meio período",
+   "desc": "Um período por dia, de segunda a sexta.",
+   "holiday": true
+  },
+  "flex": {
+   "name": "Jornada flexível",
+   "short": "Flexível",
+   "desc": "De segunda a sexta, no período que você escolher. A entrega é cobrada.",
+   "holiday": true
+  },
+  "custom": {
+   "name": "Dias escolhidos por você",
+   "short": "Personalizada",
+   "desc": "Você marca os dias de folga.",
+   "holiday": true
+  }
+ },
+ "shifts": {
+  "matutino": {
+   "name": "Matutino",
+   "hours": "6h às 14h",
+   "desc": "Libera a tarde, mas o despertador toca às 5h."
+  },
+  "vespertino": {
+   "name": "Vespertino",
+   "hours": "14h às 22h",
+   "desc": "Manhã livre. A noite fica no trabalho."
+  },
+  "comercial": {
+   "name": "Comercial",
+   "hours": "9h às 18h",
+   "desc": "Manhã e tarde ocupadas, noite livre."
+  },
+  "noturno": {
+   "name": "Noturno",
+   "hours": "22h às 6h",
+   "desc": "Trabalha à noite e dorme na manhã seguinte."
+  },
+  "flexivel": {
+   "name": "Flexível",
+   "hours": "você escolhe",
+   "desc": "Um período por dia, quando preferir."
+  }
+ },
+ "modes": {
+  "presencial": {
+   "name": "Presencial",
+   "desc": "Paga condução e gasta energia no caminho."
+  },
+  "home": {
+   "name": "Home office",
+   "desc": "Sem condução, com conta de luz mais alta e menos contato."
+  },
+  "hibrido": {
+   "name": "Híbrido",
+   "desc": "Segunda, quarta e sexta na empresa. O resto, em casa."
+  }
+ },
+ "benefits": {
+  "va": {
+   "name": "Vale-alimentação",
+   "desc": "Só no supermercado.",
+   "cents": 35000,
+   "wallet": true
+  },
+  "vr": {
+   "name": "Vale-refeição",
+   "desc": "Paga delivery, pastel e o almoço do expediente.",
+   "cents": 33000,
+   "wallet": true
+  },
+  "vt": {
+   "name": "Vale-transporte",
+   "desc": "Zera a conta de transporte."
+  },
+  "saude": {
+   "name": "Plano de saúde",
+   "desc": "Reduz pela metade os gastos com saúde."
+  },
+  "academia": {
+   "name": "Auxílio academia",
+   "desc": "Zera a mensalidade.",
+   "optional": true
+  },
+  "home": {
+   "name": "Auxílio home office",
+   "desc": "Um valor por mês junto com o salário.",
+   "cents": 9000,
+   "remote": true
+  },
+  "plr": {
+   "name": "Participação nos lucros",
+   "desc": "Cai nos meses 6 e 12, conforme a produtividade.",
+   "optional": true
+  },
+  "comissao": {
+   "name": "Comissão",
+   "desc": "Até 10% do salário, conforme a produtividade.",
+   "optional": true
+  },
+  "bonus": {
+   "name": "Bônus por desempenho",
+   "desc": "6% do salário com produtividade a partir de 75.",
+   "optional": true
+  }
+ },
+ "salaryBands": [
+  120000,
+  160000,
+  200000,
+  250000,
+  300000,
+  400000,
+  500000,
+  700000
+ ],
+ "levels": [
+  "Iniciante",
+  "Assistente",
+  "Júnior",
+  "Pleno",
+  "Sênior",
+  "Supervisor(a)",
+  "Coordenador(a)",
+  "Gerente",
+  "Diretor(a)",
+  "Executivo(a)"
+ ],
+ "levelXp": [
+  0,
+  110,
+  240,
+  400,
+  600,
+  850,
+  1150,
+  1500,
+  1900,
+  2400
+ ],
+ "environments": [
+  "Tranquilo",
+  "Normal",
+  "Estressante",
+  "Tóxico"
+ ],
+ "growth": [
+  "Baixa",
+  "Média",
+  "Alta"
+ ],
+ "behaviors": [
+  {
+   "id": "normal",
+   "name": "Trabalhar normalmente",
+   "desc": "Faz o combinado e vai embora no horário.",
+   "effects": {
+    "job": {
+     "prod": 2
+    }
+   }
+  },
+  {
+   "id": "maximo",
+   "name": "Dar o máximo",
+   "desc": "Mais experiência e resultado. O corpo cobra depois.",
+   "energy": 1.35,
+   "effects": {
+    "stress": 5,
+    "xp": 6,
+    "job": {
+     "prod": 6,
+     "burnout": 4,
+     "stability": 1
+    }
+   }
+  },
+  {
+   "id": "minimo",
+   "name": "Fazer o mínimo",
+   "desc": "Presente de corpo. A alma está no rolê.",
+   "energy": 0.6,
+   "effects": {
+    "stress": -3,
+    "xp": -3,
+    "job": {
+     "prod": -6,
+     "burnout": -2
+    },
+    "happiness": 2
+   }
+  },
+  {
+   "id": "banheiro",
+   "name": "Enrolar no banheiro",
+   "desc": "Quarenta minutos de rolagem infinita.",
+   "energy": 0.6,
+   "effects": {
+    "happiness": 4,
+    "job": {
+     "prod": -4,
+     "burnout": -2
+    }
+   },
+   "risk": {
+    "chance": 0.16,
+    "effects": {
+     "warning": 1,
+     "stress": 6
+    },
+    "text": "\"Tudo bem aí dentro?\" Era o chefe."
+   }
+  },
+  {
+   "id": "fofoca",
+   "name": "Fofocar com colegas",
+   "desc": "Informação é poder. E entretenimento.",
+   "effects": {
+    "social": 5,
+    "happiness": 4,
+    "job": {
+     "team": 4,
+     "prod": -3
+    }
+   },
+   "risk": {
+    "chance": 0.2,
+    "effects": {
+     "job": {
+      "team": -10
+     },
+     "affinity": {
+      "chefe": -4
+     },
+     "stress": 5
+    },
+    "text": "A fofoca era sobre alguém que estava logo atrás."
+   }
+  },
+  {
+   "id": "ajudar",
+   "name": "Ajudar um colega",
+   "desc": "Hoje você é o suporte técnico e emocional.",
+   "energy": 1.15,
+   "effects": {
+    "job": {
+     "team": 7,
+     "prod": 1
+    },
+    "affinity": {
+     "duda": 3
+    },
+    "reputation": 1
+   }
+  },
+  {
+   "id": "estudar",
+   "name": "Estudar escondido",
+   "desc": "Aba da planilha na frente, videoaula atrás.",
+   "effects": {
+    "knowledge": 7,
+    "job": {
+     "prod": -4
+    }
+   },
+   "tags": [
+    "estudo"
+   ],
+   "risk": {
+    "chance": 0.18,
+    "effects": {
+     "warning": 1,
+     "stress": 6
+    },
+    "text": "O professor falou alto demais. Todos ouviram."
+   }
+  },
+  {
+   "id": "extra",
+   "name": "Emendar uma hora extra",
+   "desc": "Mais dinheiro, mais estresse. Conta como trabalho extra.",
+   "energy": 1.3,
+   "extra": true,
+   "effects": {
+    "stress": 7,
+    "job": {
+     "prod": 3,
+     "burnout": 4
+    },
+    "counters": {
+     "extraHours": 1
+    }
+   }
+  },
+  {
+   "id": "aumento",
+   "name": "Pedir aumento",
+   "desc": "Respira fundo. Bate na porta. Uma vez a cada 60 dias.",
+   "raise": true,
+   "effects": {
+    "stress": 4
+   }
+  }
+ ]
+}

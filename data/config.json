@@ -1,0 +1,219 @@
+{
+  "days": 30,
+  "thirteenthDay": 20,
+  "payDelayChance": 0.05,
+  "extrasUnemployed": 6,
+  "familyHelpCents": 30000,
+  "familyHelpBelowCents": 15000,
+  "salaryDay": 5,
+  "closingDay": 20,
+  "invoiceDay": 25,
+  "bills": [
+    {
+      "id": "aluguel",
+      "name": "Aluguel",
+      "cents": 75000,
+      "day": 10
+    },
+    {
+      "id": "agua",
+      "name": "Água",
+      "cents": 6000,
+      "day": 12
+    },
+    {
+      "id": "energia",
+      "name": "Energia elétrica",
+      "cents": 11000,
+      "day": 15
+    },
+    {
+      "id": "internet",
+      "name": "Internet",
+      "cents": 9000,
+      "day": 18
+    },
+    {
+      "id": "celular",
+      "name": "Celular",
+      "cents": 4000,
+      "day": 20
+    },
+    {
+      "id": "academia",
+      "name": "Academia",
+      "cents": 10000,
+      "day": 8
+    },
+    {
+      "id": "transporte",
+      "name": "Transporte mensal",
+      "cents": 22000,
+      "day": 3
+    }
+  ],
+  "lastInvoiceFactor": 0.12,
+  "salaryReferenceCents": 210000,
+  "salaryWeight": 0.9,
+  "extrasPerWeek": 3,
+  "cardLimitFactor": 0.4,
+  "holidays": {
+    "9": "Dia Nacional do Pão na Chapa",
+    "23": "Dia do Cafezinho Passado na Hora"
+  },
+  "exams": {
+    "11": {
+      "id": "p1",
+      "name": "Prova P1"
+    },
+    "19": {
+      "id": "pi",
+      "name": "Entrega do PI"
+    },
+    "25": {
+      "id": "p2",
+      "name": "Prova P2"
+    }
+  },
+  "housing": {
+    "pais": {
+      "name": "Morar com os pais",
+      "desc": "Quase sem contas e com comida caseira. Zero privacidade e mais condução.",
+      "rentCents": 18000,
+      "rentName": "Ajuda em casa",
+      "bills": {
+        "agua": 0,
+        "energia": 0,
+        "internet": 0,
+        "celular": 1,
+        "transporte": 1.15
+      },
+      "perks": {
+        "sleepBonus": 0,
+        "commute": 4,
+        "lunchHome": 8,
+        "socialPenalty": 0.85
+      }
+    },
+    "dividir": {
+      "name": "Dividir apartamento",
+      "desc": "Metade das contas e companhia garantida. O iogurte, não.",
+      "rentCents": 48000,
+      "rentName": "Aluguel (sua parte)",
+      "bills": {
+        "agua": 0.5,
+        "energia": 0.5,
+        "internet": 0.5,
+        "celular": 1,
+        "transporte": 1
+      },
+      "perks": {
+        "dailySocial": 1
+      }
+    },
+    "sozinho": {
+      "name": "Morar sozinho(a)",
+      "desc": "Paz, silêncio e todos os boletos no seu nome.",
+      "rentCents": 75000,
+      "rentName": "Aluguel",
+      "bills": {
+        "agua": 1,
+        "energia": 1,
+        "internet": 1,
+        "celular": 1,
+        "transporte": 0.8
+      },
+      "perks": {
+        "sleepBonus": 5,
+        "dailyStress": -1
+      }
+    }
+  },
+  "personalities": {
+    "economico": {
+      "name": "Econômico(a)",
+      "good": "10% de desconto em compras",
+      "bad": "Perde mais felicidade em dias sem lazer"
+    },
+    "rolezeiro": {
+      "name": "Rolezeiro(a)",
+      "good": "+25% de felicidade em rolês",
+      "bad": "Gasta 20% a mais em atividades sociais"
+    },
+    "estudioso": {
+      "name": "Estudioso(a)",
+      "good": "+30% de conhecimento",
+      "bad": "Gasta 25% mais energia estudando"
+    },
+    "trabalhador": {
+      "name": "Trabalhador(a)",
+      "good": "+25% em trabalhos extras",
+      "bad": "Acumula 30% mais estresse trabalhando"
+    },
+    "sortudo": {
+      "name": "Sortudo(a)",
+      "good": "Eventos positivos aparecem o dobro",
+      "bad": "Ganha 25% menos experiência"
+    },
+    "caseiro": {
+      "name": "Caseiro(a)",
+      "good": "+20% de energia em casa",
+      "bad": "Ganha 30% menos vida social"
+    }
+  },
+  "difficulties": {
+    "facil": {
+      "name": "Fácil",
+      "tag": "Herdeiro de problemas",
+      "desc": "Contas menores, mais energia, menos imprevistos e um PIX da família no dia 15.",
+      "bills": 0.95,
+      "sleep": 6,
+      "eventChance": 0.24,
+      "maxEvents": 1,
+      "startBonusCents": 25000,
+      "familyCents": 15000,
+      "pressure": 0.7,
+      "hunger": 11
+    },
+    "normal": {
+      "name": "Normal",
+      "tag": "CLT Premium",
+      "desc": "Salário e boletos em equilíbrio. Imprevistos na medida.",
+      "bills": 1.2,
+      "sleep": 0,
+      "eventChance": 0.36,
+      "maxEvents": 1,
+      "startBonusCents": 0,
+      "familyCents": 0,
+      "pressure": 1,
+      "hunger": 13
+    },
+    "dificil": {
+      "name": "Difícil",
+      "tag": "Brasil raiz",
+      "desc": "Menos folga, menos sono e mais pressão no trabalho.",
+      "bills": 1.85,
+      "sleep": -6,
+      "eventChance": 0.46,
+      "maxEvents": 2,
+      "startBonusCents": -8000,
+      "familyCents": 0,
+      "pressure": 1.35,
+      "hunger": 14
+    },
+    "caotico": {
+      "name": "Caótico",
+      "tag": "Deus me abandonou",
+      "desc": "Contas variáveis e eventos absurdos quase todo dia. Tem uma capivara.",
+      "bills": 1.7,
+      "billVariance": 0.25,
+      "sleep": -3,
+      "eventChance": 0.7,
+      "maxEvents": 3,
+      "startBonusCents": 0,
+      "familyCents": 0,
+      "pressure": 1.2,
+      "hunger": 13
+    }
+  }
+}

@@ -1,0 +1,14 @@
+@keyframes pulo { 0%, 60%, 100% { transform: translateY(0); } 30% { transform: translateY(-10px); } }
+@keyframes sobe { 0% { opacity: 0; transform: translateY(10px); } 15%, 65% { opacity: 1; } 100% { opacity: 0; transform: translateY(-90px); } }
+@keyframes entra { from { opacity: 0; transform: translateY(14px); } }
+@keyframes surge { from { opacity: 0; } }
+@keyframes alerta { 50% { opacity: .55; } }
+.float { position: absolute; top: 58%; animation: sobe 1.6s var(--d) steps(24) both; }
+@keyframes carga { from { width: 0; } }
+.load-bar i { animation: carga 1s steps(12); }
+.stage-canvas.enter { animation: surge .3s steps(6); }
+.modal[open] { animation: entra .2s steps(5); }
+.toast, .coach { animation: surge .2s steps(4); }
+.attr.alert .px-icon { animation: alerta 1s steps(2) infinite; }
+.phone-fab.ping { animation: pulo 1.6s steps(8) infinite; }
+.no-motion *, .no-motion *::before, .no-motion *::after { animation: none !important; transition: none !important; }

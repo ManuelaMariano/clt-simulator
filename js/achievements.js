@@ -1,0 +1,71 @@
+/** Condições das conquistas. Textos e raridades ficam em data/achievements.json. */
+import { availableLimit, netWorth } from './economy.js';
+import { hasBoss } from './calendar.js';
+import { scoreOf } from './objectives.js';
+
+const c = (s, k) => s.stats.counters[k] ?? 0;
+const ended = (s) => s.finished;
+const life = (s, k) => s.life[k] ?? 0;
+/** Despesa fixa mensal: é a régua da reserva dos sonhos. */
+const monthlyBills = (s) => s.bills.filter((b) => b.month === s.month && b.kind !== 'fatura').reduce((t, b) => t + b.baseCents, 0);
+
+export const RULES = {
+  salario_passeio: (s) => s.stats.salaryCents > 0 && s.stats.spentAfterSalaryCents >= s.stats.salaryCents * 0.8,
+  hoje_mereco: (s) => c(s, 'delivery') >= 5,
+  guerreiro_clt: (s) => s.job.streak >= 10,
+  banco_ama: (s) => s.card.everMaxed || availableLimit(s) === 0,
+  fitness_janeiro: (s) => ended(s) && s.gym && c(s, 'gym') === 1,
+  lenda_onibus: (s) => c(s, 'missedBus') >= 3,
+  so_se_vive: (s) => (s.stats.byCategory.lazer ?? 0) > 50000,
+  adulto_funcional: (s) => ended(s) && s.stats.lateBills === 0 && s.bills.every((b) => b.paid),
+  centavos: (s) => ended(s) && s.moneyCents >= 0 && s.moneyCents <= 100,
+  fantasma: (s) => (s.stats.counters.maxRefused ?? 0) >= 5,
+  academico: (s) => ['p1', 'pi', 'p2'].every((e) => (s.stats.exams[e] ?? 0) >= 6),
+  mae_avisou: (s) => c(s, 'regrets') >= 1,
+  milagre: (s) => ended(s) && s.moneyCents > 0 && netWorth(s) > 0 && s.bills.every((b) => b.paid),
+  primeiro_dia: (s) => s.month > 1 || s.day > 1,
+  meio_mes: (s) => s.month > 1 || s.day >= 15,
+  fim_mes: ended,
+  reserva: (s) => s.reserveCents >= 50000,
+  chef: (s) => c(s, 'cooked') >= 15,
+  rato_academia: (s) => c(s, 'gym') >= 8,
+  nerd: (s) => s.attrs.knowledge >= 90,
+  promovido: (s) => s.flags.includes('promovido'),
+  namoro: (s) => s.flags.includes('namoro'),
+  superei: (s) => s.flags.includes('superou'),
+  melhor_amigo: (s) => Object.entries(s.npcs).some(([id, n]) => id !== 'mae' && n.affinity >= 90),
+  filho_ano: (s) => s.npcs.mae.affinity >= 90,
+  influencer: (s) => c(s, 'posts') >= 10,
+  balada3: (s) => c(s, 'clubs') >= 3,
+  zen: (s) => s.history.at(-1)?.attrs.stress === 0,
+  casa_nova: (s) => s.items.length >= 5,
+  parcelou: (s) => c(s, 'tenTimes') >= 1,
+  demitido: (s) => s.job.everFired,
+  recomeco: (s) => s.flags.includes('recolocado'),
+  caos: (s) => ended(s) && s.difficulty === 'caotico',
+  segundo_mes: (s) => s.month >= 2,
+  caramelo: (s) => s.flags.includes('caramelo'),
+  cansado_liso: (s) => ended(s) && hasBoss(s) && s.moneyCents < 5000,
+  patrimonio: (s) => hasBoss(s) && s.job.monthsHere >= 12,
+  noturno: (s) => life(s, 'nightWork') >= 1,
+  salario_emocional: (s) => life(s, 'unpaidDuty') >= 1,
+  rh_conhece: (s) => life(s, 'warnings') >= 3,
+  sextou: (s) => life(s, 'saturdays') >= 5,
+  pj: (s) => s.self.earnedCents >= 1000000,
+  herdeiro: (s) => s.startedInDebt === true,
+  sonho: (s) => monthlyBills(s) > 0 && s.reserveCents >= monthlyBills(s) * 12,
+  cafe: (s) => life(s, 'coffee') >= 1,
+  inimigo61: (s) => life(s, 'left61') >= 1,
+  familia_firma: (s) => life(s, 'extraHours') >= 5,
+  nao_para: (s) => life(s, 'offWork') >= 1,
+  contratado: (s) => life(s, 'hired') >= 1,
+  chefia: (s) => hasBoss(s) && s.job.level >= 5 && life(s, 'promotions') >= 1,
+  nota_s: (s) => ended(s) && s.mode === 'desafio' && scoreOf(s).rank === 'S',
+};
+
+/** Desbloqueia o que foi cumprido agora e devolve só as novidades desta partida. */
+export function checkAchievements(state) {
+  const fresh = Object.keys(RULES).filter((id) => !state.unlocked.includes(id) && RULES[id](state));
+  state.unlocked.push(...fresh);
+  return fresh;
+}

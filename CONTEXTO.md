@@ -1,0 +1,49 @@
+# Contexto do projeto
+
+Para quem for continuar o CLT Simulator, seja uma pessoa ou uma IA.
+
+## O que é
+
+Jogo de navegador em pixel art, de Manuela Mariano, desenvolvido com auxílio de IA. Humor brasileiro, sem servidor, cadastro ou serviço pago.
+
+## Regras que não podem quebrar
+
+1. `state` é a única fonte de verdade e é JSON puro. A interface só lê; quem muda é a classe `Game`.
+2. Dinheiro é sempre inteiro, em centavos.
+3. A prévia usa a mesma função que aplica o efeito.
+4. Todo sorteio da partida passa por `rng.js`. `Math.random` só serve para visual e criação.
+5. Pagamentos únicos usam `creditOnce`. O salário usa `salaryMonths`.
+6. Todo evento tem uma opção que funciona sem dinheiro.
+7. Evento de trabalho diz para quem serve (`hasBoss`, `self`, `unemployed` ou `kind`).
+8. As chaves do navegador começam com `sobrou-mes`. Não renomeie: os jogadores perderiam as partidas.
+9. Se o formato do save mudar, aumente `SAVE_VERSION`, escreva a migração e guarde partidas antigas em `tests/`.
+
+## Onde mexer
+
+| Quero mudar | Arquivo |
+| --- | --- |
+| Eventos, conversas, perguntas, itens, conquistas | `data/*.json` |
+| Escalas, turnos, benefícios, níveis, comportamentos | `data/jobs.json` |
+| Contas, dificuldades e limites | `data/config.json` |
+| Dias de trabalho e agenda | `js/calendar.js` |
+| Vagas, entrevistas, promoção e demissão | `js/career.js` |
+| Salário, vales e dívidas | `js/economy.js` |
+| Objetivos e nota | `js/objectives.js` |
+| Tela de criação | `js/creator.js` |
+| Aplicativo de empregos | `js/trampoja.js` |
+| Cenários e logo | `js/scenes.js`, `js/art.js` |
+
+## Depois de mudar
+
+```bash
+npm test
+npm run simular -- 4
+npm install && npm run build
+python3 tests/navegador.py    # com npm start em outro terminal
+```
+
+O simulador regrava `docs/simulacao.md`. O `clt-simulator-jogar.html` só muda depois do `build`.
+
+## Estado atual
+
+Versão 2.0.0 completa e testada. O principal ponto em aberto é o balanceamento, descrito em [docs/TESTES.md](docs/TESTES.md).
