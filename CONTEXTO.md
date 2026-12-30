@@ -13,7 +13,7 @@ Jogo de navegador em pixel art, de Manuela Mariano, desenvolvido com auxílio de
 3. A prévia usa a mesma função que aplica o efeito.
 4. Todo sorteio da partida passa por `rng.js`. `Math.random` só serve para visual e criação.
 5. Pagamentos únicos usam `creditOnce`. O salário usa `salaryMonths`.
-6. Todo evento tem uma opção que funciona sem dinheiro.
+6. Todo evento tem uma opção que funciona sem dinheiro, e todo gasto opcional também.
 7. Evento de trabalho diz para quem serve (`hasBoss`, `self`, `unemployed` ou `kind`).
 8. As chaves do navegador começam com `sobrou-mes`. Não renomeie: os jogadores perderiam as partidas.
 9. Se o formato do save mudar, aumente `SAVE_VERSION`, escreva a migração e guarde partidas antigas em `tests/`.
@@ -22,6 +22,10 @@ Jogo de navegador em pixel art, de Manuela Mariano, desenvolvido com auxílio de
 12. Texto entra na tela pela função `el`, nunca como HTML. A página só carrega os próprios arquivos (política no `index.html`).
 13. Campo novo no save precisa do seu tipo em `js/saveShape.js`.
 14. O resultado de uma atividade é aplicado antes da animação. A animação é só visual.
+15. As emoções são calculadas em `js/moods.js`. Penalidade de emoção mora só nas tabelas desse arquivo, para nunca ser cobrada duas vezes ([por quê](docs/decisoes/001-emocoes-calculadas.md)).
+16. Os limites de "crítico" ficam em `LIMITS` (`js/gameState.js`). Motor, emoções e rosto do personagem usam os mesmos.
+17. "Ver atividades" só navega. Nenhuma janela de emoção executa ou gasta algo.
+18. A partida acaba no dia 30. Os valores `vida` e `realidade` de `mode` só existem para abrir partidas antigas.
 
 ## Onde mexer
 
@@ -34,6 +38,11 @@ Jogo de navegador em pixel art, de Manuela Mariano, desenvolvido com auxílio de
 | Vagas, entrevistas, promoção e demissão | `js/career.js` |
 | Salário, vales e dívidas | `js/economy.js` |
 | Objetivos e nota | `js/objectives.js` |
+| Emoções: textos / regras e efeitos | `data/moods.json` / `js/moods.js` |
+| Ícones das emoções | `ICONS` em `js/art.js`, com o nome `mood_<id>` |
+| Relógio, janela e álbum das emoções | `js/moodPanel.js`, `js/moodCare.js` |
+| Convites: textos e preços / regras | `data/invites.json` / `js/invites.js` |
+| Finais e retrospectiva | `js/endings.js`, `js/endScreen.js`, `js/shareImage.js` |
 | Tela de criação | `js/creator.js` |
 | Aplicativo de empregos | `js/trampoja.js` |
 | Nomes, tratamento e vida amorosa | `js/people.js`, `js/peopleEditor.js` |
@@ -48,13 +57,13 @@ Jogo de navegador em pixel art, de Manuela Mariano, desenvolvido com auxílio de
 
 ```bash
 npm test
-npm run simular -- 4
+npm run simular -- 2
 npm install && npm run build
-python3 tests/navegador.py    # com npm start em outro terminal; CHROMIUM=caminho usa um navegador já instalado
+python3 tests/navegador.py    # com npm start em outro terminal; CHROMIUM=caminho usa um navegador já instalado; "social antigas" no fim roda só essas partes
 ```
 
 O simulador regrava `docs/simulacao.md`. O `clt-simulator-jogar.html` só muda depois do `build`.
 
 ## Estado atual
 
-Versão 2.1.1, com save na versão 3, completa e testada. O principal ponto em aberto é o balanceamento, descrito em [docs/TESTES.md](docs/TESTES.md).
+Versão 3.0.0, com save na versão 4, completa e testada. Os pontos em aberto estão no fim de [docs/TESTES.md](docs/TESTES.md).

@@ -32,6 +32,8 @@ export function pickObjectives(state) {
   return list;
 }
 
+/** Mínimos no dia 30 para a nota S. */
+export const S_LIFE = { happiness: 50, social: 35 };
 const RANKS = [[900, 'S'], [780, 'A'], [620, 'B'], [430, 'C'], [0, 'D']];
 
 /** Até 150 pontos: desempenho para quem tem chefe, clientela para quem não tem, movimento para quem procura. */
@@ -64,5 +66,8 @@ export function scoreOf(state) {
   };
   const factor = { facil: 0.9, normal: 1, dificil: 1.08, caotico: 1.12 }[state.difficulty];
   const total = Math.min(1000, Math.round(Object.values(parts).reduce((x, y) => x + y, 0) * factor));
-  return { total, rank: RANKS.find(([min]) => total >= min)[1], parts, done };
+  // A nota máxima pede uma vida, não só um saldo: quem termina só ou infeliz para no A
+  const lived = state.attrs.social >= S_LIFE.social && state.attrs.happiness >= S_LIFE.happiness;
+  const rank = RANKS.find(([min]) => total >= min)[1];
+  return { total, rank: rank === 'S' && !lived ? 'A' : rank, heldBack: rank === 'S' && !lived, parts, done };
 }

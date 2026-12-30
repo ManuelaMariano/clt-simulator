@@ -185,7 +185,7 @@ export class Game {
   replyInvite(id, key) { return this.#told((s) => invites.replyInvite(s, this.data, id, key)); }
   inviteGuest(id, npc) { return this.#told((s) => invites.inviteGuest(s, this.data, id, npc)); }
   cancelPlan(id) { return this.#told((s) => invites.cancelPlan(s, this.data, id)); }
-  #told(fn) { const res = this.#transaction((s) => (s.finished ? fail('O mês acabou.') : fn(s))); return res.ok ? { ...res, text: this.say(res.text) } : res; }
+  #told(fn) { const res = this.#transaction((s) => (s.finished ? fail('O mês acabou.') : s.pending.length ? fail('Resolva o que está acontecendo primeiro.') : fn(s))); return res.ok ? { ...res, text: this.say(res.text) } : res; }
 
   interact(npcId, action) {
     const res = this.#transaction((s) => {

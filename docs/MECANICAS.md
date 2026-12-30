@@ -2,19 +2,21 @@
 
 ## Tempo
 
-- Cada mês tem 30 dias, com manhã, tarde e noite. O dia 1 é uma segunda-feira.
+- A partida tem 30 dias e termina no dia 30. O dia 1 é uma segunda-feira.
+- Cada dia tem três períodos. O painel do topo e o celular marcam a mesma hora: 08:00 de manhã, 14:00 à tarde e 20:00 à noite.
 - Atividades gastam 0, 1 ou 2 períodos. Depois da noite, o personagem dorme e o dia termina.
 - Nos dias 9 e 23 há feriados fictícios. As avaliações são nos dias 11, 19 e 25, no horário da faculdade.
 
 ## Atributos
 
-Vão de 0 a 100. Fome e estresse devem ficar baixos; os outros, altos. A cada período a fome sobe, e extremos cobram seu preço:
+Vão de 0 a 100. Fome e estresse devem ficar baixos; os outros, altos. A cada período a fome sobe, e extremos cobram seu preço. A vida social cai 3 por dia, então amizade parada esfria.
 
 | Situação | Consequência |
 | --- | --- |
 | Fome acima de 70 | Perde energia, saúde e felicidade a cada período |
 | Estresse acima de 70 | Perde felicidade a cada período |
-| Vida social abaixo de 20 | Perde felicidade e recebe eventos de solidão |
+| Vida social de 20 a 34 | Perde felicidade ao virar a noite |
+| Vida social abaixo de 20 | Perde felicidade a cada período e recebe eventos de solidão |
 | Energia abaixo de 15 | Atividades cansativas ficam bloqueadas |
 | Saúde abaixo de 20 | Só dá para descansar ou fazer coisas leves |
 | Estresse em 100 ou saúde até 10 | Evento de esgotamento ou pronto-socorro |
@@ -35,7 +37,7 @@ Todos os valores são inteiros em centavos.
 
 ## Condições de trabalho
 
-**Escalas.** O jogo conta os dias desde o começo da partida, então a escala não reinicia na virada do mês.
+**Escalas.** O jogo conta os dias desde o começo da partida.
 
 | Escala | Como funciona |
 | --- | --- |
@@ -64,17 +66,16 @@ Todos os valores são inteiros em centavos.
 | Auxílio home office | Valor mensal junto com o salário |
 | Comissão | Até 10% do salário, conforme a produtividade |
 | Bônus | 6% do salário com produtividade a partir de 75 |
-| Participação nos lucros | Nos meses 6 e 12, conforme a produtividade |
 
-O décimo terceiro da CLT cai no dia 20 do mês 12 de cada ano. As férias chegam a cada 12 meses de casa: dez dias livres e um terço do salário a mais.
+Participação nos lucros, décimo terceiro e férias só aparecem depois de vários meses. As regras continuam no motor, mas uma partida de 30 dias não chega lá.
 
 ## Emprego
 
 - **Indicadores:** produtividade, satisfação, estabilidade, esgotamento, colegas, relação com o chefe, experiência, tempo de casa, faltas e advertências.
-- **Advertências:** a primeira é verbal; a segunda corta bônus, comissão e lucros; a quarta demite. Três faltas geram uma. Produtividade abaixo de 25 pode gerar outra.
+- **Advertências:** a primeira é verbal; a segunda corta bônus e comissão; a quarta demite. Três faltas geram uma. Produtividade abaixo de 25 pode gerar outra.
 - **Demissão:** também pode ocorrer com estabilidade ou reputação abaixo de 15. Há uma rescisão simplificada, que cresce com o tempo de casa.
 - **Promoção:** dez níveis, de Iniciante a Executivo(a). Exige experiência, conhecimento, reputação, produtividade 65, tempo no cargo, até duas faltas, boa relação com colegas e nenhuma advertência formal. Pode ser recusada.
-- **Aumento:** no máximo um a cada 60 dias, de 3% a 8%.
+- **Aumento:** no máximo um por partida, de 3% a 8%.
 
 ## TrampoJá
 
@@ -94,11 +95,116 @@ O décimo terceiro da CLT cai no dia 20 do mês 12 de cada ano. As férias chega
 
 A clientela aumenta o ganho e destrava cinco fases próprias.
 
-## Modos
+## Emoções
 
-- **Desafio:** o salário inicial é fixo: R$ 2.000 na CLT, R$ 1.400 no estágio e R$ 1.000 no jovem aprendiz. Aumentos vêm de promoções, negociação e troca de emprego. São três objetivos e nota até 1.000. São 250 pontos para dinheiro, 200 para bem-estar, 150 para contas, 150 para carreira e 250 para objetivos. S a partir de 900, A de 780, B de 620 e C de 430.
-- **Vida Adulta:** meses seguidos com o mesmo personagem, histórico anual e compras grandes.
-- **Minha realidade:** usa os valores digitados. As conquistas valem só na partida.
+São 28, calculadas a partir do que acontece na partida. As quatro mais importantes ficam ao lado do relógio, e o botão "..." mostra todas. A mais urgente vem primeiro.
+
+- **Intensidade:** de 1 a 3, em traços embaixo do ícone. Seta para cima é bônus; para baixo, penalidade.
+- **Cor:** verde é bônus, azul é neutro, rosa é do coração, e amarelo, laranja e vermelho são os graus da penalidade. A cor nunca é o único sinal.
+- **Janela:** explica o motivo, o que a emoção faz por período e por noite, como melhorar e quando acaba. "Ver atividades" leva ao lugar certo e não executa nada.
+- **Sem cobrança dupla:** as penalidades de fome, estresse, saúde, tristeza e solidão são as mesmas de antes, agora com nome.
+- **Teto:** bônus e tristezas somados mexem no máximo 2 pontos por noite em cada atributo. Contas atrasadas (3 de estresse por conta, até 9) e solidão ficam fora do teto.
+- **Álbum:** guarda as emoções já vividas na partida, em Pausa, Emoções.
+
+| Emoção | Tipo | Começa com | Termina com |
+| --- | --- | --- | --- |
+| Esgotado(a) | Penalidade | Energia abaixo de 15. | Energia de 15 ou mais. |
+| Sobrecarga mental | Penalidade | Estresse acima de 70, energia até 35 e dois compromissos ou mais entre hoje e amanhã. | Um dos três melhora: descanse, relaxe ou resolva um compromisso. |
+| Com fome | Penalidade | Fome acima de 60. | Fome até 60. |
+| Estressado(a) | Penalidade | Estresse de 55 ou mais. | Estresse abaixo de 55. |
+| Doente | Penalidade | Saúde abaixo de 30. | Saúde de 30 ou mais. |
+| Desespero financeiro | Penalidade | Pelo menos uma conta atrasada. | Todas as contas atrasadas pagas. |
+| Na bad | Penalidade | Felicidade até 30. | Felicidade acima de 30. |
+| Coração partido | Penalidade | Um término ou uma mágoa forte com quem você gosta. | O tempo passa. Uma reconciliação resolve antes. |
+| Solitário(a) | Penalidade | Vida social abaixo de 35. | Vida social de 35 ou mais. |
+| Cansado(a) | Penalidade | Energia de 15 a 28. | Energia acima de 28. |
+| Preocupado(a) com as contas | Penalidade | Uma conta vence em até dois dias e o saldo não cobre, ou as dívidas passam do que você tem. | O saldo volta a cobrir as contas próximas e as dívidas. |
+| De ressaca | Penalidade | Uma noite animada demais. | Passa sozinha em algumas horas. |
+| Arrependimento financeiro | Penalidade | Uma compra por impulso. | O tempo passa e o extrato desce na tela. |
+| Frustração por ficar de fora | Penalidade | Um convite que você perdeu ou recusou querendo ir. | O tempo passa, ou você sai com alguém. |
+| Bateria social no fim | Penalidade | Dois rolês quase seguidos. | Um tempo quieto(a) recarrega. |
+| Apaixonado(a) | Bônus | Um momento bom com quem você gosta. | Dura cerca de dois dias. |
+| Realizado(a) | Bônus | Uma promoção, uma prova vencida, um emprego novo ou uma conquista importante. | Dura cerca de dois dias. |
+| Empolgado(a) | Bônus | Um plano marcado ou uma novidade boa. | Dura cerca de um dia e meio. |
+| Feliz depois do rolê | Bônus | Um rolê com gente que você gosta. | Dura cerca de um dia. |
+| Orgulho de economizar | Bônus | Uma escolha que poupou dinheiro. | Dura cerca de um dia e meio. |
+| Descansado(a) | Bônus | Uma boa noite de sono. | Passa ao longo do dia, ou se a energia cair abaixo de 40. |
+| Motivado(a) | Bônus | Felicidade e energia de 75 ou mais, sem nada grave pesando. | Felicidade ou energia abaixo de 75. |
+| Focado(a) | Bônus | Energia acima de 80 e estresse abaixo de 25, sem nada grave pesando. | Energia até 80 ou estresse de 25 ou mais. |
+| Financeiramente tranquilo(a) | Bônus | Nada atrasado, nenhuma dívida, R$ 300 ou mais na reserva e dinheiro para as contas do mês. | Uma dívida, um atraso ou a reserva abaixo de R$ 300. |
+| Alto astral | Bônus | Felicidade de 85 ou mais. | Felicidade abaixo de 85. |
+| Em paz | Bônus | Estresse até 15 e nenhuma conta tirando o sono. | Estresse acima de 15 ou uma conta preocupando. |
+| Confuso(a) com a matéria | Neutra | Uma avaliação em até três dias, com nota prevista abaixo de 6. | A nota prevista chega a 6 ou a avaliação passa. |
+| De boa | Neutra | Nada de muito bom nem de muito ruim acontecendo. | Outra emoção aparece. |
+
+| Emoção | O que muda nas atividades |
+| --- | --- |
+| Focado(a) | Estudar rende 10% a mais |
+| Motivado(a) | +1 de produtividade e de experiência ao trabalhar |
+| Descansado(a) | Trabalho, estudo e treino gastam 10% menos energia |
+| Alto astral | Encontros rendem 10% a mais de vida social |
+| Em paz | Situações tensas trazem 10% menos estresse |
+| De ressaca | Estudar rende 15% a menos |
+| Bateria social no fim | Encontros rendem 20% a menos de vida social |
+
+## Convites
+
+- Chegam pelo ZapZap, no máximo três abertos ou marcados ao mesmo tempo, com pelo menos dois dias entre um e outro.
+- **Respostas:** aceitar, sugerir uma versão mais barata, pedir outro dia quando o horário bate com trabalho ou prova, ou recusar.
+- **Custo:** aparece antes de confirmar e só é cobrado na hora do rolê.
+- **Na hora:** dá para aproveitar, se jogar (70% mais caro, com ressaca ou outra consequência), segurar os gastos (metade do preço, menos diversão) ou desmarcar.
+- **Companhia:** alguns combinados aceitam mais uma pessoa, com afinidade 40 ou mais.
+- **Recusar** custa pouco. Ignorar custa um pouco mais, e furar é o que mais pesa na amizade.
+
+| Convite | Preço | Versão barata |
+| --- | ---: | ---: |
+| Rodízio hoje | R$ 80 | R$ 22 |
+| Trocar ideia na praça | de graça | não tem |
+| Churrasco na laje | R$ 55 | R$ 20 |
+| Balada com nome na lista | R$ 90 | R$ 25 |
+| Garimpo no brechó | R$ 45 | R$ 8 |
+| Sessão da meia-noite | R$ 40 | R$ 6 |
+| Happy hour com Duda | R$ 50 | R$ 6 |
+| Almoço longe da firma | R$ 35 | de graça |
+| Festa do bloco de Exatas | R$ 60 | R$ 10 |
+| Mutirão de estudo | R$ 8 | não tem |
+| Encontro com Luna | R$ 90 | R$ 18 |
+| Feirinha de domingo | R$ 30 | de graça |
+| Almoço de família | R$ 14 | não tem |
+| Aniversário da tia Neusa | R$ 45 | R$ 15 |
+| Show no parque | R$ 40 | R$ 8 |
+| Bate-volta na represa | R$ 120 | R$ 45 |
+| Vôlei na quadra pública | R$ 3 | não tem |
+| Almoço com o chefe | R$ 70 | de graça |
+
+## Fim da partida
+
+O jogo tem um modo só: 30 dias. No fim do dia 30 a partida acaba, com um final, uma nota e a retrospectiva. "Jogar de novo" começa outra; as conquistas continuam.
+
+- **Salário inicial:** R$ 2.000 na CLT, R$ 1.400 no estágio e R$ 1.000 no jovem aprendiz. Aumentos vêm de promoções, negociação e troca de emprego.
+- **Pontos:** até 1.000. São 200 para dinheiro, 250 para bem-estar, 150 para contas, 150 para carreira e 250 para três objetivos.
+- **Bem-estar:** 60% é a média do mês e 40% é o último dia. Felicidade e vida social pesam mais.
+- **Notas:** S a partir de 900, A de 780, B de 620 e C de 430. A nota S também pede 50 de felicidade e 35 de vida social no dia 30.
+
+Os 15 finais, na ordem em que são conferidos:
+
+| Final | Quando |
+| --- | --- |
+| Patrimônio negativo, memórias positivas | Dívida, felicidade 80 e oito rolês |
+| Voltei pra casa da minha mãe | Dívida grande ou aluguel não pago |
+| Serasa me conhece pelo nome | Duas contas abertas ou quatro atrasos |
+| Colecionador(a) de promoções | Pouco saldo e R$ 500 em compras por impulso |
+| Endividado(a) profissional | Deve mais do que tem |
+| Eremita com saldo | Dinheiro guardado, vida social abaixo de 30 e mais convites perdidos que aceitos |
+| Amor em tempos de boleto | Quatro momentos a dois e afinidade 85 |
+| Equilíbrio perfeito | Contas em dia e os atributos principais bem |
+| Futuro(a) CEO | Reputação 80 e promoção, cargo alto ou conhecimento 70 |
+| Rico(a) e infeliz | Dinheiro guardado e felicidade abaixo de 45 |
+| Lenda dos rolês | Oito rolês |
+| A firma é a minha família | Cinco horas extras ou folgas trabalhadas |
+| Liso(a) e em paz | Pouco saldo, pouco estresse e felicidade 60 |
+| Adulto(a) responsável | Tudo pago, sem atraso |
+| Sobrevivente do capitalismo | Todo o resto |
 
 ## Contas
 
@@ -106,12 +212,12 @@ A clientela aumenta o ganho e destrava cinco fases próprias.
 - "Pagar tudo o que der" segue do vencimento mais antigo ao mais novo e deixa na lista o que o saldo não cobre.
 - O débito automático paga no dia do vencimento, se houver saldo.
 
-## Pessoas e convites
+## Pessoas
 
 - São oito personagens. Nome, tratamento, gênero e visual valem só na partida em que foram escolhidos. A personalidade não muda.
 - **Relacionamento:** solteiro(a), ficando, namorando, casado(a), complicado ou sem interesse. A escolha define a afinidade inicial e quais eventos podem aparecer.
 - **Ex:** só existe para quem marcar que tem.
-- **Convite:** exige afinidade 40, energia 10, tarde ou noite e intervalo de 4 dias por pessoa. A chance de sim cresce com a afinidade. Quem ouve um não, não paga nem perde o período.
+- **Chamar alguém para sair:** exige afinidade 40, energia 10, tarde ou noite e intervalo de 4 dias por pessoa. A chance de sim cresce com a afinidade. Quem ouve um não, não paga nem perde o período.
 
 ## Tutorial, ajuda e dicas
 
@@ -120,7 +226,7 @@ A clientela aumenta o ganho e destrava cinco fases próprias.
 
 ## Expressão do personagem
 
-Só uma aparece por vez, nesta ordem: doença (saúde até 25), fome (a partir de 75), sono (energia até 12), estresse (a partir de 70), cansaço (energia até 28), tristeza (felicidade até 30) e alegria (a partir de 65).
+Só uma aparece por vez, nesta ordem: doença (saúde abaixo de 30), fome (acima de 70), sono (energia abaixo de 15), estresse (acima de 70), cansaço (energia até 28), tristeza (felicidade até 30), coração partido, confusão, paixão, motivação e alegria. Os limites são os mesmos das emoções.
 
 ## Itens
 
@@ -140,13 +246,11 @@ Só uma aparece por vez, nesta ordem: doença (saúde até 25), fome (a partir d
 | Geladeira nova | R$ 1.300 | Compras no mercado rendem 2 porções a mais. A antiga para de quebrar. |
 | Ventilador | R$ 110 | +3 de energia ao dormir. Fala "aaaaa" com voz de robô. |
 
-No Vida Adulta e em Minha realidade também há viagem (R$ 2.800), moto (R$ 7.200), carro (R$ 21.000) e entrada do apartamento (R$ 38.000).
-
 As compras chegam em 1 a 3 dias e podem ser devolvidas até 3 dias depois.
 
 ## Eventos
 
-São 161 eventos em `data/events.json`. Depois de cada atividade que gasta tempo, o motor sorteia se algo acontece, filtra pelas condições e escolhe pelo peso.
+São 203 eventos em `data/events.json`. Depois de cada atividade que gasta tempo, o motor sorteia se algo acontece, filtra pelas condições e escolhe pelo peso.
 
 ```json
 {
@@ -164,7 +268,7 @@ São 161 eventos em `data/events.json`. Depois de cada atividade que gasta tempo
 ```
 
 - **Consequência futura:** `flags` libera outros eventos e falas; `schedule` marca um evento para daqui a alguns dias.
-- **Contexto:** `hasBoss`, `self`, `unemployed`, `workday`, `dayOff`, `mode` e `shift` definem para quem o evento aparece.
+- **Contexto:** `hasBoss`, `self`, `unemployed`, `workday`, `dayOff`, `mode` (modalidade) e `shift` definem para quem o evento aparece.
 - **Risco:** com `"risk": true`, a opção tem `outcomes` com pesos, e o jogador vê que o resultado é incerto.
 - **Regra:** todo evento precisa de uma opção que não dependa de saldo. Os testes conferem isso.
 

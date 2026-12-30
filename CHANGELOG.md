@@ -1,5 +1,31 @@
 # Mudanças
 
+## 3.0.0 (30/12/2026)
+
+### Novo
+- **Painel de relógio** no topo, com hora, dia da semana, data, ano e período, igual ao do celular.
+- **28 emoções**, com ícone próprio, intensidade, frases, efeitos e uma janela que mostra como melhorar. A tecla E abre a lista, e o álbum guarda as que você já viveu.
+- **Reflexos no personagem:** rostos de confusão, paixão e motivação, e balões com sinais.
+- **18 convites pelo ZapZap**, com aceitar, sugerir algo mais barato, pedir outro dia, recusar e levar alguém.
+- **42 eventos de gastos opcionais.** O total foi a 203.
+- **6 finais e 9 conquistas novas.** Agora são 15 e 60.
+- **Retrospectiva completa** no dia 30, com imagem para baixar ou compartilhar.
+- **Tutorial** com 25 passos: entraram relógio, emoções e convites.
+
+### Mudou
+- **Um modo só.** O mês termina no dia 30 e o menu tem um botão "Jogar". Vida Adulta e Minha realidade saíram.
+- A pontuação dá mais peso ao bem-estar e olha o mês inteiro. A nota S pede 50 de felicidade e 35 de vida social no fim.
+- A vida social cai 3 por dia, e a solidão começa a pesar abaixo de 35. Postar no Social rende menos.
+- Sete conquistas que pediam mais de um mês, ou sorte demais, agora cabem em 30 dias.
+- O rosto do personagem usa os mesmos limites das penalidades.
+
+### Corrigido
+- Os valores do gráfico de dinheiro não apareciam na tela final.
+
+### Compatibilidade
+- Saves passam da versão 1, 2 ou 3 para a 4 sozinhos, e o original fica guardado. Partidas do Vida Adulta e do Minha realidade vão até o dia 30 do mês em que pararam.
+- Conquistas já ganhas continuam ganhas.
+
 ## 2.1.1 (30/12/2026)
 
 ### Segurança

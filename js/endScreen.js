@@ -5,7 +5,7 @@ import { drawScene } from './scenes.js';
 import { hiCanvas } from './person.js';
 import { ATTRIBUTES, ATTR_NAMES, BAD_WHEN_HIGH } from './gameState.js';
 import { formatMoney } from './economy.js';
-import { OBJECTIVES } from './objectives.js';
+import { OBJECTIVES, S_LIFE } from './objectives.js';
 import { canShare, downloadImage, resultImage, shareImage } from './shareImage.js';
 
 const CATEGORY = { moradia: 'Moradia', contas: 'Contas', alimentacao: 'Alimentação', lazer: 'Lazer', compras: 'Compras', transporte: 'Transporte', saude: 'Saúde', casa: 'Casa', faculdade: 'Faculdade', familia: 'Família', juros: 'Juros e multas', negocio: 'Negócio', faltas: 'Faltas', outros: 'Outros' };
@@ -39,7 +39,7 @@ export function showEnding(ui) {
   };
 
   ui.screen('end', el('section', { class: `end-hero ${r.victory ? 'win' : 'lose'}` }, art, el('div', {}, el('p', { class: 'event-tag' }, `Fim do mês: ${r.victory ? 'no azul' : 'no vermelho'}`), el('h1', {}, r.title), el('p', {}, r.text))),
-    el('section', { class: 'score' }, el('div', { class: `rank ${r.score.rank}`, role: 'img', 'aria-label': `Classificação ${r.score.rank}` }, r.score.rank), el('div', {}, el('h2', {}, `${r.score.total} pontos de 1.000`), el('p', { class: 'rank-title' }, r.rankTitle), el('div', { class: 'chips' }, Object.entries(r.score.parts).map(([k, v]) => el('span', { class: 'chip' }, `${k[0].toUpperCase()}${k.slice(1)}: ${v}`))),
+    el('section', { class: 'score' }, el('div', { class: `rank ${r.score.rank}`, role: 'img', 'aria-label': `Classificação ${r.score.rank}` }, r.score.rank), el('div', {}, el('h2', {}, `${r.score.total} pontos de 1.000`), el('p', { class: 'rank-title' }, r.rankTitle), r.score.heldBack ? el('p', { class: 'neg' }, `Tinha pontos para nota S, mas ela pede ${S_LIFE.happiness} de felicidade e ${S_LIFE.social} de vida social no dia 30.`) : null, el('div', { class: 'chips' }, Object.entries(r.score.parts).map(([k, v]) => el('span', { class: 'chip' }, `${k[0].toUpperCase()}${k.slice(1)}: ${v}`))),
       el('ul', { class: 'plain checks' }, s.objectives.map((id) => { const ok = r.score.done.includes(id); return el('li', { class: ok ? 'pos' : 'neg' }, `${ok ? '✓' : '✗'} ${OBJECTIVES[id].text}`); })))),
     el('section', {}, el('h2', {}, 'Seu dinheiro'), el('div', { class: 'stats' }, stat(formatMoney(r.incomeCents), 'recebidos'), stat(formatMoney(r.spentCents), 'gastos'), stat(formatMoney(r.leftCents), 'sobraram na conta e na reserva'), stat(formatMoney(r.debtCents), 'em dívidas e contas abertas', r.debtCents ? 'neg' : ''),
       stat(`${r.billsPaid} de ${r.billsTotal}`, 'contas pagas'), count(r.lateBills, 'conta atrasou', 'contas atrasaram'), stat(formatMoney(r.leisureCents), 'em lazer'), stat(formatMoney(r.impulseCents), 'em compras por impulso'))),

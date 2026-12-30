@@ -16,6 +16,7 @@ import { TrainingGame, TRAINING_INVITE } from '../js/training.js';
 import { retrospective } from '../js/endings.js';
 import { PLACES } from '../js/scenes.js';
 import { APPS } from '../js/phone.js';
+import { OBJECTIVES, scoreOf } from '../js/objectives.js';
 
 /** Partida calma: nada grave, nada ótimo. Cada teste muda só o que interessa. */
 const calm = (attrs = {}, more = {}) => {
@@ -275,4 +276,16 @@ test('save adulterado nas partes novas é recusado', () => {
   bad.forEach((f, i) => { const s = base(); f(s); assert.equal(saves.importText(saves.exportText(s)).ok, false, `caso ${i}`); });
   assert.equal(saves.importText(saves.exportText(base())).ok, true);
   assert.ok(slotOf(base()) > 0);
+});
+test('nota S pede vida além do saldo: quem termina só ou infeliz para no A', () => {
+  const g = calm({ happiness: 90, social: 80, energy: 90, health: 95, stress: 5, hunger: 10 }, { moneyCents: 900000, reserveCents: 50000 });
+  const s = g.state; for (const b of s.bills) b.paid = true;
+  Object.assign(s.job, { prod: 95, stability: 95 }); s.objectives = ['reserva', 'feliz', 'calmo'];
+  assert.ok(s.objectives.every((id) => OBJECTIVES[id].done(s))); assert.equal(scoreOf(s).rank, 'S'); assert.equal(scoreOf(s).heldBack, false);
+  s.attrs.social = 30; const alone = scoreOf(s); assert.ok(alone.total >= 900, String(alone.total)); assert.equal(alone.rank, 'A'); assert.equal(alone.heldBack, true);
+});
+test('combinado que já está sendo perguntado não pode ser desmarcado por fora', () => {
+  const g = calm(); g.state.period = 1; g.state.invites.plans = [{ id: 'c_rodizio', on: 1, period: 1, cheap: false, guest: null, asked: [] }]; g.state.pending = [{ invite: 'c_rodizio' }];
+  assert.equal(g.cancelPlan('c_rodizio').ok, false); assert.equal(g.inviteGuest('c_rodizio', 'bia').ok, false); assert.match(g.currentEvent().title, /Rodízio/);
+  clearPending(g); assert.equal(g.state.invites.plans.length, 0);
 });
