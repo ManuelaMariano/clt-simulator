@@ -186,7 +186,7 @@ export class Phone {
     if (this.view?.npc) {
       const npc = ui.game.person(this.view.npc);
       const rel = s.npcs[npc.id];
-      return [el('div', { class: 'contact' }, avatar(npc.look, 64), el('div', { class: 'grow' }, el('h3', {}, npc.name), el('small', {}, say(npc.desc)), el('div', { class: 'meter heart' }, el('i', { style: `width:${rel.affinity}%` })), el('small', {}, `${mood(rel.affinity)} · afinidade ${rel.affinity}`))),
+      return [el('div', { class: 'contact' }, avatar(npc.look, 66), el('div', { class: 'grow' }, el('h3', {}, npc.name), el('small', {}, say(npc.desc)), el('div', { class: 'meter heart' }, el('i', { style: `width:${rel.affinity}%` })), el('small', {}, `${mood(rel.affinity)} · afinidade ${rel.affinity}`))),
         this.view.text ? el('div', { class: 'bubbles' }, el('p', { class: 'in' }, this.view.text), this.view.effects ? effectChips(this.view.effects) : null) : null,
         ui.game.npcActions(npc.id).map((a) => el('div', { class: 'npc-act', data: { act: a.id } }, this.act(a.label, () => ui.game.interact(npc.id, a.id), { ...a, cls: 'small wide', quiet: true, sfx: 'phone', skipsWork: a.id === 'invite', then: (res) => { this.view = { npc: npc.id, text: res.text, effects: res.effects }; ui.renderPhone(); } }), a.id === 'invite' && a.ok ? this.invite(npc.id, names) : null)),
         button('Mudar nome e aparência', () => editPerson(ui, npc.id), { cls: 'small ghost wide', ico: 'gear' }),

@@ -14,7 +14,7 @@ const dice = (n) => Math.floor(Math.random() * n);
  */
 export function personFields(draft, { id, changed, affinity = null }) {
   const face = el('div', { class: 'person-face' });
-  const paint = () => face.replaceChildren(avatar(draft.look, 84));
+  const paint = () => face.replaceChildren(avatar(draft.look, 88));
   const cycle = (key) => {
     const names = LOOKS[key];
     const value = names[0].startsWith('#') ? el('i', { class: 'swatch' }) : el('b', {});
@@ -79,7 +79,7 @@ export function socialSection(ui, pick, { cards, draw, skip }) {
     const options = socialOptions(data, pick);
     const fake = { people: options.people, social: { love: pick.love, ex: pick.ex } };
     const text = [pick.ex ? 'Você e {theo:o} já tiveram uma história.' : 'Ninguém vai citar ex nenhum.', partner ? 'Hoje, você está com {luna:o}.' : pick.love === 'sem_interesse' ? 'Sem paquera: {luna:o} é só amizade.' : 'Sem compromisso por enquanto.', '{rafa:O} e {bia:o} já estão no grupo do rolê.'].map((t) => say(fake, data, t)).join(' ');
-    preview.replaceChildren(el('strong', {}, 'Como vai ficar'), el('div', { class: 'faces' }, people().map((id) => { const p = personOf(fake, data, id); return el('div', {}, avatar(p.look, 56), el('b', {}, p.name), el('small', {}, role(id))); })), el('p', { class: 'muted' }, text));
+    preview.replaceChildren(el('strong', {}, 'Como vai ficar'), el('div', { class: 'faces' }, people().map((id) => { const p = personOf(fake, data, id); return el('div', {}, avatar(p.look, 66), el('b', {}, p.name), el('small', {}, role(id))); })), el('p', { class: 'muted' }, text));
   };
   const affinity = (id, label, fallback) => ({ label, get: () => pick.affinity[id] ?? fallback, set: (v) => { pick.affinity[id] = v; } });
   const editor = (id, title, more) => el('details', { class: 'person', data: { id: `person-${id}` }, open: pick.open === id, onToggle: (e) => { if (e.target.open) pick.open = id; else if (pick.open === id) pick.open = null; } }, el('summary', {}, title), personFields(pick.drafts[id], { id, changed: paint, ...more }));

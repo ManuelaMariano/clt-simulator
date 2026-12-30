@@ -101,7 +101,7 @@ summary { cursor: pointer; min-height: 44px; display: flex; align-items: center;
 .pill.conta { color: var(--pink); } .pill.pagamento { color: var(--green); } .pill.prova { color: var(--blue); } .pill.feriado, .pill.entrega { color: var(--yellow); }
 .hud-actions { display: flex; gap: 4px; }
 .play { grid-area: play; display: grid; gap: 12px; align-content: start; min-width: 0; }
-.stage { position: relative; background: #5a3d8f; box-shadow: var(--frame); margin: 3px; overflow: hidden; aspect-ratio: 320 / 214; max-height: 58vh; justify-self: center; width: min(calc(100% - 6px), calc(58vh * 320 / 214)); }
+.stage { position: relative; background: #5a3d8f; box-shadow: var(--frame); margin: 3px; overflow: hidden; aspect-ratio: 320 / 214; max-height: 61vh; justify-self: center; width: min(calc(100% - 6px), calc(61vh * 320 / 214)); }
 .stage-canvas { width: 100%; height: 100%; display: block; }
 .spots, .floats { position: absolute; inset: 0; }
 .floats { pointer-events: none; }
@@ -110,6 +110,7 @@ summary { cursor: pointer; min-height: 44px; display: flex; align-items: center;
 .spot:hover, .spot:focus-visible { box-shadow: inset 0 0 0 3px var(--yellow); }
 .spot:hover span, .spot:focus-visible span { opacity: 1; }
 .place-name { position: absolute; left: 10px; top: 10px; padding: .15rem .6rem; background: var(--ink); font: 400 1.45rem/1.2 var(--title); pointer-events: none; }
+.skip-hint { position: absolute; right: 10px; bottom: 10px; padding: .1rem .6rem; background: var(--ink); color: var(--soft); font-size: .85rem; pointer-events: none; }
 .attrs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px 14px; padding: .7rem .9rem; background: var(--panel); box-shadow: var(--frame); margin: 3px; }
 .attr { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: .1rem .45rem; font-size: .88rem; }
 .attr b { font-variant-numeric: tabular-nums; }

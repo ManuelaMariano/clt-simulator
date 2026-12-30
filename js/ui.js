@@ -1,7 +1,8 @@
 /** Telas, cenário e fluxo da partida. A interface só lê o estado; quem muda é o motor. */
 import { el, svg, button, effectChips } from './dom.js';
-import { icon, drawPerson, drawDog, drawLogo, LOGO, VIEW, project } from './art.js';
-import { PLACES, placeName, objectName, drawScene, drawSkyline, hotspot, standPoint } from './scenes.js';
+import { icon, drawPerson, drawDog, drawLogo, LOGO, VIEW } from './art.js';
+import { PLACES, placeName, objectName, drawScene, drawSkyline, hotspot, spawnOf, standPoint, useOf, walkTo } from './scenes.js';
+import { dirOf, hiCanvas, moodOf } from './person.js';
 import { Game } from './gameEngine.js';
 import { ATTRIBUTES, ATTR_NAMES, BAD_WHEN_HIGH } from './gameState.js';
 import { MONTHS, PERIODS, WEEKDAYS, agendaOf, hasBoss, isFlexible, isWorkday, monthOfYear, shiftPeriods, weekdayOf, yearOf } from './calendar.js';
@@ -34,6 +35,7 @@ export class UI {
     document.body.append(this.live);
     this.applySettings();
     requestAnimationFrame((t) => this.#loop(t));
+    addEventListener('resize', () => this.#fitStage());
   }
 
   get still() { return !this.settings.motion; }
@@ -63,7 +65,45 @@ export class UI {
     window.scrollTo(0, 0);
   }
 
-  stopScene() {}
+  // ---------- Movimento e animações da cena
+  /** Termina na hora a animação em curso. O resultado da ação já foi aplicado antes dela. */
+  skipScene() { if (!this.playing) return; this.skipping = true; this.#arrive(); this.wake?.(); }
+  stopScene() { this.skipScene(); this.avatar = null; }
+  /** Uma animação nunca segura a próxima jogada: ela é encerrada, e a jogada segue. */
+  async #ready() {
+    if (!this.busy) return true;
+    if (!this.playing) return false;
+    this.skipScene();
+    await this.idle;
+    return !this.busy && this.current === 'game' && !document.querySelector('dialog[open]');
+  }
+  #wait(ms) { return new Promise((r) => { this.wake = r; setTimeout(r, ms); }); }
+  /** Chegou, ou foi levado direto ao fim do caminho. */
+  #arrive() {
+    const a = this.avatar;
+    if (!a) return;
+    if (a.path?.length) [a.x, a.y] = a.path.at(-1);
+    a.path = []; a.walking = false; this.dirty = true;
+    const { done } = a; a.done = null; done?.();
+  }
+  async #play(use) {
+    this.playing = true; this.skipping = false;
+    $('.skip-hint').hidden = false;
+    await this.#walk(...use.stand);
+    for (const p of use.stroll ?? []) if (!this.skipping) await this.#walk(...p);
+    const a = this.avatar;
+    if (a && !this.skipping) {
+      const [x, y] = [a.x, a.y];
+      if (use.at) [a.x, a.y] = use.at;
+      Object.assign(a, { dir: use.dir, pose: use.pose, z: use.z, over: use.over });
+      this.dirty = true;
+      if (use.pose !== 'parado') await this.#wait(1500);
+      if (use.at) Object.assign(a, { x, y });
+      Object.assign(a, { pose: null, z: undefined, over: null });
+    }
+    this.playing = false; this.dirty = true;
+    const hint = $('.skip-hint'); if (hint) hint.hidden = true;
+  }
 
   // ---------- Avisos e janelas
   toast(text, kind = '', ico = null) {
@@ -100,7 +140,7 @@ export class UI {
     const slots = SLOTS.map((n) => ({ n, ...this.saves.load(n) }));
     const last = this.saves.readJson('last', { slot: 0 }).slot;
     const resume = slots.find((s) => s.n === last && s.ok) ?? slots.find((s) => s.ok);
-    this.menuCanvas = el('canvas', { width: 320, height: 200, class: 'menu-bg', 'aria-hidden': 'true' });
+    this.menuCanvas = hiCanvas(320, 200, { class: 'menu-bg', 'aria-hidden': 'true' });
     this.screen('menu', this.menuCanvas, el('div', { class: 'menu-box' },
       el('h1', { class: 'logo', 'aria-label': 'CLT Simulator' }, this.logoCanvas = el('canvas', { width: LOGO.w, height: LOGO.h, 'aria-hidden': 'true' })),
       el('p', { class: 'tagline' }, 'Cansado, Liso e Tentando.'),
@@ -172,7 +212,7 @@ export class UI {
 
   /** Atalho da ajuda, das dicas e dos avisos: leva à tela certa e não confirma nada. */
   goHelp({ app, view = null, place, bill }) {
-    if (this.current !== 'game' || this.busy || this.tour) return;
+    if (this.current !== 'game' || (this.busy && !this.playing) || this.tour) return;
     if (place) { this.go(place); return; }
     this.togglePhone(true);
     if (bill) this.phone.openBill(bill); else this.phone.open(app, view);
@@ -198,6 +238,8 @@ export class UI {
     this.phone.app = null;
     this.phone.view = null;
     this.avatar = null;
+    this.paid = state.salaryMonths.at(-1);
+    this.payday = false;
     this.gameScreen();
     const { status, step } = state.tutorial;
     if (status === 'andamento') this.#resumeTutorial(step);
@@ -207,6 +249,8 @@ export class UI {
 
   #changed(state, unlocked) {
     if (!this.saves.save(this.slot, state) && !this.warned) { this.warned = true; this.toast('Este navegador bloqueou o salvamento. Exporte a partida antes de sair.', 'bad'); }
+    // Só o salário que acabou de cair comemora; reabrir a partida não repete a festa
+    if (state.salaryMonths.at(-1) !== this.paid) { this.paid = state.salaryMonths.at(-1); this.payday = true; }
     for (const id of unlocked) {
       const a = this.data.achievements.find((x) => x.id === id);
       if (state.mode === 'realidade') { this.toast([el('small', {}, 'Conquista só desta partida'), el('strong', {}, a.name)], '', a.icon); continue; }
@@ -219,16 +263,32 @@ export class UI {
   }
 
   gameScreen() {
-    this.stage = el('canvas', { width: VIEW.w, height: VIEW.h, class: 'stage-canvas', 'aria-hidden': 'true' });
+    this.stage = hiCanvas(VIEW.w, VIEW.h, { class: 'stage-canvas', 'aria-hidden': 'true' });
     this.spots = el('div', { class: 'spots' });
     this.floats = el('div', { class: 'floats', 'aria-hidden': 'true' });
     this.phoneBox = el('section', { class: 'phone', 'aria-label': 'Celular' });
     this.screen('game',
       el('header', { class: 'hud' }),
-      el('div', { class: 'play' }, el('div', { class: 'due', role: 'status', hidden: true }), el('div', { class: 'tip', role: 'status', hidden: true }), el('div', { class: 'stage' }, this.stage, this.spots, this.floats, el('div', { class: 'place-name' })), el('section', { class: 'attrs', 'aria-label': 'Atributos' }), el('nav', { class: 'map', 'aria-label': 'Lugares' }), el('section', { class: 'actions', 'aria-label': 'Atividades deste lugar' })),
+      el('div', { class: 'play' }, el('div', { class: 'due', role: 'status', hidden: true }), el('div', { class: 'tip', role: 'status', hidden: true }), el('div', { class: 'stage', onClick: (e) => { if (!e.target.closest('.spot')) this.skipScene(); } }, this.stage, this.spots, this.floats, el('div', { class: 'place-name' }), el('div', { class: 'skip-hint', hidden: true, 'aria-hidden': 'true' }, 'Toque para pular')), el('section', { class: 'attrs', 'aria-label': 'Atributos' }), el('nav', { class: 'map', 'aria-label': 'Lugares' }), el('section', { class: 'actions', 'aria-label': 'Atividades deste lugar' })),
       el('div', { class: 'phone-wrap' }, this.phoneBox),
       el('button', { type: 'button', class: 'phone-fab', 'aria-label': 'Abrir o celular', onClick: () => this.togglePhone() }, icon('phone', 34)));
+    this.#fitStage();
     this.render();
+  }
+
+  /** Ajusta o cenário a um múltiplo exato de pixels da tela, para nenhum pixel ficar mais largo que o vizinho. */
+  #fitStage() {
+    if (this.current !== 'game' || !this.stage) return;
+    const box = this.stage.parentElement, dpr = window.devicePixelRatio || 1;
+    box.style.width = '';
+    const room = box.getBoundingClientRect().width;
+    const steps = Math.floor((room * dpr + 0.5) / VIEW.w);
+    const exact = (steps * VIEW.w) / dpr;
+    const snap = steps > 1 && exact / room >= 0.84;
+    if (snap) box.style.width = `${exact}px`;
+    // Fora do múltiplo cheio, o personagem anda de pixel em pixel do cenário e não treme
+    this.grid = snap && steps % 2 === 0 ? 0.5 : 1;
+    this.dirty = true;
   }
 
   togglePhone(open = !this.phoneOpen) { this.phoneOpen = open; $('.phone-wrap')?.classList.toggle('open', open); if (open) { this.sound.play('phone'); this.phoneBox.querySelector('button')?.focus(); } this.dirty = true; this.tour?.check(); }
@@ -259,9 +319,9 @@ export class UI {
     this.dirty = true;
   }
 
-  actionCard({ act, ok, reason, effects, periods }, after) {
+  actionCard({ act, ok, reason, effects, periods }, after, object) {
     const names = namesOf(this.game.state, this.data);
-    return el('button', { type: 'button', class: 'action', disabled: !ok, data: { key: `act-${act.id}` }, onClick: () => { after?.(); if (act.job) this.workDialog(); else this.doActivity(act, periods, effects); } },
+    return el('button', { type: 'button', class: 'action', disabled: !ok, data: { key: `act-${act.id}` }, onClick: () => { after?.(); if (act.job) this.workDialog(); else this.doActivity(act, periods, effects, object); } },
       el('span', { class: 'action-top' }, el('strong', {}, this.game.say(act.name)), el('em', {}, periods ? `${periods} período${periods > 1 ? 's' : ''}` : 'na hora')), el('small', {}, this.game.say(act.desc)), effectChips(effects, names), act.sleep ? el('small', {}, `Você acorda com ${act.sleep > 48 ? 'mais' : 'menos'} energia que o normal.`) : null, ok ? null : el('small', { class: 'why' }, reason));
   }
 
@@ -275,10 +335,10 @@ export class UI {
     this.tour?.check();
   }
 
-  #resetAvatar() { const [x, y] = PLACES[this.game.state.place].spawn; this.avatar = { x, y, tx: x, ty: y, walking: false, flip: false }; }
+  #resetAvatar() { const [x, y] = spawnOf(this.game.state, this.game.state.place); this.avatar = { x, y, dir: 0, dist: 0, path: [], walking: false, pose: null }; }
 
-  go(place) {
-    if (this.busy || this.game.state.place === place) return;
+  async go(place) {
+    if (!(await this.#ready()) || this.game.state.place === place) return;
     this.sound.play('step');
     this.game.set('place', place);
     this.avatar = null;
@@ -298,22 +358,30 @@ export class UI {
   }
 
   async #touch(o) {
-    if (this.busy) return;
-    const [x, y] = standPoint(o);
-    await this.#walk(x, y);
+    // Segundo toque no mesmo objeto: chega na hora
+    if (this.avatar?.walking && this.heading === o) { this.#arrive(); return; }
+    if (!(await this.#ready())) return;
+    this.heading = o;
+    const { stand, dir } = standPoint(o);
+    await this.#walk(...stand);
+    if (this.heading !== o || this.busy || this.current !== 'game') return;
+    this.heading = null;
+    if (this.avatar) this.avatar.dir = dir;
     const list = this.game.activities(this.game.state.place).filter((a) => o.acts.includes(a.act.id));
     if (this.current !== 'game') return;
-    await this.dialog((close) => [el('h2', {}, objectName(this.game.state, this.data, o)), el('div', { class: 'actions in-modal' }, list.map((a) => this.actionCard(a, () => close()))), button('Voltar', () => close(), { cls: 'ghost wide' })]);
+    await this.dialog((close) => [el('h2', {}, objectName(this.game.state, this.data, o)), el('div', { class: 'actions in-modal' }, list.map((a) => this.actionCard(a, () => close(), o.name))), button('Voltar', () => close(), { cls: 'ghost wide' })]);
   }
 
   #walk(x, y) {
     if (!this.avatar) this.#resetAvatar();
     const a = this.avatar;
-    const [sx] = project(a.x, a.y), [ex] = project(x, y);
-    Object.assign(a, { tx: x, ty: y, flip: ex < sx });
-    if (this.still) { a.x = x; a.y = y; this.dirty = true; return Promise.resolve(); }
+    const { done } = a; a.done = null; done?.();
+    Object.assign(a, { pose: null, until: 0, z: undefined, over: null, dist: 0, path: walkTo(this.game.state, this.game.state.place, [a.x, a.y], [x, y]) });
+    if (!a.path.length) return Promise.resolve();
+    if (this.still || this.skipping) { this.#arrive(); return Promise.resolve(); }
     a.walking = true;
-    return new Promise((resolve) => { a.done = resolve; setTimeout(resolve, 1400); });
+    // Aba escondida para o desenho; o prazo garante que ninguém fica preso no caminho
+    return new Promise((resolve) => { a.done = resolve; setTimeout(() => { if (a.done === resolve) this.#arrive(); }, 5000); });
   }
 
   #skipsWork(periods) {
@@ -328,18 +396,20 @@ export class UI {
     return this.confirm(`Você vai faltar ao trabalho: perde reputação e ${formatMoney(Math.round(s.job.salaryCents / 30))} de desconto.`, 'Faltar mesmo assim', 'Seu turno é agora');
   }
 
-  async doActivity(act, periods, effects) {
-    if (this.busy) return;
+  async doActivity(act, periods, effects, object) {
+    if (!(await this.#ready())) return;
     if (!act.job && this.#skipsWork(periods) && !(await this.#warnAbsence())) return;
     const cost = -(effects.moneyCents ?? 0);
     if (cost > this.game.state.moneyCents && !(await this.confirm(`Seu saldo não cobre ${formatMoney(cost)}. A compra vai para o cartão de crédito.`, 'Usar o cartão', 'Crédito?'))) return;
-    await this.run(() => this.game.perform(act.id), { done: this.game.say(act.name) });
+    await this.run(() => this.game.perform(act.id), { done: this.game.say(act.name), use: useOf(this.game.state, act.id, object) });
   }
 
   /** Executa uma ação com trava contra clique duplo, som, animação e próximo passo. */
-  async run(fn, { sfx, done, quiet = false, confirm = null, then = null, showText = false, skipsWork = false } = {}) {
-    if (this.busy) return null;
+  async run(fn, { sfx, done, quiet = false, confirm = null, then = null, showText = false, skipsWork = false, use = null } = {}) {
+    if (!(await this.#ready())) return null;
     this.busy = true;
+    let free;
+    this.idle = new Promise((r) => { free = r; });
     try {
       if (confirm && !(await this.confirm(confirm))) return null;
       if (skipsWork && this.#skipsWork(1) && !(await this.#warnAbsence())) return null;
@@ -356,11 +426,14 @@ export class UI {
       this.render();
       then?.(res);
       const after = this.game.state;
-      if (after.summary || after.pending.length || after.finished || after.period !== before.period) { await this.#pause(quiet ? 50 : 420); }
+      if (use && !this.still && this.current === 'game') await this.#play(use);
+      else if (after.summary || after.pending.length || after.finished || after.period !== before.period) { await this.#pause(quiet ? 50 : 420); }
       return res;
     } finally {
       this.busy = false;
+      this.playing = false; this.skipping = false;
       this.flow();
+      free();
     }
   }
   #pause(ms) { return new Promise((r) => setTimeout(r, this.still ? 0 : ms)); }
@@ -385,7 +458,17 @@ export class UI {
         break;
       }
     } finally { this.flowing = false; }
-    if (this.current === 'game' && this.game && !this.tour && !this.busy) this.#tipBar(true);
+    if (this.current === 'game' && this.game && !this.tour && !this.busy) { this.#tipBar(true); if (this.payday) this.#celebrate(); }
+  }
+
+  /** Salário na conta: pulinho, som e pronto. Não bloqueia nada. */
+  #celebrate() {
+    this.payday = false;
+    this.sound.play('money');
+    this.toast('Salário na conta! Aproveite os três minutos de riqueza.', '', 'money');
+    if (this.still) return;
+    if (!this.avatar) this.#resetAvatar();
+    if (!this.avatar.walking) Object.assign(this.avatar, { pose: 'comemorar', dir: 0, until: performance.now() + 1800 });
   }
 
   #daySummary(sum) {
@@ -418,12 +501,12 @@ export class UI {
 
   /** Escolha do comportamento no expediente. "Repetir sempre" guarda a escolha e não pergunta mais. */
   async workDialog() {
-    if (this.busy) return;
+    if (!(await this.#ready())) return;
     const s = this.game.state;
     const act = this.data.activities.find((a) => a.job);
     const options = this.game.behaviors();
     const saved = options.find((b) => b.id === s.routine.work);
-    if (!s.routine.ask && saved?.ok) { await this.run(() => this.game.perform(act.id, { behavior: saved.id }), { done: saved.name }); return; }
+    if (!s.routine.ask && saved?.ok) { await this.run(() => this.game.perform(act.id, { behavior: saved.id }), { done: saved.name, use: useOf(s, act.id) }); return; }
     let ask = true;
     const names = namesOf(this.game.state, this.data);
     const id = await this.dialog((close) => [el('h2', {}, 'Como vai ser o expediente?'), s.attrs.energy < 15 ? el('p', { class: 'neg' }, 'Você está exausto(a). Trabalhar assim custa saúde.') : null,
@@ -431,7 +514,7 @@ export class UI {
       el('label', { class: 'check' }, el('input', { type: 'checkbox', onChange: (e) => { ask = !e.target.checked; } }), 'Repetir sempre e não perguntar mais (dá para mudar no Automático)'), button('Voltar', () => close(null), { cls: 'ghost wide' })], { cls: 'event' });
     if (!id) return;
     if (id !== 'aumento') this.game.set('routine', { work: id, ask });
-    await this.run(() => this.game.perform(act.id, { behavior: id }), { done: options.find((b) => b.id === id).name });
+    await this.run(() => this.game.perform(act.id, { behavior: id }), { done: options.find((b) => b.id === id).name, use: useOf(s, act.id) });
   }
 
   /** Entrevista: quatro perguntas seguidas. Continua de onde parou se a página recarregar. */
@@ -467,7 +550,7 @@ export class UI {
   }
 
   async autopilot() {
-    if (this.busy || this.tour) return;
+    if (this.tour || !(await this.#ready())) return;
     const s = this.game.state;
     const r = { ...s.routine };
     let days = 1;
@@ -534,8 +617,8 @@ export class UI {
     const s = this.game.state;
     const r = this.game.retrospective();
     this.sound.play(r.victory ? 'achievement' : 'bad');
-    const art = el('canvas', { width: VIEW.w, height: VIEW.h, class: 'end-art', 'aria-hidden': 'true' });
-    drawScene(art.getContext('2d'), r.victory ? 'praca' : 'quarto', { ...s, period: r.victory ? 0 : 2 }, this.data, { x: 6, y: 6.6 }, 900, r.victory ? 'feliz' : 'triste', true);
+    const art = hiCanvas(VIEW.w, VIEW.h, { class: 'end-art', 'aria-hidden': 'true' });
+    drawScene(art.getContext('2d'), r.victory ? 'praca' : 'quarto', { ...s, period: r.victory ? 0 : 2 }, this.data, { x: 6, y: 6.6, dir: 0, pose: r.victory ? 'comemorar' : null }, 900, r.victory ? 'feliz' : 'triste', true);
     const stat = (v, l) => el('div', { class: 'stat' }, el('b', {}, v), el('small', {}, l));
     const exams = Object.values(r.exams);
     this.screen('end', el('section', { class: `end-hero ${r.victory ? 'win' : 'lose'}` }, art, el('div', {}, el('p', { class: 'event-tag' }, `${s.mode === 'desafio' ? 'Fim do desafio' : `Fim de ${MONTHS[monthOfYear(s.month) - 1].toLowerCase()}`}: ${r.victory ? 'no azul' : 'no vermelho'}`), el('h1', {}, r.title), el('p', {}, r.text))),
@@ -550,29 +633,30 @@ export class UI {
   }
 
   // ---------- Desenho contínuo
-  mood() {
-    const a = this.game.state.attrs;
-    if (a.stress >= 70) return 'estressado';
-    if (a.energy <= 25) return 'cansado';
-    if (a.happiness <= 30) return 'triste';
-    return a.happiness >= 65 ? 'feliz' : 'normal';
-  }
+  mood() { return moodOf(this.game.state.attrs); }
 
   #loop(t) {
     requestAnimationFrame((n) => this.#loop(n));
-    if (document.hidden || (this.still && !this.dirty) || (!this.dirty && t - (this.lastDraw ?? 0) < 45)) return;
+    if (document.hidden || (this.still && !this.dirty) || (!this.dirty && t - (this.lastDraw ?? 0) < (this.avatar?.walking ? 15 : 45))) return;
     const dt = Math.min(80, t - (this.lastDraw ?? t));
     this.lastDraw = t;
     this.dirty = false;
     const time = this.still ? 900 : t;
     if (this.current === 'menu' && this.menuCanvas) this.#drawMenu(this.menuCanvas.getContext('2d'), time);
-    if (this.current === 'creator' && this.previewCanvas) { const c = this.previewCanvas.getContext('2d'); c.clearRect(0, 0, 44, 50); drawPerson(c, 22, 45, this.preview.look, { t: time, mood: 'feliz' }); }
+    if (this.current === 'creator' && this.previewCanvas) { const c = this.previewCanvas.getContext('2d'); c.clearRect(0, 0, 44, 50); drawPerson(c, 22, 45, this.preview.look, { t: time, mood: 'feliz', dir: [0, 0, 1, 2, 0, 0, 7, 4][Math.floor(time / 1300) % 8] }); }
     if (this.current === 'game' && this.stage && this.game) {
       const a = this.avatar;
-      if (a?.walking) {
-        const dx = a.tx - a.x, dy = a.ty - a.y, d = Math.hypot(dx, dy), step = dt * 0.0085;
-        if (d <= step) { Object.assign(a, { x: a.tx, y: a.ty, walking: false }); a.done?.(); } else { a.x += (dx / d) * step; a.y += (dy / d) * step; }
+      if (a?.until && t > a.until) { a.until = 0; a.pose = null; }
+      // Anda pelo caminho; as pernas seguem a distância percorrida, então o pé não escorrega
+      for (let left = a?.walking ? dt * 0.0046 : 0; left > 0 && a.walking;) {
+        const [tx, ty] = a.path[0], dx = tx - a.x, dy = ty - a.y, d = Math.hypot(dx, dy);
+        a.dir = dirOf(dx, dy, a.dir);
+        const step = Math.min(left, d);
+        if (d > 0) { a.x += (dx / d) * step; a.y += (dy / d) * step; }
+        a.dist += step; left -= step;
+        if (d - step < 1e-6) { if (a.path.length === 1) { this.#arrive(); break; } a.path.shift(); }
       }
+      if (a) a.grid = this.grid;
       drawScene(this.stage.getContext('2d'), this.game.state.place, this.game.state, this.data, a, time, this.mood(), this.still);
     }
   }
@@ -591,7 +675,7 @@ export class UI {
     r('#1b1033', 0, 142, 96, 38); r('#ffc93c', 1, 143, 94, 32); r('#2ec27e', 1, 164, 94, 5); for (let i = 0; i < 5; i++) r('#bfe8ff', 6 + i * 16, 148, 12, 12); r('#fff8e7', 84, 146, 10, 6); r('#ef476f', 92, 166, 3, 4); for (const w of [14, 70]) { r('#1b1033', w, 172, 12, 12); r('#b9b3cc', w + 4, 176, 4, 4); }
     // Gente na calçada
     const npcs = this.data.npcs;
-    [[0, 60, 1], [1, 130, 1], [5, 236, 0], [3, 288, 1]].forEach(([n, x, walk]) => { const gx = walk ? ((x + t / 45) % 360) - 20 : x; drawPerson(ctx, gx, 158, npcs[n].look, { t: t + x * 9, walk, mood: 'feliz' }); });
+    [[0, 60, 1], [1, 130, 1], [5, 236, 0], [3, 288, 1]].forEach(([n, x, walk]) => { const gx = walk ? ((x + t / 45) % 360) - 20 : x; drawPerson(ctx, gx, 158, npcs[n].look, { t: t + x * 9, walk, dist: (t / 45 + x) / 17, dir: walk ? 2 : 0, pose: walk ? null : 'celular', mood: 'feliz' }); });
     drawDog(ctx, ((112 + t / 45) % 360) - 20, 159, t);
   }
 }

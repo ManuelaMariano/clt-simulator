@@ -31,7 +31,7 @@ async function main() {
     }, true);
     addEventListener('keydown', (e) => {
       sound.unlock();
-      if (ui.current !== 'game' || ui.busy || document.querySelector('dialog[open]') || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (ui.current !== 'game' || (ui.busy && !ui.playing) || document.querySelector('dialog[open]') || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || e.ctrlKey || e.metaKey || e.altKey) return;
       if (ui.tour) return;
       if (e.key.toLowerCase() === 'c') ui.togglePhone();
       if (e.key.toLowerCase() === 'p') ui.autopilot();

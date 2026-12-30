@@ -1,5 +1,6 @@
 /** Cartão de resultado em PNG, gerado no próprio aparelho. */
 import { VIEW, drawPerson } from './art.js';
+import { hiCanvas } from './person.js';
 import { drawScene } from './scenes.js';
 import { formatMoney } from './economy.js';
 import { jobTitle } from './career.js';
@@ -20,14 +21,12 @@ export async function resultImage(state, data, r) {
   ctx.imageSmoothingEnabled = false;
   ctx.fillStyle = '#1b1033'; ctx.fillRect(0, 0, 1080, 1350);
   ctx.fillStyle = '#ffc93c'; ctx.fillRect(0, 0, 1080, 16);
-  const room = document.createElement('canvas');
-  room.width = VIEW.w; room.height = VIEW.h;
+  const room = hiCanvas(VIEW.w, VIEW.h);
   drawScene(room.getContext('2d'), r.victory ? 'praca' : 'quarto', { ...state, period: r.victory ? 0 : 2 }, data, null, 900, 'normal', true);
   ctx.drawImage(room, 0, 150, 1080, 722);
-  const person = document.createElement('canvas');
-  person.width = 28; person.height = 44;
-  drawPerson(person.getContext('2d'), 14, 40, state.look, { t: 900, mood: r.victory ? 'feliz' : 'triste' });
-  ctx.drawImage(person, 400, 450, 280, 440);
+  const person = hiCanvas(36, 50);
+  drawPerson(person.getContext('2d'), 18, 46, state.look, { t: 900, mood: r.victory ? 'feliz' : 'triste', pose: r.victory ? 'comemorar' : null });
+  ctx.drawImage(person, 360, 390, 360, 500);
   ctx.textAlign = 'center';
   ctx.fillStyle = '#ffc93c'; ctx.font = '400 110px "Jersey 15", monospace'; ctx.fillText('CLT SIMULATOR', 540, 110);
   ctx.fillStyle = '#2a1a4e'; ctx.fillRect(60, 850, 960, 420);

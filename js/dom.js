@@ -1,5 +1,6 @@
 /** Pequenos utilitários de tela. Todo texto entra como texto, nunca como HTML. */
 import { drawPerson, icon } from './art.js';
+import { hiCanvas } from './person.js';
 import { ATTR_NAMES, BAD_WHEN_HIGH, JOB_STATS } from './gameState.js';
 import { formatMoney } from './economy.js';
 
@@ -19,9 +20,9 @@ export function el(tag, props = {}, ...children) {
 }
 
 /** Retrato de uma pessoa, com o mesmo desenho do cenário. */
-export function avatar(look, size = 40, moodName = 'normal') {
-  const c = el('canvas', { width: 20, height: 20, class: 'avatar', style: `width:${size}px;height:${size}px`, 'aria-hidden': 'true' });
-  drawPerson(c.getContext('2d'), 10, 37, look, { t: 900, shadow: false, mood: moodName });
+export function avatar(look, size = 44, mood = 'normal') {
+  const c = hiCanvas(22, 22, { class: 'avatar', style: `width:${size}px;height:${size}px`, 'aria-hidden': 'true' });
+  drawPerson(c.getContext('2d'), 11, 39, look, { t: 900, shadow: false, mood });
   return c;
 }
 

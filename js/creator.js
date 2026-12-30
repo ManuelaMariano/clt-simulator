@@ -1,6 +1,7 @@
 /** Criação do personagem: aparência, vida profissional e, no modo Minha realidade, a vida financeira inteira. */
 import { el, button, effectChips } from './dom.js';
 import { icon, LOOKS } from './art.js';
+import { hiCanvas } from './person.js';
 import { Game } from './gameEngine.js';
 import { formatMoney } from './economy.js';
 import { challengeSalary, jobPressure, neededKnowledge } from './gameState.js';
@@ -34,7 +35,7 @@ export function showCreator(ui, slot, mode) {
   const options = () => ({ ...pick, name: pick.name.trim() || 'Você', age: pick.age ? Number(pick.age) : null, studyPeriod: pick.studyPeriod ?? undefined, job: { ...pick.job, salaryCents: salaryCents() }, custom: real ? pick.custom : undefined, social: socialOptions(ui.data, social) });
 
   ui.preview = { look: pick.look };
-  ui.previewCanvas = el('canvas', { width: 44, height: 50, class: 'preview', role: 'img', 'aria-label': 'Prévia do personagem' });
+  ui.previewCanvas = hiCanvas(44, 50, { class: 'preview', role: 'img', 'aria-label': 'Prévia do personagem' });
   const info = el('div', { class: 'preview-info' });
   const body = el('div', { class: 'creator-body' });
 

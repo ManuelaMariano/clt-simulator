@@ -1,14 +1,8 @@
 /** Pixel art original, toda desenhada por código: ícones, personagens e blocos isométricos. */
+import { FINE, FRAME, POSES, STRIDE, paintPerson } from './person.js';
+import { LOOKS, shade } from './look.js';
 
-// ---------- Cores
-const toRgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-const cache = new Map();
-/** Clareia (f > 1) ou escurece (f < 1) uma cor. */
-export function shade(hex, f) {
-  const key = hex + f;
-  if (!cache.has(key)) cache.set(key, `#${toRgb(hex).map((c) => Math.max(0, Math.min(255, Math.round(f > 1 ? c + (255 - c) * (f - 1) : c * f))).toString(16).padStart(2, '0')).join('')}`);
-  return cache.get(key);
-}
+export { LOOKS, shade };
 
 // ---------- Ícones (grade de 10 x 10; cada letra é uma cor)
 const INK = { K: '#1b1033', W: '#fff8e7', Y: '#ffc93c', O: '#ff8a3d', R: '#ef476f', P: '#9b5de5', B: '#3a86ff', C: '#5ed0fa', G: '#2ec27e', D: '#18794e', N: '#8d5524', S: '#b9b3cc', V: '#5b3a9e' };
@@ -55,6 +49,8 @@ const ICONS = {
 };
 ICONS.night = ICONS.moon;
 Object.assign(ICONS, {
+  sick: '.......KK.|......KRRK|.....KWRRK|....KWWRK.|...KWWRK..|..KWWRK...|.KRRRK....|KRRRRK....|KRRRRK....|.KKKK.....',
+  sad: '..KKKKKK..|.KBBBBBBK.|KBBBBBBBBK|KBKBBBBKBK|KBKBBBBKBK|KBCBBBBBBK|KBCBKKBBBK|KBBKBBKBBK|.KBBBBBBK.|..KKKKKK..',
   check: '..........|........KK|.......KGK|......KGGK|KK...KGGK.|KGK.KGGK..|KGGKGGK...|.KGGGK....|..KGK.....|...K......',
   clock: '..KKKKKK..|.KWWWWWWK.|KWWWKKWWWK|KWWWKKWWWK|KWWWKKWWWK|KWWWKKKKWK|KWWWWWWWWK|KWWWWWWWWK|.KWWWWWWK.|..KKKKKK..',
   help: '..KKKKKK..|.KBBBBBBK.|KBBWWWWBBK|KBWWBBWWBK|KBBBBBWWBK|KBBBWWWBBK|KBBBBBBBBK|KBBBWWBBBK|.KBBBBBBK.|..KKKKKK..',
@@ -104,99 +100,42 @@ export function drawLogo(ctx, t) {
 }
 
 // ---------- Personagens
-export const LOOKS = {
-  skin: ['#ffdbb8', '#f1bd8c', '#d1915d', '#a5683c', '#7a4a2a', '#51301d'],
-  hairColor: ['#1f1720', '#4b2e1e', '#8a5a2b', '#d9a441', '#c0392b', '#b8b8c5', '#9b5de5', '#2ec4b6'],
-  hair: ['Curto', 'Topete', 'Coque', 'Longo liso', 'Black power', 'Cacheado', 'Moicano', 'Careca', 'Rabo de cavalo'],
-  outfit: ['Camiseta e jeans', 'Regata', 'Moletom', 'Social', 'Vestido', 'Jardineira', 'Camisa do time', 'Look de academia'],
-  body: ['Médio', 'Cheio', 'Forte', 'Baixo', 'Alto e magro'],
-  acc: ['Nenhum', 'Óculos', 'Boné', 'Fone', 'Brinco', 'Óculos escuros'],
-};
-const OUTFITS = [['#9b5de5', '#33508f'], ['#ffc93c', '#5a4632'], ['#2ec27e', '#2c2c44'], ['#e8ecf5', '#2c2c44'], ['#ef476f', '#ef476f'], ['#ff8a3d', '#3a66c4'], ['#f7e34b', '#2459b3'], ['#1fb6c9', '#1b1033']];
+const frames = new Map();
+const FRAME_LIMIT = 420;
+/** Quadro pronto, reaproveitado enquanto a combinação de visual, pose e expressão se repetir. */
+function frameOf(look, o) {
+  const key = [look.skin, look.hair, look.hairColor, look.outfit, look.acc, look.body ?? 0, o.dir, o.pose, o.frame, o.mood, o.blink ? 1 : 0, o.seat].join();
+  let c = frames.get(key);
+  if (c) { frames.delete(key); frames.set(key, c); return c; }
+  c = document.createElement('canvas');
+  c.width = FRAME.w; c.height = FRAME.h;
+  c.getContext('2d').putImageData(new ImageData(paintPerson(look, o), FRAME.w, FRAME.h), 0, 0);
+  frames.set(key, c);
+  if (frames.size > FRAME_LIMIT) frames.delete(frames.keys().next().value);
+  return c;
+}
+
+/** Pinga a cada poucos segundos, em ritmo próprio de cada pessoa. */
+const blinking = (t) => t % 3600 < 130;
 
 /**
- * Desenha uma pessoa de 16 x 30 com os pés em (x, y).
- * mood: feliz | normal | triste | cansado | estressado. walk: 0 parado, 1 andando.
+ * Desenha uma pessoa com os pés em (x, y), em pixels do cenário.
+ * dir: 0 a 7 (ver DIRS). pose: nome em POSES. dist: distância andada, que comanda as pernas.
  */
-export function drawPerson(ctx, x, y, look, { t = 0, walk = 0, mood = 'normal', flip = false, sit = false, shadow = true } = {}) {
-  const skin = LOOKS.skin[look.skin] ?? LOOKS.skin[1];
-  const skinDark = shade(skin, 0.82);
-  const hair = LOOKS.hairColor[look.hairColor] ?? LOOKS.hairColor[0];
-  const hairLight = shade(hair, 1.18);
-  const [top, bottom] = OUTFITS[look.outfit] ?? OUTFITS[0];
-  const line = '#1b1033';
-  const left = Math.round(x) - 8;
-  const step = walk ? Math.floor(t / 130) % 4 : 0;
-  const bob = walk ? (step % 2 ? 1 : 0) : Math.floor(t / 600) % 2;
-  const baseY = Math.round(y);
-  const r = (c, px, py, w, h) => { ctx.fillStyle = c; ctx.fillRect(flip ? left + 16 - px - w : left + px, py, w, h); };
-  if (shadow) { ctx.fillStyle = 'rgba(20,8,40,.28)'; ctx.fillRect(left + 2, baseY - 1, 12, 2); ctx.fillRect(left + 4, baseY + 1, 8, 1); }
-
-  // Pernas
-  const legTop = baseY - 9 + (sit ? 3 : 0);
-  const l1 = step === 1 ? -1 : 0, l2 = step === 3 ? -1 : 0;
-  const dress = look.outfit === 4;
-  if (!sit) {
-    r(line, 3, legTop, 10, 9);
-    r(dress ? skin : bottom, 4, legTop, 3, 7 + l1); r(dress ? skin : shade(bottom, 0.85), 9, legTop, 3, 7 + l2);
-    r('#fff8e7', 3, baseY - 2 + l1, 4, 1); r(line, 3, baseY - 1 + l1, 4, 1); r('#fff8e7', 9, baseY - 2 + l2, 4, 1); r(line, 9, baseY - 1 + l2, 4, 1);
-  } else { r(line, 2, legTop, 12, 5); r(dress ? skin : bottom, 3, legTop, 10, 4); }
-
-  // Tronco e braços
-  const by = legTop - 8 + bob;
-  r(line, 2, by - 1, 12, 10);
-  r(top, 3, by, 10, 8 + (dress ? 2 : 0));
-  r(shade(top, 0.82), 11, by, 2, 8);
-  if (dress) { r(line, 1, by + 7, 14, 4); r(top, 2, by + 7, 12, 3); }
-  if (look.outfit === 3) { r('#ef476f', 7, by, 2, 6); r('#c5cbe0', 6, by, 1, 2); r('#c5cbe0', 9, by, 1, 2); }
-  if (look.outfit === 2) { r(shade(top, 1.3), 6, by, 4, 1); r(shade(top, 0.7), 5, by + 4, 6, 3); }
-  if (look.outfit === 5) { r('#fff8e7', 3, by, 10, 3); r(bottom, 5, by, 2, 3); r(bottom, 9, by, 2, 3); r(bottom, 4, by + 3, 8, 5); }
-  if (look.outfit === 6) { r('#2ec27e', 3, by, 10, 1); r('#2459b3', 7, by + 3, 2, 3); }
-  if (look.outfit === 7) { r('#ffc93c', 3, by + 3, 10, 1); }
-  const bare = look.outfit === 1 || look.outfit === 7 || look.outfit === 4;
-  const swing = walk ? (step === 1 ? 1 : step === 3 ? -1 : 0) : 0;
-  for (const [px, s] of [[1, swing], [13, -swing]]) { r(line, px - (px === 1 ? 1 : 0), by, 3, 8); r(bare ? skin : px === 1 ? top : shade(top, 0.8), px, by + 1, 2, 5); r(px === 1 ? skin : skinDark, px, by + 5 + s, 2, 2); }
-
-  // Cabeça
-  const hy = by - 12;
-  if (look.hair === 3) { r(line, 1, hy + 2, 14, 14); r(hair, 2, hy + 3, 12, 12); }
-  if (look.hair === 5) { r(line, 0, hy + 1, 16, 11); r(hair, 1, hy + 2, 14, 9); }
-  if (look.hair === 8) { r(line, 12, hy + 2, 5, 11); r(hair, 13, hy + 3, 3, 9); }
-  r(line, 2, hy, 12, 12);
-  r(skin, 3, hy + 1, 10, 10);
-  r(skinDark, 3, hy + 10, 10, 1);
-  r(skinDark, 7, by - 1, 2, 1);
-
-  // Rosto
-  const blink = t % 3400 < 130;
-  const ey = hy + 5;
-  if (blink || mood === 'cansado') { r(line, 5, ey + 1, 2, 1); r(line, 9, ey + 1, 2, 1); }
-  else { r('#ffffff', 5, ey, 2, 2); r('#ffffff', 9, ey, 2, 2); r(line, 6, ey, 1, 2); r(line, 10, ey, 1, 2); }
-  if (mood === 'cansado') { r(skinDark, 5, ey + 2, 2, 1); r(skinDark, 9, ey + 2, 2, 1); }
-  if (mood === 'estressado') { r(line, 5, ey - 1, 1, 1); r(line, 6, ey - 1, 1, 1); r(line, 9, ey - 1, 2, 1); r('#ef476f', 13, hy, 2, 2); }
-  if (mood === 'feliz') { r('#fff', 6, hy + 8, 4, 1); r(line, 6, hy + 9, 4, 1); r('#ff9aa8', 4, hy + 8, 1, 1); r('#ff9aa8', 11, hy + 8, 1, 1); }
-  else if (mood === 'triste' || mood === 'estressado') { r(line, 7, hy + 8, 2, 1); r(line, 6, hy + 9, 1, 1); r(line, 9, hy + 9, 1, 1); }
-  else r(line, 7, hy + 9, 2, 1);
-
-  // Cabelo
-  const cap = (h = 3) => { r(line, 2, hy - 1, 12, h + 1); r(hair, 3, hy, 10, h); r(hairLight, 4, hy, 4, 1); };
-  switch (look.hair) {
-    case 0: cap(3); r(hair, 3, hy + 3, 1, 3); r(hair, 12, hy + 3, 1, 3); break;
-    case 1: cap(3); r(line, 5, hy - 4, 9, 4); r(hair, 6, hy - 3, 7, 4); r(hairLight, 7, hy - 3, 3, 1); break;
-    case 2: cap(4); r(line, 5, hy - 6, 6, 6); r(hair, 6, hy - 5, 4, 5); r(hairLight, 6, hy - 5, 2, 1); break;
-    case 3: cap(4); r(hair, 3, hy + 4, 1, 4); r(hair, 12, hy + 4, 1, 4); break;
-    case 4: r(line, 0, hy - 6, 16, 11); r(line, 2, hy - 7, 12, 2); r(hair, 1, hy - 5, 14, 9); r(hair, 3, hy - 6, 10, 2); r(hairLight, 4, hy - 5, 5, 2); r(skin, 4, hy + 4, 8, 1); break;
-    case 5: cap(4); r(line, 1, hy - 3, 14, 3); r(hair, 2, hy - 2, 12, 4); for (const px of [3, 7, 11]) r(hairLight, px, hy - 2, 2, 1); r(hair, 2, hy + 3, 2, 3); r(hair, 12, hy + 3, 2, 3); break;
-    case 6: r(shade(skin, 0.9), 3, hy + 1, 10, 1); r(line, 5, hy - 6, 6, 8); r(hair, 6, hy - 5, 4, 7); r(hairLight, 6, hy - 5, 2, 2); break;
-    case 7: r(shade(skin, 1.3), 5, hy + 1, 3, 1); break;
-    case 8: cap(4); r('#ef476f', 13, hy + 2, 2, 1); break;
+export function drawPerson(ctx, x, y, look, { t = 0, walk = 0, dist = null, mood = 'normal', dir = 0, pose = null, seat = 8, shadow = true, grid = 1 / FINE } = {}) {
+  const name = pose ?? (walk ? 'andar' : 'parado');
+  const def = POSES[name];
+  const frame = name === 'andar' && dist !== null ? Math.floor((dist / STRIDE) * def.frames) % def.frames : Math.floor(t / def.ms) % def.frames;
+  const px = Math.round(x / grid) * grid, py = Math.round(y / grid) * grid;
+  if (shadow && !def.headOnly) {
+    ctx.fillStyle = 'rgba(20,8,40,.2)'; ctx.fillRect(px - 8, py - 1.5, 16, 3); ctx.fillRect(px - 6.5, py - 2.5, 13, 5);
+    ctx.fillStyle = 'rgba(20,8,40,.22)'; ctx.fillRect(px - 5.5, py - 1.5, 11, 3);
   }
-  // Acessórios
-  if (look.acc === 1) { const g = '#bfeaff', f = '#5b3a9e'; r(f, 4, ey - 1, 8, 1); r(g, 4, ey, 3, 3); r(g, 9, ey, 3, 3); r(f, 7, ey, 2, 1); if (blink || mood === 'cansado') { r(line, 4, ey + 1, 3, 1); r(line, 9, ey + 1, 3, 1); } else { r(line, 5, ey, 1, 2); r(line, 10, ey, 1, 2); } }
-  if (look.acc === 5) { r(line, 4, ey - 1, 4, 3); r(line, 8, ey - 1, 4, 3); r('#5ed0fa', 5, ey - 1, 1, 1); r('#5ed0fa', 9, ey - 1, 1, 1); }
-  if (look.acc === 2) { r(line, 1, hy - 3, 15, 5); r('#3a86ff', 3, hy - 2, 10, 3); r('#2459b3', 9, hy + 1, 7, 1); r('#fff8e7', 6, hy - 1, 3, 1); }
-  if (look.acc === 3) { r(line, 2, hy - 2, 12, 1); r('#ef476f', 1, hy + 4, 2, 4); r('#ef476f', 13, hy + 4, 2, 4); r(line, 1, hy - 1, 1, 5); r(line, 14, hy - 1, 1, 5); }
-  if (look.acc === 4) { r('#ffc93c', 2, hy + 8, 1, 2); r('#ffc93c', 13, hy + 8, 1, 2); }
+  const image = frameOf(look, { dir, pose: name, frame, mood, blink: blinking(t), seat: seat * FINE });
+  const smooth = ctx.imageSmoothingEnabled;
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(image, px - FRAME.x / FINE, py - FRAME.y / FINE, FRAME.w / FINE, FRAME.h / FINE);
+  ctx.imageSmoothingEnabled = smooth;
 }
 
 /** Vira-lata caramelo, patrimônio nacional. */
