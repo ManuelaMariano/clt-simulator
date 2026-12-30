@@ -152,6 +152,21 @@ export function closeInvoice(state, config) {
   return bill;
 }
 
+/** Situação de um boleto hoje, com texto e ícone. É a mesma em todo aviso, lista e atalho. */
+export function billStatus(state, bill) {
+  if (bill.paid) return { id: 'paga', label: 'Quitada', icon: 'check', left: null };
+  const left = absoluteDay(bill.month, bill.day) - absoluteDay(state.month, state.day);
+  if (bill.late || left < 0) return { id: 'atrasada', label: 'Atrasada', icon: 'stress', left };
+  if (left === 0) return { id: 'hoje', label: 'Vence hoje', icon: 'clock', left };
+  if (left === 1) return { id: 'amanha', label: 'Vence amanhã', icon: 'calendar', left };
+  return { id: 'aberta', label: `Vence dia ${bill.day}`, icon: 'calendar', left };
+}
+
+/** Boletos abertos, do vencimento mais antigo para o mais novo. É também a ordem do "Pagar tudo o que der". */
+export const openBills = (state) => state.bills.filter((b) => !b.paid).sort((a, b) => absoluteDay(a.month, a.day) - absoluteDay(b.month, b.day));
+/** O que pede atenção agora: atrasadas, as de hoje e as de amanhã, nessa ordem. */
+export const urgentBills = (state) => openBills(state).filter((b) => billStatus(state, b).id !== 'aberta');
+
 export function payBill(state, billId) {
   const bill = state.bills.find((b) => b.id === billId);
   if (!bill) return { ok: false, reason: 'Conta não encontrada.' };

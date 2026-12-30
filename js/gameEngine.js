@@ -4,10 +4,11 @@ import { ATTRIBUTES, clamp, createState, startNextMonth, updateAttributes } from
 import * as eco from './economy.js';
 import { applyEffects, count, hasItem, perkSum, resolveEffects } from './effects.js';
 import { activityEffects, checkActivity, checkBehavior, listActivities, markActivity, markExtra, periodsOf, workEffects } from './activities.js';
-import { describeChoices, queueEvent, resolveChoice, rollChat, rollEvent } from './events.js';
+import { describeChoices, eventFor, queueEvent, resolveChoice, rollChat, rollEvent } from './events.js';
 import * as career from './career.js';
 import * as inv from './inventory.js';
-import { interact, npcActions } from './relationships.js';
+import { interact, invitePreview, npcActions } from './relationships.js';
+import { cleanPerson, contactsOf, personOf, say } from './people.js';
 import { checkAchievements } from './achievements.js';
 import { monthRecord, retrospective } from './endings.js';
 import { pickObjectives } from './objectives.js';
@@ -39,11 +40,12 @@ export class Game {
   }
 
   /** Executa uma mudança em uma cópia e só a confirma se der certo. */
-  #transaction(fn) {
+  #transaction(fn, { quiet = false } = {}) {
     const draft = structuredClone(this.state);
     const result = fn(draft) ?? { ok: true };
     if (!result.ok) return result;
-    const unlocked = checkAchievements(draft);
+    // Preferências e progresso da ajuda são salvos sem mexer em conquistas
+    const unlocked = quiet ? [] : checkAchievements(draft);
     this.state = draft;
     this.onChange(draft, unlocked);
     return { ...result, unlocked };
@@ -52,14 +54,19 @@ export class Game {
   // ---------- Consultas
   activities(place) { return listActivities(this.state, this.data, place); }
   retrospective() { return retrospective(this.state); }
-  npcActions(id) { return npcActions(this.state, this.data, this.data.npcs.find((n) => n.id === id)); }
+  person(id) { return personOf(this.state, this.data, id); }
+  contacts() { return contactsOf(this.state, this.data); }
+  /** Texto pronto para a tela, com os nomes desta partida. */
+  say(text) { return say(this.state, this.data, text); }
+  npcActions(id) { return npcActions(this.state, this.data, this.person(id)).map((a) => ({ ...a, label: this.say(a.label) })); }
+  invitePreview(id) { return invitePreview(this.state, this.data, id); }
 
   /** Evento aguardando decisão, já com as opções prontas para a tela. */
   currentEvent() {
     const head = this.state.pending[0];
     if (!head) return null;
-    const event = head.exam ? examEvent(this.state, this.data) : head.work ? career.promotionEvent(this.state, this.data, head) : this.data.events.find((e) => e.id === head.id);
-    return { ...event, options: describeChoices(this.state, this.data, event) };
+    const event = head.exam ? examEvent(this.state, this.data) : head.work ? career.promotionEvent(this.state, this.data, head) : eventFor(this.state, this.data.events.find((e) => e.id === head.id));
+    return { ...event, title: this.say(event.title), description: this.say(event.description), options: describeChoices(this.state, this.data, event).map((o) => ({ ...o, text: this.say(o.text) })) };
   }
 
   // ---------- Ações
@@ -106,7 +113,7 @@ export class Game {
   }
 
   choose(index) {
-    return this.#transaction((s) => {
+    const res = this.#transaction((s) => {
       const head = s.pending[0];
       if (!head) return fail('Não há nada para decidir.');
       let result;
@@ -125,7 +132,7 @@ export class Game {
         career.applyPromotion(s, this.data, head, index === 0);
         s.pending.shift();
       } else {
-        const event = this.data.events.find((e) => e.id === head.id);
+        const event = eventFor(s, this.data.events.find((e) => e.id === head.id));
         title = event.title;
         result = resolveChoice(s, this.data, event, index);
         if (!result.ok) return result;
@@ -134,13 +141,15 @@ export class Game {
       }
       const impact = Math.abs(result.effects.moneyCents ?? 0) / 400 + ATTRIBUTES.reduce((t, k) => t + Math.abs(result.effects[k] ?? 0), 0);
       s.stats.decisions.push({ day: s.day, title, choice: result.choice, result: result.result, impact: Math.round(impact) });
+      if (result.raw?.periods && s.period <= 2) this.#advance(s, result.raw.periods);
       if (!s.pending.length && s.period > 2 && !s.finished) this.#endDay(s);
       return result;
     });
+    return res.ok ? { ...res, choice: this.say(res.choice), result: this.say(res.result) } : res;
   }
 
   replyChat(chatId, index) {
-    return this.#transaction((s) => {
+    const res = this.#transaction((s) => {
       const chat = this.data.chats.find((c) => c.id === chatId);
       const at = s.chat.inbox.findIndex((c) => c.id === chatId);
       const reply = chat?.replies[index];
@@ -153,15 +162,17 @@ export class Game {
       s.chat.done.push(chatId);
       return { ok: true, text: reply.answer, effects: { ...res.applied, moneyCents: res.moneyCents } };
     });
+    return res.ok ? { ...res, text: this.say(res.text) } : res;
   }
 
   interact(npcId, action) {
-    return this.#transaction((s) => {
+    const res = this.#transaction((s) => {
       if (s.pending.length || s.finished) return fail('Resolva o que está acontecendo primeiro.');
-      const res = interact(s, this.data, npcId, action);
-      if (res.ok && res.periods) this.#advance(s, res.periods);
-      return res;
+      const r = interact(s, this.data, npcId, action);
+      if (r.ok && r.periods) this.#advance(s, r.periods);
+      return r;
     });
+    return res.ok ? { ...res, text: this.say(res.text) } : res;
   }
 
   doGig(id) {
@@ -183,7 +194,7 @@ export class Game {
       s.posted = true;
       count(s, 'posts');
       const likes = randomInt(s, 8, 40 + s.attrs.social * 2) * double;
-      s.feed.unshift({ who: s.name, text: post.text, likes, month: s.month, day: s.day });
+      s.feed.unshift({ who: s.name, me: true, text: post.text, likes, month: s.month, day: s.day });
       s.feed.length = Math.min(s.feed.length, 15);
       return { ok: true, text: `${likes} curtidas.`, effects: updateAttributes(s, effects) };
     });
@@ -207,20 +218,42 @@ export class Game {
   reserve(cents) { return this.#transaction((s) => eco.moveReserve(s, cents)); }
   payAllDue() {
     return this.#transaction((s) => {
-      const open = s.bills.filter((b) => !b.paid).sort((a, b) => absoluteDay(a.month, a.day) - absoluteDay(b.month, b.day));
+      const open = eco.openBills(s);
       const paid = open.filter((b) => eco.payBill(s, b.id).ok);
-      return paid.length ? { ok: true, count: paid.length } : fail(open.length ? 'O saldo não cobre nenhuma conta aberta.' : 'Não há contas abertas.');
+      return paid.length ? { ok: true, count: paid.length, left: open.length - paid.length } : fail(open.length ? 'O saldo não cobre nenhuma conta aberta.' : 'Não há contas abertas.');
     });
   }
   set(field, value) {
     return this.#transaction((s) => {
       if (field === 'autoPay') s.autoPay = !!value;
       else if (field === 'routine') Object.assign(s.routine, value);
-      else if (field === 'tutorialDone') s.tutorialDone = !!value;
+      else if (field === 'tutorialDone') { s.tutorialDone = !!value; s.tutorial = { ...s.tutorial, status: value ? 'concluido' : 'novo' }; }
       else if (field === 'place') s.place = value;
       else return fail('Opção inválida.');
       return { ok: true };
     });
+  }
+  /** Progresso do tutorial, salvo na partida. Nenhuma regra do jogo depende dele. */
+  setTutorial(status, step = 0) {
+    return this.#transaction((s) => { s.tutorial = { status, step }; s.tutorialDone ||= status === 'pulado' || status === 'concluido'; }, { quiet: true });
+  }
+  /** Marca o que o jogador já viu de ajuda: aplicativo aberto, banco conhecido ou dica mostrada. */
+  noteHelp({ app, bank, tip }) {
+    return this.#transaction((s) => {
+      if (app && !s.help.apps.includes(app)) s.help.apps.push(app);
+      if (bank) s.help.bank = true;
+      if (tip) { s.help.last = absoluteDay(s.month, s.day); s.help.seen[tip] = s.help.last; }
+    }, { quiet: true });
+  }
+  /** Muda nome, tratamento e aparência de alguém. Afinidade, personalidade e histórico ficam como estão. */
+  personalize(id, custom) {
+    return this.#transaction((s) => {
+      const base = this.data.npcs.find((n) => n.id === id);
+      if (!base) return fail('Personagem desconhecido.');
+      const person = cleanPerson(custom, base);
+      if (Object.keys(person).length) s.people[id] = person; else delete s.people[id];
+      return { ok: true };
+    }, { quiet: true });
   }
   setGym(active) {
     return this.#transaction((s) => {
@@ -331,7 +364,7 @@ export class Game {
     s.limits.day = {};
     if (weekdayOf(s.month, s.day) === 0) s.limits.week = {};
     s.today = { attrs: { ...s.attrs }, moneyCents: s.moneyCents, incomeCents: s.stats.incomeCents, spentCents: s.stats.spentCents, notes: [] };
-    const notify = (text, app) => s.notifications.push({ text, app, day: s.day });
+    const notify = (text, app, more = {}) => s.notifications.push({ text, app, day: s.day, ...more });
     s.notifications = [];
     const pool = data.gigs.map((g) => g.id);
     s.gigs = [0, 1, 2].map(() => pool.splice(Math.floor(random(s) * pool.length), 1)[0]);
@@ -350,9 +383,12 @@ export class Game {
     for (const text of inv.receiveDeliveries(s, data)) notify(text, 'loja');
     for (const b of s.bills) {
       if (b.paid) continue;
-      const left = absoluteDay(b.month, b.day) - absoluteDay(s.month, s.day);
-      if (left === 0) notify(`Vence hoje: ${b.name}`, 'banco');
-      if (left === 1) notify(`Vence amanhã: ${b.name}`, 'banco');
+      const { id, label } = eco.billStatus(s, b);
+      const yesterday = absoluteDay(s.month, s.day) - 1;
+      // Cada boleto avisa uma vez por situação: amanhã, hoje e no primeiro dia de atraso
+      if (id === 'hoje' || id === 'amanha') notify(`${label}: ${b.name}`, 'banco', { bill: b.id });
+      else if (b.debitFailedOn === yesterday) notify(`Débito automático não passou: ${b.name}. Faltou saldo.`, 'banco', { bill: b.id });
+      else if (id === 'atrasada' && absoluteDay(b.month, b.day) === yesterday) notify(`Atrasada: ${b.name}`, 'banco', { bill: b.id });
     }
     const exam = data.config.exams[s.day] ?? data.config.exams[s.day + 1];
     if (exam && s.study.active) notify(`${exam.name} é ${data.config.exams[s.day] ? 'hoje' : 'amanhã'}.`, 'faculdade');
@@ -374,7 +410,11 @@ export class Game {
     const { config } = data;
     const home = config.housing[s.housing].perks;
     const notes = s.today.notes;
-    if (s.autoPay) for (const b of s.bills) if (!b.paid && absoluteDay(b.month, b.day) <= absoluteDay(s.month, s.day) && eco.payBill(s, b.id).ok) notes.push(`Débito automático: ${b.name}`);
+    if (s.autoPay) for (const b of eco.openBills(s)) {
+      if (absoluteDay(b.month, b.day) > absoluteDay(s.month, s.day)) continue;
+      if (eco.payBill(s, b.id).ok) notes.push(`Débito automático: ${b.name}`);
+      else if (b.debitFailedOn === undefined) { b.debitFailedOn = absoluteDay(s.month, s.day); notes.push(`Débito automático não passou: ${b.name} (faltou saldo)`); }
+    }
     if (s.day === config.closingDay) { const bill = eco.closeInvoice(s, config); if (bill) notes.push(`Fatura fechada em ${eco.formatMoney(bill.cents)}`); }
     for (const b of eco.processOverdue(s)) { notes.push(`Conta atrasada: ${b.name} (+10% de multa)`); updateAttributes(s, { stress: 5 }); }
 
@@ -418,8 +458,8 @@ function selfPlan(s, data, can) {
 
 function feedPost(s, data) {
   const lines = ['"Sextou" (é terça)', 'Foto do almoço com filtro de cinema', '"Alguém sabe por que a rua está fechada?"', 'Bom dia para quem dormiu 4 horas', 'Vendo bicicleta. Motivo: subida.', '"Procura-se: minha paciência"', 'Print de uma conversa que ninguém pediu', 'Selfie na academia (foi só pela selfie)'];
-  const people = data.npcs.filter((n) => n.id !== 'chefe');
-  return { who: people[Math.floor(random(s) * people.length)].name, text: lines[Math.floor(random(s) * lines.length)], likes: randomInt(s, 3, 90), month: s.month, day: s.day };
+  const people = data.npcs.filter((n) => n.id !== 'chefe' && (n.id !== 'theo' || s.social.ex));
+  return { who: `{${people[Math.floor(random(s) * people.length)].id}}`, text: lines[Math.floor(random(s) * lines.length)], likes: randomInt(s, 3, 90), month: s.month, day: s.day };
 }
 
 function examEvent(state, data) {
@@ -427,7 +467,7 @@ function examEvent(state, data) {
   const team = exam.id === 'pi';
   return {
     id: exam.id, title: exam.name, category: 'faculdade', tone: 'neutral',
-    description: team ? 'Slides abertos, garganta seca e o Kauê perguntando qual é a parte dele.' : 'O professor disse "é tranquila". Ninguém respirou desde então.',
+    description: team ? 'Slides abertos, garganta seca e {kaue:o} perguntando qual é a parte dele.' : 'O professor disse "é tranquila". Ninguém respirou desde então.',
     choices: [
       { text: team ? 'Apresentar o projeto' : 'Fazer a prova', risk: true, outcomes: [{ weight: 1, effects: {} }] },
       { text: 'Faltar e ficar com zero', effects: { stress: 6, happiness: -6 } },

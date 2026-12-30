@@ -1,16 +1,20 @@
 /** Telas, cenário e fluxo da partida. A interface só lê o estado; quem muda é o motor. */
 import { el, svg, button, effectChips } from './dom.js';
 import { icon, drawPerson, drawDog, drawLogo, LOGO, VIEW, project } from './art.js';
-import { PLACES, placeName, drawScene, drawSkyline, hotspot, standPoint } from './scenes.js';
+import { PLACES, placeName, objectName, drawScene, drawSkyline, hotspot, standPoint } from './scenes.js';
 import { Game } from './gameEngine.js';
 import { ATTRIBUTES, ATTR_NAMES, BAD_WHEN_HIGH } from './gameState.js';
 import { MONTHS, PERIODS, WEEKDAYS, agendaOf, hasBoss, isFlexible, isWorkday, monthOfYear, shiftPeriods, weekdayOf, yearOf } from './calendar.js';
-import { committedThisMonth, formatMoney } from './economy.js';
+import { billStatus, committedThisMonth, formatMoney, urgentBills } from './economy.js';
 import { showCreator, MODE_INFO } from './creator.js';
 import { yearlyStats } from './endings.js';
 import { OBJECTIVES } from './objectives.js';
 import { jobTitle } from './career.js';
 import { Phone } from './phone.js';
+import { namesOf } from './people.js';
+import { helpDialog } from './help.js';
+import { pickTip, tipNow } from './tips.js';
+import { Tutorial } from './tutorial.js';
 import { SLOTS } from './saveSystem.js';
 import { downloadBlob, downloadImage, resultImage } from './shareImage.js';
 
@@ -59,8 +63,11 @@ export class UI {
     window.scrollTo(0, 0);
   }
 
+  stopScene() {}
+
   // ---------- Avisos e janelas
   toast(text, kind = '', ico = null) {
+    if (this.tour && kind !== 'bad') return;
     const node = el('div', { class: `toast ${kind}` }, ico ? icon(ico, 28) : null, el('div', {}, text));
     this.live.append(node);
     while (this.live.children.length > 4) this.live.firstChild.remove();
@@ -161,9 +168,14 @@ export class UI {
       button('Fechar', () => close(), { cls: 'ghost wide' })], { cls: 'wide' });
   }
 
-  helpDialog() {
-    const items = [['calendar', 'O mês', 'São 30 dias, com manhã, tarde e noite. Cada atividade mostra quanto tempo gasta e o que muda antes de você confirmar.'], ['work', 'Trabalho', 'Sua escala e seu turno definem quando você trabalha. No expediente, escolha como se comportar: dar o máximo, enrolar ou pedir aumento. Fazer outra coisa no horário de entrada conta como falta.'], ['trampos', 'TrampoJá', 'Mostra seus indicadores e o que falta para a promoção. Também tem vagas, entrevistas, propostas e bicos. As respostas demoram alguns dias.'], ['money', 'Dinheiro', 'O salário cai no dia 5. Contas vencidas ganham 10% de multa e mais 1% por dia. O cartão fecha no dia 20 e vence no 25.'], ['heart', 'Você', 'Fome e estresse devem ficar baixos; o resto, alto. Fome acima de 70 rouba energia e saúde. Produtividade e reputação muito baixas podem dar demissão, mas a vida continua sem emprego.'], ['phone', 'Celular', 'Contas, conversas, compras, vagas e provas ficam nos aplicativos.'], ['play', 'Piloto automático', 'Joga a sua rotina até o dia acabar ou aparecer uma decisão.'], ['star', 'Modos', 'No Desafio, são 30 dias com objetivos e nota. No Vida Adulta, os meses não acabam. Em Minha realidade, você usa seus próprios números.']];
-    return this.dialog((close) => [el('h2', {}, 'Como jogar'), el('div', { class: 'help' }, items.map(([i, t, d]) => el('div', {}, icon(i, 30), el('p', {}, el('strong', {}, `${t}. `), d)))), el('p', { class: 'muted' }, 'Pelo teclado: Tab navega, Enter confirma, C abre o celular e P liga o piloto automático.'), button('Entendi', () => close(), { cls: 'primary wide' })]);
+  helpDialog() { return helpDialog(this, { onTutorial: this.current === 'game' && !this.tour ? () => this.redoTutorial() : null }); }
+
+  /** Atalho da ajuda, das dicas e dos avisos: leva à tela certa e não confirma nada. */
+  goHelp({ app, view = null, place, bill }) {
+    if (this.current !== 'game' || this.busy || this.tour) return;
+    if (place) { this.go(place); return; }
+    this.togglePhone(true);
+    if (bill) this.phone.openBill(bill); else this.phone.open(app, view);
   }
 
   creditsDialog() {
@@ -173,7 +185,7 @@ export class UI {
   settingsDialog() {
     const range = (key, label) => el('label', { class: 'field' }, `${label}: `, el('output', {}, `${this.settings[key]}%`), el('input', { type: 'range', min: 0, max: 100, step: 5, value: this.settings[key], onInput: (e) => { this.settings[key] = Number(e.target.value); e.target.previousElementSibling.textContent = `${e.target.value}%`; this.applySettings(); }, onChange: () => this.sound.play('ok') }));
     const check = (key, label) => el('label', { class: 'check' }, el('input', { type: 'checkbox', checked: this.settings[key], onChange: (e) => { this.settings[key] = e.target.checked; this.applySettings(); } }), label);
-    return this.dialog((close) => [el('h2', {}, 'Configurações'), range('sfx', 'Efeitos sonoros'), range('music', 'Música'), check('motion', 'Animações'), check('bigText', 'Texto maior'),
+    return this.dialog((close) => [el('h2', {}, 'Configurações'), range('sfx', 'Efeitos sonoros'), range('music', 'Música'), check('motion', 'Animações'), check('bigText', 'Texto maior'), check('tips', 'Dicas durante a partida'),
       button('Apagar conquistas', async () => { if (await this.confirm('Todas as conquistas serão apagadas. As partidas continuam salvas.', 'Apagar')) { for (const k of Object.keys(this.achievements)) delete this.achievements[k]; this.saves.writeJson('achievements', this.achievements); this.toast('Conquistas apagadas.'); } }, { cls: 'small danger' }),
       button('Fechar', () => close(), { cls: 'ghost wide' })]);
   }
@@ -187,7 +199,9 @@ export class UI {
     this.phone.view = null;
     this.avatar = null;
     this.gameScreen();
-    if (!state.tutorialDone && state.month === 1 && state.day === 1 && !state.pending.length) this.tutorial();
+    const { status, step } = state.tutorial;
+    if (status === 'andamento') this.#resumeTutorial(step);
+    else if (status === 'novo' && state.month === 1 && state.day === 1) this.tutorial();
     else this.flow();
   }
 
@@ -211,13 +225,13 @@ export class UI {
     this.phoneBox = el('section', { class: 'phone', 'aria-label': 'Celular' });
     this.screen('game',
       el('header', { class: 'hud' }),
-      el('div', { class: 'play' }, el('div', { class: 'stage' }, this.stage, this.spots, this.floats, el('div', { class: 'place-name' })), el('section', { class: 'attrs', 'aria-label': 'Atributos' }), el('nav', { class: 'map', 'aria-label': 'Lugares' }), el('section', { class: 'actions', 'aria-label': 'Atividades deste lugar' })),
+      el('div', { class: 'play' }, el('div', { class: 'due', role: 'status', hidden: true }), el('div', { class: 'tip', role: 'status', hidden: true }), el('div', { class: 'stage' }, this.stage, this.spots, this.floats, el('div', { class: 'place-name' })), el('section', { class: 'attrs', 'aria-label': 'Atributos' }), el('nav', { class: 'map', 'aria-label': 'Lugares' }), el('section', { class: 'actions', 'aria-label': 'Atividades deste lugar' })),
       el('div', { class: 'phone-wrap' }, this.phoneBox),
       el('button', { type: 'button', class: 'phone-fab', 'aria-label': 'Abrir o celular', onClick: () => this.togglePhone() }, icon('phone', 34)));
     this.render();
   }
 
-  togglePhone(open = !this.phoneOpen) { this.phoneOpen = open; $('.phone-wrap')?.classList.toggle('open', open); if (open) { this.sound.play('phone'); this.phoneBox.querySelector('button')?.focus(); } this.dirty = true; }
+  togglePhone(open = !this.phoneOpen) { this.phoneOpen = open; $('.phone-wrap')?.classList.toggle('open', open); if (open) { this.sound.play('phone'); this.phoneBox.querySelector('button')?.focus(); } this.dirty = true; this.tour?.check(); }
 
   render() {
     if (this.current !== 'game') return;
@@ -237,6 +251,8 @@ export class UI {
     $('.place-name').textContent = placeName(s, s.place);
     $('.actions').replaceChildren(...this.game.activities(s.place).sort((a, b) => b.ok - a.ok).map((a) => this.actionCard(a)));
     this.#spots();
+    this.#dueBar();
+    this.#tipBar();
     this.renderPhone();
     if (keep) document.querySelector(`[data-key="${keep}"]`)?.focus({ preventScroll: true });
     if (config && !this.avatar) this.#resetAvatar();
@@ -244,9 +260,9 @@ export class UI {
   }
 
   actionCard({ act, ok, reason, effects, periods }, after) {
-    const names = Object.fromEntries(this.data.npcs.map((n) => [n.id, n.name]));
+    const names = namesOf(this.game.state, this.data);
     return el('button', { type: 'button', class: 'action', disabled: !ok, data: { key: `act-${act.id}` }, onClick: () => { after?.(); if (act.job) this.workDialog(); else this.doActivity(act, periods, effects); } },
-      el('span', { class: 'action-top' }, el('strong', {}, act.name), el('em', {}, periods ? `${periods} período${periods > 1 ? 's' : ''}` : 'na hora')), el('small', {}, act.desc), effectChips(effects, names), act.sleep ? el('small', {}, `Você acorda com ${act.sleep > 48 ? 'mais' : 'menos'} energia que o normal.`) : null, ok ? null : el('small', { class: 'why' }, reason));
+      el('span', { class: 'action-top' }, el('strong', {}, this.game.say(act.name)), el('em', {}, periods ? `${periods} período${periods > 1 ? 's' : ''}` : 'na hora')), el('small', {}, this.game.say(act.desc)), effectChips(effects, names), act.sleep ? el('small', {}, `Você acorda com ${act.sleep > 48 ? 'mais' : 'menos'} energia que o normal.`) : null, ok ? null : el('small', { class: 'why' }, reason));
   }
 
   renderPhone(reset = false) {
@@ -276,7 +292,8 @@ export class UI {
     const here = new Set(this.game.activities(s.place).map((a) => a.act.id));
     this.spots.replaceChildren(...scene.objects.filter((o) => o.acts.some((a) => here.has(a))).map((o) => {
       const r = hotspot(o);
-      return el('button', { type: 'button', class: 'spot', 'aria-label': `${o.name}: ver atividades`, data: { key: `spot-${o.name}` }, style: `left:${(r.x / VIEW.w) * 100}%;top:${(r.y / VIEW.h) * 100}%;width:${(r.w / VIEW.w) * 100}%;height:${(r.h / VIEW.h) * 100}%`, onClick: () => this.#touch(o) }, el('span', {}, o.name));
+      const name = objectName(s, this.data, o);
+      return el('button', { type: 'button', class: 'spot', 'aria-label': `${name}: ver atividades`, data: { key: `spot-${o.name}` }, style: `left:${(r.x / VIEW.w) * 100}%;top:${(r.y / VIEW.h) * 100}%;width:${(r.w / VIEW.w) * 100}%;height:${(r.h / VIEW.h) * 100}%`, onClick: () => this.#touch(o) }, el('span', {}, name));
     }));
   }
 
@@ -286,7 +303,7 @@ export class UI {
     await this.#walk(x, y);
     const list = this.game.activities(this.game.state.place).filter((a) => o.acts.includes(a.act.id));
     if (this.current !== 'game') return;
-    await this.dialog((close) => [el('h2', {}, o.name), el('div', { class: 'actions in-modal' }, list.map((a) => this.actionCard(a, () => close()))), button('Voltar', () => close(), { cls: 'ghost wide' })]);
+    await this.dialog((close) => [el('h2', {}, objectName(this.game.state, this.data, o)), el('div', { class: 'actions in-modal' }, list.map((a) => this.actionCard(a, () => close()))), button('Voltar', () => close(), { cls: 'ghost wide' })]);
   }
 
   #walk(x, y) {
@@ -316,7 +333,7 @@ export class UI {
     if (!act.job && this.#skipsWork(periods) && !(await this.#warnAbsence())) return;
     const cost = -(effects.moneyCents ?? 0);
     if (cost > this.game.state.moneyCents && !(await this.confirm(`Seu saldo não cobre ${formatMoney(cost)}. A compra vai para o cartão de crédito.`, 'Usar o cartão', 'Crédito?'))) return;
-    await this.run(() => this.game.perform(act.id), { done: act.name });
+    await this.run(() => this.game.perform(act.id), { done: this.game.say(act.name) });
   }
 
   /** Executa uma ação com trava contra clique duplo, som, animação e próximo passo. */
@@ -368,18 +385,19 @@ export class UI {
         break;
       }
     } finally { this.flowing = false; }
+    if (this.current === 'game' && this.game && !this.tour && !this.busy) this.#tipBar(true);
   }
 
   #daySummary(sum) {
     this.sound.play('day');
     return this.dialog((close) => [el('h2', {}, `Fim do dia ${sum.day}`), el('div', { class: 'sum' }, el('div', {}, el('small', {}, 'Entrou'), el('b', { class: 'pos' }, formatMoney(sum.incomeCents))), el('div', {}, el('small', {}, 'Saiu'), el('b', { class: 'neg' }, formatMoney(sum.spentCents))), el('div', {}, el('small', {}, 'Saldo'), el('b', {}, formatMoney(sum.balanceCents)))),
-      el('p', { class: 'muted' }, 'Seu dia, já contando a noite de sono:'), effectChips(sum.attrs), sum.notes.length ? el('ul', { class: 'plain' }, sum.notes.map((n) => el('li', {}, n))) : null, button(sum.day >= this.data.config.days ? 'Ver como foi o mês' : 'Próximo dia', () => close(), { cls: 'primary wide', autofocus: true })], { dismiss: false });
+      el('p', { class: 'muted' }, 'Seu dia, já contando a noite de sono:'), effectChips(sum.attrs), sum.notes.length ? el('ul', { class: 'plain' }, sum.notes.map((n) => el('li', {}, this.game.say(n)))) : null, button(sum.day >= this.data.config.days ? 'Ver como foi o mês' : 'Próximo dia', () => close(), { cls: 'primary wide', autofocus: true })], { dismiss: false });
   }
 
   #event() {
     this.sound.play('event');
     const ev = this.game.currentEvent();
-    const names = Object.fromEntries(this.data.npcs.map((n) => [n.id, n.name]));
+    const names = namesOf(this.game.state, this.data);
     return this.dialog((close, box) => {
       const choose = (i) => {
         if (box.dataset.done) return;
@@ -407,7 +425,7 @@ export class UI {
     const saved = options.find((b) => b.id === s.routine.work);
     if (!s.routine.ask && saved?.ok) { await this.run(() => this.game.perform(act.id, { behavior: saved.id }), { done: saved.name }); return; }
     let ask = true;
-    const names = Object.fromEntries(this.data.npcs.map((n) => [n.id, n.name]));
+    const names = namesOf(this.game.state, this.data);
     const id = await this.dialog((close) => [el('h2', {}, 'Como vai ser o expediente?'), s.attrs.energy < 15 ? el('p', { class: 'neg' }, 'Você está exausto(a). Trabalhar assim custa saúde.') : null,
       el('div', { class: 'choices' }, options.map((b) => el('button', { type: 'button', class: `choice ${b.id === s.routine.work ? 'last' : ''}`, disabled: !b.ok, data: { behavior: b.id }, onClick: () => close(b.id) }, el('strong', {}, b.name), el('small', {}, b.desc), effectChips(b.preview, names), b.risk ? el('span', { class: 'chip risk' }, icon('dice', 14), `${Math.round(b.risk.chance * 100 * this.data.config.difficulties[s.difficulty].pressure)}% de chance de dar problema`) : null, b.raise ? el('span', { class: 'chip risk' }, icon('dice', 14), 'Depende do chefe, da produtividade e da reputação') : null, b.ok ? null : el('small', { class: 'why' }, b.reason)))),
       el('label', { class: 'check' }, el('input', { type: 'checkbox', onChange: (e) => { ask = !e.target.checked; } }), 'Repetir sempre e não perguntar mais (dá para mudar no Automático)'), button('Voltar', () => close(null), { cls: 'ghost wide' })], { cls: 'event' });
@@ -449,7 +467,7 @@ export class UI {
   }
 
   async autopilot() {
-    if (this.busy) return;
+    if (this.busy || this.tour) return;
     const s = this.game.state;
     const r = { ...s.routine };
     let days = 1;
@@ -462,48 +480,53 @@ export class UI {
       el('div', { class: 'modal-actions' }, button('Voltar', () => close(false), { cls: 'ghost' }), button('Jogar', () => close(true), { cls: 'primary', ico: 'play' }))]);
     if (!go) return;
     this.game.set('routine', r);
-    await this.run(() => (days > 1 ? this.game.autoDays(days) : this.game.autoDay()), { quiet: true, then: (res) => this.toast(`Rotina: ${[...new Set(res.log)].join(', ')}.`) });
+    await this.run(() => (days > 1 ? this.game.autoDays(days) : this.game.autoDay()), { quiet: true, then: (res) => this.toast(`Rotina: ${[...new Set(res.log)].map((l) => this.game.say(l)).join(', ')}.`) });
   }
 
   pause() {
+    if (this.tour) return null;
     return this.dialog((close) => [el('h2', {}, 'Pausa'), el('p', {}, `${MODE_INFO[this.game.state.mode][0]}. ${this.game.state.name}, ${jobTitle(this.game.state, this.data)}. Seed: ${this.game.state.seed}`),
       button('Salvar agora', () => { this.toast(this.saves.save(this.slot, this.game.state) ? 'Partida salva.' : 'O navegador bloqueou o salvamento.'); }, { cls: 'wide', ico: 'star' }),
       button('Exportar partida', () => downloadBlob(new Blob([this.saves.exportText(this.game.state)], { type: 'application/json' }), `clt-simulator-${this.slot}.json`), { cls: 'wide', ico: 'phone' }),
-      button('Histórico', () => this.historyDialog(), { cls: 'wide', ico: 'calendar' }), button('Conquistas', () => this.achievementsDialog(), { cls: 'wide', ico: 'reputation' }), button('Como jogar', () => this.helpDialog(), { cls: 'wide', ico: 'book' }), button('Configurações', () => this.settingsDialog(), { cls: 'wide', ico: 'gear' }),
+      button('Histórico', () => this.historyDialog(), { cls: 'wide', ico: 'calendar' }), button('Conquistas', () => this.achievementsDialog(), { cls: 'wide', ico: 'reputation' }), button('Como jogar', () => { close(); this.helpDialog(); }, { cls: 'wide', ico: 'book' }), button('Refazer tutorial', () => { close(); this.redoTutorial(); }, { cls: 'wide', ico: 'help' }), button('Configurações', () => this.settingsDialog(), { cls: 'wide', ico: 'gear' }),
       button('Sair para o menu', () => { close(); this.menu(); }, { cls: 'wide', ico: 'home' }), button('Voltar ao jogo', () => close(), { cls: 'primary wide', ico: 'play' })]);
   }
 
   // ---------- Tutorial
-  tutorial() {
-    const steps = [
-      { text: `Oi, ${this.game.state.name}! Sua missão é fechar o mês com as contas pagas e a cabeça no lugar. Vamos dar uma volta?` },
-      { sel: '.hud', text: 'Aqui ficam o dia, o período e o dinheiro. O valor menor é a previsão: conta o salário do dia 5 e desconta os boletos do mês.' },
-      { sel: '.attrs', text: 'Estes são seus atributos. Fome e estresse precisam ficar baixos. O resto, alto.' },
-      { sel: '[data-key="place-supermercado"]', text: 'Sua vez: toque em Supermercado.', until: () => this.game.state.place === 'supermercado' },
-      { sel: '[data-key="act-mercado"]', text: 'Cada atividade mostra o que vai mudar. Faça as compras: comida em casa é o segredo do adulto funcional.', until: () => !!this.game.state.limits.day.mercado },
-      { sel: '.phone-wrap', before: () => this.togglePhone(true), text: 'Este é seu celular. Abra o Banco do Sofrimento.', until: () => this.phone.app === 'banco' },
-      { sel: '.hud-actions', before: () => this.togglePhone(false), text: 'Cansou da rotina? O Automático joga o dia por você e para quando algo acontece.' },
-      { text: hasBoss(this.game.state) ? 'É isso! Cumpra sua escala, coma, durma e desconfie de "vai ser baratinho". Boa sorte!' : 'É isso! Vagas e bicos ficam no TrampoJá. Coma, durma e desconfie de "vai ser baratinho". Boa sorte!' },
-    ];
-    let i = -1;
-    const box = el('div', { class: 'coach', role: 'dialog', 'aria-label': 'Tutorial' });
-    document.body.append(box);
-    const end = () => { document.querySelectorAll('.lit').forEach((n) => n.classList.remove('lit')); box.remove(); this.tour = null; this.game.set('tutorialDone', true); this.togglePhone(false); this.render(); this.flow(); };
-    const light = () => { document.querySelectorAll('.lit').forEach((n) => n.classList.remove('lit')); const t = steps[i]?.sel && $(steps[i].sel); if (t) t.classList.add('lit'); return t; };
-    const next = () => {
-      i += 1;
-      if (i >= steps.length) return end();
-      steps[i].before?.();
-      const target = light();
-      target?.scrollIntoView({ block: 'center', behavior: this.still ? 'auto' : 'smooth' });
-      box.classList.toggle('top', !!target && ['.phone-wrap', '[data-key="act-mercado"]', '[data-key="place-supermercado"]'].includes(steps[i].sel));
-      box.replaceChildren(el('canvas', { width: 22, height: 38, class: 'coach-face', 'aria-hidden': 'true' }), el('div', {}, el('p', {}, steps[i].text), el('div', { class: 'modal-actions' }, el('small', {}, `${i + 1} de ${steps.length}`), button('Pular tutorial', end, { cls: 'small ghost' }), steps[i].until ? null : button(i === steps.length - 1 ? 'Começar!' : 'Próximo', next, { cls: 'small primary' }))));
-      drawPerson(box.querySelector('canvas').getContext('2d'), 11, 36, this.data.npcs[0].look, { t: 900, mood: 'feliz', shadow: false });
-      if (!steps[i].until) box.querySelector('.primary').focus({ preventScroll: true });
-      return null;
-    };
-    this.tour = { check: () => { light(); if (steps[i]?.until?.()) { const now = i; queueMicrotask(() => { if (i === now) next(); }); } } };
-    next();
+  tutorial(options) { if (this.tour || this.current !== 'game') return; this.hideTip(); this.stopScene(); new Tutorial(this, options); }
+  redoTutorial() { if (!this.busy) this.tutorial({ redo: true }); }
+
+  /** Ao reabrir com o tutorial pela metade, a pessoa escolhe. Quem já terminou ou pulou não é interrompido. */
+  async #resumeTutorial(step) {
+    const answer = await this.dialog((close) => [el('h2', {}, 'Continuar o tutorial?'), el('p', {}, `Você parou no passo ${step + 1}. Sua partida está como você deixou.`), el('div', { class: 'modal-actions' }, button('Pular tutorial', () => close('pular'), { cls: 'ghost' }), button('Do começo', () => close('inicio'), { cls: 'ghost' }), button('Continuar', () => close('seguir'), { cls: 'primary' }))], { dismiss: false });
+    if (answer === 'pular') { this.game.setTutorial('pulado'); this.flow(); } else this.tutorial({ from: answer === 'seguir' ? step : 0 });
+  }
+
+  // ---------- Avisos e dicas
+  #dueBar() {
+    const box = $('.due');
+    const s = this.game.state;
+    const [bill, ...more] = this.tour ? [] : urgentBills(s);
+    box.hidden = !bill;
+    if (!bill) { box.replaceChildren(); return; }
+    const st = billStatus(s, bill);
+    box.className = `due ${st.id}`;
+    box.replaceChildren(icon(st.icon, 24), el('div', { class: 'grow' }, el('strong', {}, `${st.label}: ${bill.name}, ${formatMoney(bill.cents)}`), more.length ? el('small', {}, `E mais ${more.length} ${more.length === 1 ? 'conta pede' : 'contas pedem'} atenção.`) : null, s.help.bank ? null : el('small', {}, 'Você paga pelo celular: Banco do Sofrimento, aba Conta, parte de Contas.')),
+      button('Ir ao banco', () => this.goHelp({ bill: bill.id }), { cls: 'small', data: { key: 'due' } }));
+  }
+
+  hideTip() { this.tip = null; const box = $('.tip'); if (box) { box.hidden = true; box.replaceChildren(); } }
+  /** Mostra uma dica quando não há nada acontecendo, e some com ela se a situação já se resolveu. */
+  #tipBar(fresh = false) {
+    if (this.current !== 'game') return;
+    if (!this.settings.tips || this.tour) { this.hideTip(); return; }
+    if (this.tip) { this.tip = tipNow(this.game.state, this.data, this.tip.id); if (!this.tip) { this.hideTip(); return; } }
+    else if (fresh && !document.querySelector('dialog[open]')) { this.tip = pickTip(this.game.state, this.data); if (this.tip) this.game.noteHelp({ tip: this.tip.id }); }
+    if (!this.tip) return;
+    const { text, go } = this.tip;
+    const box = $('.tip');
+    box.hidden = false;
+    box.replaceChildren(icon('star', 24), el('p', { class: 'grow' }, text), el('div', { class: 'tip-actions' }, button(go.label, () => { this.hideTip(); this.goHelp(go); }, { cls: 'small' }), button('Dispensar', () => this.hideTip(), { cls: 'small ghost' }), button('Não mostrar dicas', () => { this.settings.tips = false; this.applySettings(); this.hideTip(); this.toast('Dicas desligadas. Dá para religar em Configurações.'); }, { cls: 'small ghost' })));
   }
 
   // ---------- Fim do mês
@@ -519,7 +542,7 @@ export class UI {
       r.score ? el('section', { class: 'score' }, el('div', { class: `rank ${r.score.rank}`, role: 'img', 'aria-label': `Nota ${r.score.rank}` }, r.score.rank), el('div', {}, el('h2', {}, `${r.score.total} pontos de 1.000`), el('div', { class: 'chips' }, Object.entries(r.score.parts).map(([k, v]) => el('span', { class: 'chip' }, `${k[0].toUpperCase()}${k.slice(1)}: ${v}`))), el('ul', { class: 'plain checks' }, s.objectives.map((id) => { const ok = r.score.done.includes(id); return el('li', { class: ok ? 'pos' : 'neg' }, `${ok ? '✓' : '✗'} ${OBJECTIVES[id].text}`); })))) : null,
       el('section', { class: 'stats' }, stat(formatMoney(r.incomeCents), 'recebidos'), stat(formatMoney(r.spentCents), 'gastos'), stat(formatMoney(r.leftCents), 'na conta e na reserva'), stat(formatMoney(r.netCents), 'saldo, já com as dívidas'), stat(r.workedDays, r.workedDays === 1 ? 'dia trabalhado' : 'dias trabalhados'), stat(`${r.studyHours} h`, 'de estudo'), stat(r.roles, r.roles === 1 ? 'rolê' : 'rolês'), stat(exams.length ? (exams.reduce((a, b) => a + b, 0) / exams.length).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) : '--', 'média na faculdade')),
       el('section', { class: 'charts' }, el('figure', {}, el('figcaption', {}, 'Seu dinheiro dia a dia (conta e reserva)'), lineChart(r.history)), el('figure', {}, el('figcaption', {}, r.categories.length ? `Para onde foi: ${CATEGORY[r.categories[0][0]] ?? 'Outros'} liderou` : 'Você não gastou nada. Como?'), barChart(r.categories))),
-      el('section', { class: 'two' }, el('div', {}, el('h2', {}, 'Decisões que pesaram'), r.decisions.length ? el('ul', { class: 'plain' }, r.decisions.map((d) => el('li', {}, el('strong', {}, `Dia ${d.day}: ${d.title}. `), `${d.choice}: ${d.result}`))) : el('p', {}, 'Um mês sem grandes emoções.')),
+      el('section', { class: 'two' }, el('div', {}, el('h2', {}, 'Decisões que pesaram'), r.decisions.length ? el('ul', { class: 'plain' }, r.decisions.map((d) => el('li', {}, el('strong', {}, `Dia ${d.day}: ${this.game.say(d.title)}. `), this.game.say(`${d.choice}: ${d.result}`)))) : el('p', {}, 'Um mês sem grandes emoções.')),
         el('div', {}, el('h2', {}, 'Você mudou'), el('ul', { class: 'plain evo' }, ATTRIBUTES.map((k) => { const d = r.attrs[k] - r.startAttrs[k]; const good = BAD_WHEN_HIGH.has(k) ? d <= 0 : d >= 0; return el('li', {}, icon(k, 18), ` ${ATTR_NAMES[k]}: ${r.startAttrs[k]} → ${r.attrs[k]} `, el('b', { class: good ? 'pos' : 'neg' }, `${d > 0 ? '+' : ''}${d}`)); })))),
       el('section', {}, el('h2', {}, `Conquistas desta partida (${r.unlocked.length})`), el('div', { class: 'trophies' }, r.unlocked.map((id) => { const a = this.data.achievements.find((x) => x.id === id); return el('div', { class: `trophy on ${a.rarity}` }, icon(a.icon, 30), el('div', {}, el('strong', {}, a.name), el('span', {}, a.desc))); }))),
       el('div', { class: 'end-go' }, button('Baixar imagem do resultado', async (e) => { const b = e.currentTarget; b.disabled = true; try { await downloadImage(await resultImage(s, this.data, r), 'clt-simulator-resultado.png'); this.toast('Imagem pronta para postar.'); } catch (err) { this.toast(err.message, 'bad'); } b.disabled = false; }, { cls: 'primary', ico: 'star' }),

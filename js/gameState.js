@@ -1,8 +1,9 @@
 /** Estado do jogo: a única fonte de verdade. Só contém dados serializáveis em JSON. */
 import { hashSeed, random } from './rng.js';
 import { isFlexible, isSelf, shiftPeriods } from './calendar.js';
+import { startSocial } from './people.js';
 
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 export const MODES = ['desafio', 'vida', 'realidade'];
 export const ATTRIBUTES = ['energy', 'happiness', 'health', 'hunger', 'stress', 'knowledge', 'reputation', 'social'];
 export const ATTR_NAMES = {
@@ -48,6 +49,9 @@ export function updateJob(state, changes) {
   }
   return applied;
 }
+
+/** O que o jogador já viu de ajuda nesta partida. Não interfere em nenhuma regra. */
+export const startHelp = () => ({ apps: [], bank: false, last: 0, seen: {} });
 
 export const emptyStats = () => ({
   incomeCents: 0, spentCents: 0, byCategory: {}, workedDays: 0, absences: 0, studySessions: 0, lateBills: 0,
@@ -193,11 +197,13 @@ export function createState(data, options) {
   const kind = data.jobs.kinds[job.kind];
   const diff = config.difficulties[options.difficulty];
   const seed = String(options.seed || Math.floor(Math.random() * 1e9));
+  // O campo antigo "estou em um relacionamento" continua valendo para quem o enviar
+  const life = startSocial(data, options.social ?? (custom?.relationship ? { love: 'namorando', affinity: { luna: 80 } } : {}));
   const start = job.salaryCents ? Math.round((job.salaryCents * kind.startFactor) / 1000) * 1000 : kind.startCents;
   const state = {
     version: SAVE_VERSION, mode, custom, seed, rng: hashSeed(seed), createdAt: options.now ?? new Date().toISOString(),
     name: String(options.name || 'Trabalhador(a)').trim().slice(0, 16) || 'Trabalhador(a)', age: options.age ?? null,
-    look: { skin: 1, hair: 0, hairColor: 0, outfit: 0, acc: 0, ...options.look },
+    look: { skin: 1, hair: 0, hairColor: 0, outfit: 0, acc: 0, body: 0, ...options.look },
     personality: options.personality, difficulty: options.difficulty, housing: options.housing, gym: options.gym !== false,
     study: { active: options.study !== false, period: options.studyPeriod ?? studyPeriodFor(job) },
     month: 1, day: 1, period: 0, place: 'quarto',
@@ -210,12 +216,13 @@ export function createState(data, options) {
     bills: [], debts: [], ledger: [], salaryMonths: [], autoPay: false,
     portions: options.housing === 'pais' ? 4 : 2,
     items: [], deliveries: [], purchases: [],
-    npcs: Object.fromEntries(data.npcs.map((n) => [n.id, { affinity: n.affinity, history: [], lastTalk: 0, lastFavor: -99, lastInvite: -99 }])),
-    flags: [], scheduled: [], pending: [], eventDays: {}, eventsToday: 0,
+    npcs: Object.fromEntries(data.npcs.map((n) => [n.id, { affinity: life.affinity[n.id] ?? n.affinity, history: [], lastTalk: 0, lastFavor: -99, lastInvite: -99 }])),
+    social: life.social, people: life.people,
+    flags: life.flags, scheduled: [], pending: [], eventDays: {}, eventsToday: 0,
     chat: { inbox: [], done: [] }, feed: [], gigs: [], posted: false,
     limits: { day: {}, week: {}, last: {} }, today: null, summary: null, history: [], months: [], life: {}, notifications: [], objectives: [],
     stats: emptyStats(), refusedStreak: 0, unlocked: [], finished: false,
-    routine: { night: 'descansar', eat: true, pay: true, work: 'normal', ask: true }, tutorialDone: false,
+    routine: { night: 'descansar', eat: true, pay: true, work: 'normal', ask: true }, tutorialDone: false, tutorial: { status: 'novo', step: 0 }, help: startHelp(),
   };
   // Quem já ganha bem chega com alguma bagagem, mas não com tudo o que o cargo pede
   if (job.salaryCents && !custom) state.attrs.knowledge = Math.round(neededKnowledge(job.salaryCents) * 0.5);
@@ -226,7 +233,6 @@ export function createState(data, options) {
   for (const id of ['va', 'vr']) if (job.benefits[id]) state.wallets[id] = Math.round(job.benefits[id] * 0.3);
   if (custom?.transport === 'bicicleta') state.items.push('bicicleta');
   state.travel = custom?.transport ?? 'onibus';
-  if (custom?.relationship) { state.flags.push('namoro'); state.npcs.luna.affinity = 80; }
   if (custom?.debtCents) state.debts.push({ id: 'divida-inicial', desc: 'Dívida que veio de antes', cents: custom.debtCents, dailyRate: 0.002 });
   if (!custom && kind.startDebtCents) state.debts.push({ id: 'capital-inicial', desc: 'Capital para abrir o negócio', cents: kind.startDebtCents, dailyRate: 0.002 });
   state.startedInDebt = state.debts.length > 0;

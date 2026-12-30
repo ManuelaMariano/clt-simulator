@@ -54,6 +54,11 @@ const ICONS = {
   play: '.KK.......|.KGKK.....|.KGGGKK...|.KGGGGGKK.|.KGGGGGGGK|.KGGGGGGGK|.KGGGGGKK.|.KGGGKK...|.KGKK.....|.KK.......',
 };
 ICONS.night = ICONS.moon;
+Object.assign(ICONS, {
+  check: '..........|........KK|.......KGK|......KGGK|KK...KGGK.|KGK.KGGK..|KGGKGGK...|.KGGGK....|..KGK.....|...K......',
+  clock: '..KKKKKK..|.KWWWWWWK.|KWWWKKWWWK|KWWWKKWWWK|KWWWKKWWWK|KWWWKKKKWK|KWWWWWWWWK|KWWWWWWWWK|.KWWWWWWK.|..KKKKKK..',
+  help: '..KKKKKK..|.KBBBBBBK.|KBBWWWWBBK|KBWWBBWWBK|KBBBBBWWBK|KBBBWWWBBK|KBBBBBBBBK|KBBBWWBBBK|.KBBBBBBK.|..KKKKKK..',
+});
 
 /** Ícone como elemento <canvas>, nítido em qualquer tamanho. */
 export function icon(name, size = 20) {
@@ -104,6 +109,7 @@ export const LOOKS = {
   hairColor: ['#1f1720', '#4b2e1e', '#8a5a2b', '#d9a441', '#c0392b', '#b8b8c5', '#9b5de5', '#2ec4b6'],
   hair: ['Curto', 'Topete', 'Coque', 'Longo liso', 'Black power', 'Cacheado', 'Moicano', 'Careca', 'Rabo de cavalo'],
   outfit: ['Camiseta e jeans', 'Regata', 'Moletom', 'Social', 'Vestido', 'Jardineira', 'Camisa do time', 'Look de academia'],
+  body: ['Médio', 'Cheio', 'Forte', 'Baixo', 'Alto e magro'],
   acc: ['Nenhum', 'Óculos', 'Boné', 'Fone', 'Brinco', 'Óculos escuros'],
 };
 const OUTFITS = [['#9b5de5', '#33508f'], ['#ffc93c', '#5a4632'], ['#2ec27e', '#2c2c44'], ['#e8ecf5', '#2c2c44'], ['#ef476f', '#ef476f'], ['#ff8a3d', '#3a66c4'], ['#f7e34b', '#2459b3'], ['#1fb6c9', '#1b1033']];

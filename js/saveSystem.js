@@ -1,5 +1,6 @@
 /** Saves em LocalStorage: três slots, cópia de segurança, versão, importação e exportação. */
-import { ATTRIBUTES, JOB_STATS, MODES, SAVE_VERSION, buildJob, clamp } from './gameState.js';
+import { ATTRIBUTES, JOB_STATS, MODES, SAVE_VERSION, buildJob, clamp, startHelp } from './gameState.js';
+import { LOVE, validPerson } from './people.js';
 import { absoluteDay } from './calendar.js';
 import { OBJECTIVES, pickObjectives } from './objectives.js';
 
@@ -68,8 +69,27 @@ function migrateV1(old, data) {
   return s;
 }
 
+/**
+ * Versão 2 para 3: vida social, nomes por partida e progresso da ajuda. Nada do que já existia muda.
+ * Toda partida antiga tinha um ex, então ele continua lá. Quem já fez ou pulou o tutorial não o vê de novo.
+ */
+function migrateV2(old, data) {
+  const s = structuredClone(old);
+  s.version = 3;
+  s.social = { love: s.flags.includes('namoro') ? 'namorando' : 'solteiro', ex: true, together: false };
+  s.people = {};
+  const played = s.tutorialDone || s.month > 1 || s.day > 1;
+  s.tutorial = { status: played ? 'concluido' : 'novo', step: 0 };
+  s.help = { ...startHelp(), bank: s.ledger.some((l) => s.bills.some((b) => b.paid && b.name === l.desc)) };
+  // Os textos antigos do feed já traziam o nome escrito; só a autoria do jogador precisa de marca
+  s.feed = s.feed.map((f) => (f.who === s.name ? { ...f, me: true } : f));
+  // Avisos de boletos passam a apontar para o boleto certo
+  s.notifications = s.notifications.map((n) => { const b = n.app === 'banco' && s.bills.find((x) => /^Vence (hoje|amanhã): /.test(n.text) && n.text.endsWith(`: ${x.name}`) && !x.paid); return b ? { ...n, bill: b.id } : n; });
+  return s;
+}
+
 /** MIGRATIONS[n] leva um save da versão n para a n + 1. */
-const MIGRATIONS = { 1: migrateV1 };
+const MIGRATIONS = { 1: migrateV1, 2: migrateV2 };
 
 const isInt = Number.isSafeInteger;
 const isObj = (o) => o !== null && typeof o === 'object' && !Array.isArray(o);
@@ -105,7 +125,7 @@ const jobs = data.jobs;
   const talk = state.market?.interview;
   need(talk === null || (isObj(talk) && Array.isArray(talk.questions) && talk.questions.every((q) => data.interviews.some((x) => x.id === q)) && isInt(talk.index) && talk.index >= 0 && talk.index < talk.questions.length && Array.isArray(talk.tones) && state.market.applications.some((a) => a.id === talk.app)), 'Entrevista inválida.');
   need(isObj(state.life) && Array.isArray(state.months) && Array.isArray(state.objectives) && state.objectives.every((o) => Object.hasOwn(OBJECTIVES, o)), 'Histórico inválido.');
-  need(isObj(state.look) && ['skin', 'hair', 'hairColor', 'outfit', 'acc'].every((k) => isInt(state.look[k]) && state.look[k] >= 0 && state.look[k] < 12), 'Aparência inválida.');
+  need(isObj(state.look) && ['skin', 'hair', 'hairColor', 'outfit', 'acc'].every((k) => isInt(state.look[k]) && state.look[k] >= 0 && state.look[k] < 12) && (state.look.body === undefined || (isInt(state.look.body) && state.look.body >= 0 && state.look.body < 12)), 'Aparência inválida.');
   const listOf = (arr, test) => Array.isArray(arr) && arr.every(test);
   need(listOf(state.bills, (b) => isObj(b) && typeof b.id === 'string' && typeof b.name === 'string' && isInt(b.cents) && b.cents >= 0 && isInt(b.baseCents) && isInt(b.day) && isInt(b.month)), 'Contas inválidas.');
   need(isObj(state.card) && isInt(state.card.limitCents) && listOf(state.card.charges, (c) => isObj(c) && isInt(c.cents) && c.cents >= 0 && isInt(c.invoice)), 'Cartão inválido.');
@@ -114,6 +134,10 @@ const jobs = data.jobs;
   need(listOf(state.items, (i) => data.items.some((x) => x.id === i)), 'Itens inválidos.');
   need(listOf(state.pending, (p) => isObj(p) && ((p.exam && data.config.exams[state.day]) || (['promocao', 'efetivacao'].includes(p.work) && isInt(p.salaryCents)) || data.events.some((e) => e.id === p.id))), 'Eventos inválidos.');
   need(isObj(state.npcs) && data.npcs.every((n) => isObj(state.npcs[n.id]) && isInt(state.npcs[n.id].affinity) && Array.isArray(state.npcs[n.id].history)), 'Relacionamentos inválidos.');
+  need(isObj(state.social) && Object.hasOwn(LOVE, state.social.love ?? '') && typeof state.social.ex === 'boolean' && typeof state.social.together === 'boolean', 'Vida social inválida.');
+  need(isObj(state.people) && Object.entries(state.people).every(([id, p]) => data.npcs.some((n) => n.id === id) && validPerson(p)), 'Personalização inválida.');
+  need(isObj(state.tutorial) && ['novo', 'andamento', 'pulado', 'concluido'].includes(state.tutorial.status) && isInt(state.tutorial.step) && state.tutorial.step >= 0, 'Tutorial inválido.');
+  need(isObj(state.help) && Array.isArray(state.help.apps) && typeof state.help.bank === 'boolean' && isInt(state.help.last) && isObj(state.help.seen), 'Ajuda inválida.');
   need(isObj(state.chat) && listOf(state.chat.inbox, (c) => isObj(c) && data.chats.some((x) => x.id === c.id)) && Array.isArray(state.chat.done), 'Conversas inválidas.');
   need(isObj(state.stats) && isObj(state.stats.counters) && isObj(state.stats.byCategory) && isObj(state.stats.exams) && Array.isArray(state.stats.decisions) && isObj(state.stats.startAttrs), 'Estatísticas inválidas.');
   need(isObj(state.limits) && isObj(state.limits.day) && isObj(state.limits.week) && isObj(state.limits.last), 'Limites inválidos.');
@@ -168,7 +192,7 @@ export class SaveSystem {
     return { ok: false, corrupted: true, reason: 'Este save está corrompido e a cópia de segurança também.' };
   }
 
-  remove(slot) { try { this.storage.removeItem(key(slot)); this.storage.removeItem(backupKey(slot)); this.storage.removeItem(migrationKey(slot, 1)); } catch { /* armazenamento bloqueado */ } }
+  remove(slot) { try { this.storage.removeItem(key(slot)); this.storage.removeItem(backupKey(slot)); for (let v = 1; v < SAVE_VERSION; v++) this.storage.removeItem(migrationKey(slot, v)); } catch { /* armazenamento bloqueado */ } }
   exportText(state) { return JSON.stringify({ game: EXPORT_ID, exportedAt: new Date().toISOString(), state }, null, 2); }
   importText(text) {
     if (text.length > 3_000_000) return { ok: false, reason: 'Arquivo grande demais para ser um save.' };

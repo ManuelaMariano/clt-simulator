@@ -3,6 +3,7 @@ import { updateAttributes, updateJob } from './gameState.js';
 import { canPay, pay, receive, spendWallet } from './economy.js';
 import { absoluteDay } from './calendar.js';
 import { ATTRIBUTES } from './gameState.js';
+import { settleLove } from './people.js';
 
 export const hasItem = (state, id) => state.items.includes(id);
 export const perkSum = (state, data, key) => data.items.filter((i) => hasItem(state, i.id)).reduce((s, i) => s + (i.perks[key] ?? 0), 0);
@@ -64,6 +65,7 @@ export function applyEffects(state, data, fx, { desc, category = 'outros', metho
   if (state.job.active && fx.salaryPct && state.job.salaryCents) { state.job.salaryCents = Math.round((state.job.salaryCents * (1 + fx.salaryPct / 100)) / 1000) * 1000; state.job.raiseAbs = absoluteDay(state.month, state.day); }
   if (state.job.active && fx.workMode) state.job.mode = fx.workMode;
   for (const flag of fx.flags ?? []) if (!state.flags.includes(flag)) state.flags.push(flag);
+  settleLove(state, fx.love);
   if (fx.clearFlags) state.flags = state.flags.filter((f) => !fx.clearFlags.includes(f));
   for (const s of fx.schedule ?? []) state.scheduled.push({ event: s.event, on: absoluteDay(state.month, state.day) + s.in });
   for (const [key, n] of Object.entries(fx.counters ?? {})) { if (key === 'portions') state.portions += n; else count(state, key, n); }

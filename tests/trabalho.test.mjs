@@ -556,7 +556,7 @@ test('partidas reais da versão 1 migram sem perder nada', () => {
     assert.equal(res.ok, true, name);
     assert.equal(res.migrated, true);
     const s = res.state;
-    assert.equal(s.version, 2);
+    assert.equal(s.version, 3);
     for (const k of ['name', 'seed', 'rng', 'month', 'day', 'period', 'moneyCents', 'reserveCents', 'xp', 'personality', 'difficulty', 'housing']) assert.deepEqual(s[k], old[k], `${name}: ${k}`);
     for (const k of ['attrs', 'items', 'bills', 'debts', 'card', 'ledger', 'npcs', 'unlocked', 'look', 'chat', 'purchases', 'deliveries', 'history', 'salaryMonths']) assert.deepEqual(s[k], old[k], `${name}: ${k}`);
     if (old.job.active) assert.equal(s.job.salaryCents, old.job.id === 'freelancer' ? 0 : old.job.salaryCents, name);

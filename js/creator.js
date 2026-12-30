@@ -6,6 +6,7 @@ import { formatMoney } from './economy.js';
 import { challengeSalary, jobPressure, neededKnowledge } from './gameState.js';
 import { WEEKDAYS, hasBoss, isWorkday } from './calendar.js';
 import { describeJob, shiftHours } from './career.js';
+import { socialOptions, socialPick, socialSection } from './peopleEditor.js';
 
 export const MODE_INFO = {
   desafio: ['Modo Desafio', 'Salário inicial fixo, 30 dias, três objetivos e nota de D a S. Aumento, só conquistando no jogo.', 'star'],
@@ -23,13 +24,14 @@ export function showCreator(ui, slot, mode) {
   const locked = mode === 'desafio';
   const pick = {
     mode, name: '', personality: pickOne(Object.keys(config.personalities)), difficulty: 'normal', housing: 'dividir', gym: false, study: true, studyPeriod: null, seed: '', age: '',
-    look: { skin: Math.floor(Math.random() * 6), hair: Math.floor(Math.random() * 9), hairColor: Math.floor(Math.random() * 6), outfit: Math.floor(Math.random() * 8), acc: Math.floor(Math.random() * 6) },
+    look: { skin: Math.floor(Math.random() * 6), hair: Math.floor(Math.random() * 9), hairColor: Math.floor(Math.random() * 6), outfit: Math.floor(Math.random() * 8), acc: Math.floor(Math.random() * 6), body: Math.floor(Math.random() * 5) },
     job: { kind: 'clt', title: '', salary: '200000', customSalary: 200000, scale: '5x2', shift: 'comercial', mode: 'presencial', offset: 6, offDays: [6], benefits: { vt: true, va: jobs.benefits.va.cents } },
-    custom: { moneyCents: 50000, cardLimitCents: 80000, debtCents: 0, transport: 'onibus', relationship: false, bills: { aluguel: 60000, agua: 5000, energia: 12000, internet: 9000, celular: 4000, academia: 0, transporte: 20000, outras: 0 } },
+    custom: { moneyCents: 50000, cardLimitCents: 80000, debtCents: 0, transport: 'onibus', bills: { aluguel: 60000, agua: 5000, energia: 12000, internet: 9000, celular: 4000, academia: 0, transporte: 20000, outras: 0 } },
   };
+  const social = socialPick(ui.data);
   let randomSalary = pickOne(jobs.salaryBands);
   const salaryCents = () => (locked ? challengeSalary(ui.data, pick.job.kind) ?? 0 : real || pick.job.salary === 'custom' ? pick.job.customSalary : pick.job.salary === 'random' ? randomSalary : Number(pick.job.salary));
-  const options = () => ({ ...pick, name: pick.name.trim() || 'Você', age: pick.age ? Number(pick.age) : null, studyPeriod: pick.studyPeriod ?? undefined, job: { ...pick.job, salaryCents: salaryCents() }, custom: real ? pick.custom : undefined });
+  const options = () => ({ ...pick, name: pick.name.trim() || 'Você', age: pick.age ? Number(pick.age) : null, studyPeriod: pick.studyPeriod ?? undefined, job: { ...pick.job, salaryCents: salaryCents() }, custom: real ? pick.custom : undefined, social: socialOptions(ui.data, social) });
 
   ui.preview = { look: pick.look };
   ui.previewCanvas = el('canvas', { width: 44, height: 50, class: 'preview', role: 'img', 'aria-label': 'Prévia do personagem' });
@@ -117,19 +119,19 @@ export function showCreator(ui, slot, mode) {
         money('Saldo no banco', custom.moneyCents, (c) => { custom.moneyCents = c; }), money('Limite do cartão', custom.cardLimitCents, (c) => { custom.cardLimitCents = c; }), money('Dívidas', custom.debtCents, (c) => { custom.debtCents = c; }),
         select('Como você se locomove', custom.transport, (v) => { custom.transport = v; }, [['onibus', 'Transporte público'], ['carro', 'Carro ou moto'], ['bicicleta', 'Bicicleta'], ['ape', 'A pé']], 'transport'),
         pick.study ? select('Horário da faculdade', pick.studyPeriod ?? 'auto', (v) => { pick.studyPeriod = v === 'auto' ? null : Number(v); }, [['auto', 'O que não brigar com o trabalho'], [0, 'Manhã'], [1, 'Tarde'], [2, 'Noite']], 'study') : null),
-      el('h3', {}, 'Despesas por mês'), el('div', { class: 'grid-fields' }, bill('aluguel', 'Moradia'), bill('agua', 'Água'), bill('energia', 'Energia'), bill('internet', 'Internet'), bill('celular', 'Celular'), bill('transporte', 'Transporte'), pick.gym ? bill('academia', 'Academia') : null, bill('outras', 'Outras')),
-      check('Estou em um relacionamento', custom.relationship, (on) => { custom.relationship = on; }));
+      el('h3', {}, 'Despesas por mês'), el('div', { class: 'grid-fields' }, bill('aluguel', 'Moradia'), bill('agua', 'Água'), bill('energia', 'Energia'), bill('internet', 'Internet'), bill('celular', 'Celular'), bill('transporte', 'Transporte'), pick.gym ? bill('academia', 'Academia') : null, bill('outras', 'Outras')));
   }
 
   function draw(focus) {
     body.replaceChildren(...[
       el('section', {}, el('p', { class: 'mode-tag' }, icon(MODE_INFO[mode][2], 20), MODE_INFO[mode][0]), el('p', { class: 'muted' }, MODE_INFO[mode][1]), el('h2', {}, 'Quem é você'),
         el('label', { class: 'field' }, 'Nome', el('input', { type: 'text', maxLength: 16, value: pick.name, placeholder: 'Como te chamam?', autocomplete: 'off', data: { id: 'name' }, onInput: (e) => { pick.name = e.target.value; summary(); } })),
-        cycle('skin', 'Tom de pele', LOOKS.skin), cycle('hair', 'Cabelo', LOOKS.hair), cycle('hairColor', 'Cor do cabelo', LOOKS.hairColor), cycle('outfit', 'Roupa', LOOKS.outfit), cycle('acc', 'Acessório', LOOKS.acc),
-        button('Sortear visual', () => { for (const [k, n] of Object.entries({ skin: 6, hair: 9, hairColor: 8, outfit: 8, acc: 6 })) pick.look[k] = Math.floor(Math.random() * n); draw(); }, { ico: 'dice', cls: 'small' })),
+        cycle('skin', 'Tom de pele', LOOKS.skin), cycle('hair', 'Cabelo', LOOKS.hair), cycle('hairColor', 'Cor do cabelo', LOOKS.hairColor), cycle('body', 'Corpo', LOOKS.body), cycle('outfit', 'Roupa', LOOKS.outfit), cycle('acc', 'Acessório', LOOKS.acc),
+        button('Sortear visual', () => { for (const [k, n] of Object.entries({ skin: 6, hair: 9, hairColor: 8, outfit: 8, acc: 6, body: 5 })) pick.look[k] = Math.floor(Math.random() * n); draw(); }, { ico: 'dice', cls: 'small' })),
       workSection(),
       real ? realitySection() : null,
-      el('section', {}, el('h2', {}, 'Personalidade'), cards(pick.personality, (id) => { pick.personality = id; }, Object.entries(config.personalities).map(([id, p]) => [id, p.name, p.good.startsWith('+') ? p.good : `+ ${p.good}`, `- ${p.bad}`]), 'personality')),
+      socialSection(ui, social, { cards, draw, skip: () => body.querySelector('[data-part="personality"]').scrollIntoView({ block: 'start', behavior: ui.still ? 'auto' : 'smooth' }) }),
+      el('section', { data: { part: 'personality' } }, el('h2', {}, 'Personalidade'), cards(pick.personality, (id) => { pick.personality = id; }, Object.entries(config.personalities).map(([id, p]) => [id, p.name, p.good.startsWith('+') ? p.good : `+ ${p.good}`, `- ${p.bad}`]), 'personality')),
       el('section', {}, el('h2', {}, 'Moradia'), cards(pick.housing, (id) => { pick.housing = id; }, Object.entries(config.housing).map(([id, h]) => [id, h.name, h.desc]), 'housing'),
         check('Estudar na faculdade, com aulas e avaliações', pick.study, (on) => { pick.study = on; }), check('Começar com plano na academia', pick.gym, (on) => { pick.gym = on; if (on && !pick.custom.bills.academia) pick.custom.bills.academia = 10000; })),
       el('section', {}, el('h2', {}, 'Dificuldade'), cards(pick.difficulty, (id) => { pick.difficulty = id; }, Object.entries(config.difficulties).map(([id, d]) => [id, `${d.name}: ${d.tag}`, d.desc]), 'difficulty'),

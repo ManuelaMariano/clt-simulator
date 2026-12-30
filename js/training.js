@@ -1,0 +1,42 @@
+/**
+ * Treino do tutorial: uma cópia da partida, com as mesmas telas e as mesmas regras.
+ * Nada do que acontece aqui volta para a partida de verdade: nem dinheiro, nem tempo, nem sorteio, nem conquista.
+ */
+import { Game } from './gameEngine.js';
+import { absoluteDay } from './calendar.js';
+
+export const TRAINING_BILL = 'treino-luz';
+export const TRAINING_FRIEND = 'rafa';
+/** Sorteio fixo em que o amigo aceita o convite. A partida real usa o sorteio dela. */
+const LUCKY = 63;
+/** O que dá para fazer no treino. O resto pertence à partida. */
+const ALLOWED = new Set(['constructor', 'perform', 'payBill', 'payAllDue', 'interact', 'set', 'noteHelp', 'clearSummary', 'activities', 'retrospective', 'person', 'contacts', 'say', 'npcActions', 'invitePreview', 'currentEvent', 'behaviors']);
+
+export function trainingState(real) {
+  const s = structuredClone(real);
+  const today = absoluteDay(s.month, s.day);
+  const bill = (id, name, cents, ahead) => { const abs = today + ahead; return { id, kind: 'outras', name, cents, baseCents: cents, month: Math.ceil(abs / 30), day: ((abs - 1) % 30) + 1, paid: false, late: false }; };
+  Object.assign(s, {
+    period: 0, moneyCents: 60000, autoPay: false, finished: false, summary: null, place: 'quarto', portions: 0,
+    pending: [], scheduled: [], notifications: [], gigs: [], debts: [], deliveries: [], ledger: [], eventsToday: 999, posted: true,
+    bills: [bill(TRAINING_BILL, 'Luz de mentirinha', 8990, 1), bill('treino-net', 'Internet de mentirinha', 9900, 6), bill('treino-casa', 'Aluguel de mentirinha', 95000, 9)],
+    rng: LUCKY, wallets: { ...s.wallets, va: 0, vr: 0 }, limits: { ...s.limits, day: {}, week: {} }, chat: { ...s.chat, inbox: [] },
+    attrs: { ...s.attrs, energy: 80, hunger: 40, stress: 30 },
+    card: { ...s.card, charges: [] },
+    help: { ...s.help, bank: true, apps: ['banco', 'zap', 'fome', 'loja', 'trampos', 'calendario', 'academia', 'faculdade', 'socialapp', 'calculadora'] },
+    // Sem expediente: o treino não ensina ninguém a faltar
+    job: { ...s.job, vacation: { from: today, to: today + 5 } },
+  });
+  s.market = { ...s.market, interview: null, applications: [] };
+  Object.assign(s.npcs[TRAINING_FRIEND], { affinity: 70, lastTalk: -99, lastInvite: -99, history: [] });
+  return s;
+}
+
+export class TrainingGame extends Game {
+  constructor(data, real) {
+    super(data, trainingState(real));
+    for (const name of Object.getOwnPropertyNames(Game.prototype)) if (!ALLOWED.has(name)) this[name] = () => ({ ok: false, reason: 'Isso fica para a partida de verdade.' });
+  }
+  /** Passa a cena para a tarde, quando dá para convidar alguém. */
+  toAfternoon() { this.state = { ...this.state, period: 1, rng: LUCKY }; }
+}

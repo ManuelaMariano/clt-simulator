@@ -1,6 +1,6 @@
 /** Motor de eventos orientado a dados: tudo vem de data/events.json e data/chats.json. */
 import { random, weightedPick } from './rng.js';
-import { absoluteDay, hasBoss, isRemote, isSelf, isWeekend, isWorkday, weekdayOf } from './calendar.js';
+import { absoluteDay, hasBoss, isFlexible, isRemote, isSelf, isWeekend, isWorkday, shiftPeriods, weekdayOf } from './calendar.js';
 import { hasItem, resolveEffects, applyEffects } from './effects.js';
 import { canPay } from './economy.js';
 
@@ -8,6 +8,19 @@ const inRange = (n, [min, max]) => n >= min && n <= max;
 
 /** O ônibus só entra na história de quem depende dele. */
 export const ridesBus = (state) => state.travel === 'onibus' && !['bicicleta', 'moto', 'carro'].some((i) => state.items.includes(i));
+
+/** O próximo período está livre? Sem expediente começando, sem prova e antes de o dia acabar. */
+export function nextIsFree(state, data) {
+  const next = state.period + 1;
+  if (next > 2) return false;
+  const exam = data.config.exams[state.day];
+  if (exam && state.study.active && state.study.period === next && state.stats.exams[exam.id] === undefined) return false;
+  if (!isWorkday(state, data) || state.limits.day.trabalhar) return true;
+  return isFlexible(state.job) ? next < 2 : shiftPeriods(state.job)[0] !== next;
+}
+
+/** Texto do evento conforme a vida amorosa de quem joga. */
+export const eventFor = (state, event) => ({ ...event, ...event.by?.[state.social.love] });
 
 export function meetsConditions(state, data, c = {}) {
   const weekend = isWeekend(state.month, state.day);
@@ -26,6 +39,9 @@ export function meetsConditions(state, data, c = {}) {
   if (c.mode && !c.mode.includes(state.job.mode)) return false;
   if (c.shift && !c.shift.includes(state.job.shift)) return false;
   if (c.minTenure && absoluteDay(state.month, state.day) - state.job.startAbs < c.minTenure) return false;
+  if (c.ex !== undefined && c.ex !== state.social.ex) return false;
+  if (c.love && !c.love.includes(state.social.love)) return false;
+  if (c.freeNext && !nextIsFree(state, data)) return false;
   if (c.dow && !c.dow.includes(weekdayOf(state.month, state.day))) return false;
   if (c.student !== undefined && c.student !== state.study.active) return false;
   if (c.byBus && !ridesBus(state)) return false;

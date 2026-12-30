@@ -1,7 +1,7 @@
 /** O celular do jogador e seus dez aplicativos. */
-import { el, button, effectChips } from './dom.js';
-import { icon, drawPerson } from './art.js';
-import { agendaOf, hasBoss, PERIODS, WEEKDAYS, absoluteDay, weekdayOf } from './calendar.js';
+import { avatar, el, button, effectChips } from './dom.js';
+import { icon } from './art.js';
+import { agendaOf, PERIODS, WEEKDAYS, weekdayOf } from './calendar.js';
 import * as eco from './economy.js';
 import { expectedGrade, POSTS } from './gameEngine.js';
 import { marketBadge, renderTrampoJa } from './trampoja.js';
@@ -9,31 +9,58 @@ import { OBJECTIVES } from './objectives.js';
 import { canReturn, priceOf } from './inventory.js';
 import { mood } from './relationships.js';
 import { resolveEffects } from './effects.js';
+import { namesOf } from './people.js';
+import { editPerson } from './peopleEditor.js';
 
 export const APPS = [
   ['banco', 'Banco do Sofrimento'], ['zap', 'ZapZap'], ['fome', 'FomeJá'], ['loja', 'Carrinho Cheio'], ['trampos', 'TrampoJá'],
   ['calendario', 'Calendário'], ['academia', 'Academia'], ['faculdade', 'Faculdade'], ['socialapp', 'Social'], ['calculadora', 'Calculadora'],
 ];
+/** Dica curta da primeira visita a cada aplicativo. Banco e ZapZap são ensinados no tutorial; aqui é o reforço para quem pulou. */
+export const APP_TIPS = {
+  banco: 'Seus boletos ficam em Conta, na parte de Contas. Toque em Pagar antes do vencimento e confira no Extrato.',
+  zap: 'Para chamar alguém, não precisa esperar mensagem: desça até Contatos, escolha a pessoa e toque em Chamar para sair.',
+  fome: 'Peça comida sem gastar período. Sai mais caro que cozinhar, mas a fome não espera.',
+  loja: 'Compre no débito ou parcele no cartão. Tudo chega em até 3 dias, e várias coisas dão bônus.',
+  trampos: 'Vagas, entrevistas, propostas e bicos moram aqui. As respostas demoram alguns dias.',
+  calendario: 'Toque em um dia para ver contas, provas e trabalho. As cores estão na legenda.',
+  academia: 'Com o plano ativo, treinar melhora saúde e humor. A mensalidade entra nas contas.',
+  faculdade: 'Veja as datas das avaliações e quanto você tiraria hoje. A média é 6.',
+  socialapp: 'Uma publicação por dia. Rende vida social, humor ou vergonha.',
+  calculadora: 'Some sem medo. O botão de baixo traz a sobra do mês, já com as contas descontadas.',
+};
 const { formatMoney } = eco;
 const GROUPS = { grupo: 'Grupo dos desempregados Premium', vizinhos: 'Condomínio (oficial)', numero: 'Número desconhecido' };
-
-export function avatar(look, size = 40, moodName = 'normal') {
-  const c = el('canvas', { width: 20, height: 20, class: 'avatar', style: `width:${size}px;height:${size}px`, 'aria-hidden': 'true' });
-  drawPerson(c.getContext('2d'), 10, 37, look, { t: 900, shadow: false, mood: moodName });
-  return c;
-}
 
 export class Phone {
   constructor(ui) { this.ui = ui; this.app = null; this.view = null; this.calc = { a: '', op: '', b: '' }; }
 
   get s() { return this.ui.game.state; }
   get data() { return this.ui.data; }
-  open(app, view = null) { this.app = app; this.view = view; this.ui.sound.play('phone'); this.ui.renderPhone(true); }
+  open(app, view = null) {
+    this.app = app; this.view = view; this.focusBill = null;
+    this.ui.sound.play('phone');
+    if (app === 'banco' && !this.s.help.bank) this.ui.game.noteHelp({ bank: true });
+    this.ui.renderPhone(true);
+  }
+
+  /** Vai direto ao boleto, inclusive de outro mês. Se ele já foi pago, mostra o comprovante no extrato. */
+  openBill(id) {
+    const bill = this.s.bills.find((b) => b.id === id);
+    const paid = !bill || bill.paid;
+    this.open('banco', paid ? 'extrato' : null);
+    if (paid) { this.ui.toast(bill ? `${bill.name}: já está quitada.` : 'Essa conta já foi quitada.'); return; }
+    this.focusBill = id;
+    this.ui.renderPhone();
+    const row = this.ui.phoneBox.querySelector(`[data-bill="${CSS.escape(id)}"]`);
+    row?.scrollIntoView({ block: 'center', behavior: 'auto' });
+    row?.querySelector('button')?.focus({ preventScroll: true });
+  }
 
   badge(id) {
     const { s } = this;
     if (id === 'zap') return s.chat.inbox.length;
-    if (id === 'banco') return s.bills.filter((b) => !b.paid && absoluteDay(b.month, b.day) <= absoluteDay(s.month, s.day) + 1).length;
+    if (id === 'banco') return eco.urgentBills(s).length;
     if (id === 'trampos') return marketBadge(s);
     if (id === 'faculdade' && s.study.active) return this.data.config.exams[s.day] || this.data.config.exams[s.day + 1] ? 1 : 0;
     return 0;
@@ -46,14 +73,27 @@ export class Phone {
     const body = this.app ? this[this.app]() : this.home();
     const title = this.app ? APPS.find((a) => a[0] === this.app)[1] : null;
     return [status, title ? el('header', { class: 'app-bar' }, el('button', { type: 'button', class: 'back', 'aria-label': 'Voltar', onClick: () => { if (this.view) this.open(this.app); else this.open(null); } }, '‹'), icon(this.app, 20), el('h2', {}, title)) : null,
-      el('div', { class: `phone-body ${this.app ?? 'home'}`, tabIndex: -1 }, body),
+      el('div', { class: `phone-body ${this.app ?? 'home'}`, tabIndex: -1 }, this.firstTip(), body),
       el('button', { type: 'button', class: 'home-btn', 'aria-label': 'Tela inicial do celular', onClick: () => this.open(null) })];
+  }
+
+  firstTip() {
+    if (!this.app || this.view || this.s.help.apps.includes(this.app)) return null;
+    const { app } = this;
+    return el('div', { class: 'app-tip' }, icon('star', 18), el('p', {}, APP_TIPS[app]), button('Entendi', () => { this.ui.game.noteHelp({ app }); this.ui.renderPhone(); }, { cls: 'small' }));
+  }
+
+  notification(n) {
+    const bill = n.bill && this.s.bills.find((b) => b.id === n.bill);
+    const done = n.bill && (!bill || bill.paid);
+    const kind = done ? 'paga' : bill ? eco.billStatus(this.s, bill).id : '';
+    return el('li', {}, el('button', { type: 'button', class: kind, onClick: () => (n.bill ? this.openBill(n.bill) : this.open(n.app)) }, icon(done ? 'check' : n.app, 18), el('span', {}, done ? `Quitada: ${bill?.name ?? n.text.split(': ').at(-1)}` : this.ui.game.say(n.text))));
   }
 
   home() {
     const { s } = this;
     return [
-      s.notifications.length ? el('ul', { class: 'notifs' }, s.notifications.slice(0, 4).map((n) => el('li', {}, el('button', { type: 'button', onClick: () => this.open(n.app) }, icon(n.app, 18), el('span', {}, n.text))))) : el('p', { class: 'muted center' }, 'Nenhuma notificação. Que paz.'),
+      s.notifications.length ? el('ul', { class: 'notifs' }, s.notifications.slice(0, 5).map((n) => this.notification(n))) : el('p', { class: 'muted center' }, 'Nenhuma notificação. Que paz.'),
       el('div', { class: 'app-grid' }, APPS.map(([id, name]) => {
         const n = this.badge(id);
         return el('button', { type: 'button', class: 'app', data: { app: id }, onClick: () => this.open(id), 'aria-label': n ? `${name}, ${n} aviso(s)` : name }, icon(id, 40), el('span', {}, name), n ? el('b', { class: 'badge' }, n) : null);
@@ -70,8 +110,8 @@ export class Phone {
     const g = ui.game;
     const tabs = [['conta', 'Conta'], ['cartao', 'Cartão'], ['extrato', 'Extrato']];
     const tab = this.view ?? 'conta';
-    const nav = el('div', { class: 'tabs', role: 'tablist' }, tabs.map(([id, t]) => el('button', { type: 'button', role: 'tab', 'aria-selected': String(tab === id), onClick: () => { this.view = id === 'conta' ? null : id; ui.renderPhone(); } }, t)));
-    if (tab === 'extrato') return [nav, s.ledger.length ? el('ul', { class: 'ledger' }, s.ledger.slice(-60).reverse().map((l) => el('li', {}, el('div', { class: 'grow' }, el('strong', {}, l.desc), el('small', {}, `Dia ${l.day}${l.month > 1 ? ` · mês ${l.month}` : ''} · ${l.method}`)), el('b', { class: l.cents < 0 ? 'neg' : 'pos' }, formatMoney(l.cents))))) : el('p', { class: 'muted center' }, 'Nada por aqui ainda. Aproveite.')];
+    const nav = el('div', { class: 'tabs', role: 'tablist' }, tabs.map(([id, t]) => el('button', { type: 'button', role: 'tab', data: { tab: id }, 'aria-selected': String(tab === id), onClick: () => { this.view = id === 'conta' ? null : id; ui.renderPhone(); } }, t)));
+    if (tab === 'extrato') return [nav, s.ledger.length ? el('ul', { class: 'ledger' }, s.ledger.slice(-60).reverse().map((l) => el('li', {}, el('div', { class: 'grow' }, el('strong', {}, g.say(l.desc)), el('small', {}, `Dia ${l.day}${l.month > 1 ? ` · mês ${l.month}` : ''} · ${l.method}`)), el('b', { class: l.cents < 0 ? 'neg' : 'pos' }, formatMoney(l.cents))))) : el('p', { class: 'muted center' }, 'Nada por aqui ainda. Aproveite.')];
     if (tab === 'cartao') {
       const used = eco.usedLimit(s);
       const current = s.card.charges.filter((c) => c.invoice <= s.month);
@@ -80,9 +120,14 @@ export class Phone {
       return [nav, el('div', { class: 'card-art' }, el('span', {}, 'SOFRIMENTO GOLD'), el('b', {}, formatMoney(eco.availableLimit(s))), el('small', {}, `disponível de ${formatMoney(s.card.limitCents)}`), el('div', { class: 'meter' }, el('i', { style: `width:${Math.min(100, (used / s.card.limitCents) * 100)}%` }))),
         this.row('Fatura aberta', s.day <= this.data.config.closingDay ? 'Fecha no dia 20 e vence no dia 25' : 'Já fechada neste mês', el('b', {}, formatMoney(sum(current)))),
         current.map((c) => this.row(c.desc, '', el('span', {}, formatMoney(c.cents)))),
-        this.row('Parcelas futuras', `${future.length} cobrança(s) nos próximos meses`, el('b', {}, formatMoney(sum(future))))];
+        this.row('Parcelas futuras', `${future.length} cobrança(s) nos próximos meses`, el('b', {}, formatMoney(sum(future)))),
+        this.explain('Saldo, limite, fechamento e vencimento', [
+          'Saldo é o dinheiro que é seu, na conta. Limite é o que o cartão deixa você gastar antes de pagar.',
+          `Fechamento, dia ${this.data.config.closingDay}: a fatura soma o que foi gasto até ali. Depois disso, a compra vai para o mês seguinte.`,
+          'Vencimento, dia 25: a fatura vira um boleto em Conta, na parte de Contas. Pagar libera o limite de novo.',
+        ])];
     }
-    const open = s.bills.filter((b) => !b.paid).sort((a, b) => absoluteDay(a.month, a.day) - absoluteDay(b.month, b.day));
+    const open = eco.openBills(s);
     const committed = eco.committedThisMonth(s);
     const limit = eco.loanLimit(s);
     return [nav,
@@ -90,9 +135,15 @@ export class Phone {
       s.job.benefits.va || s.job.benefits.vr || s.wallets.va || s.wallets.vr ? [el('h3', {}, 'Vales'), this.row('Vale-alimentação', 'Só no supermercado', el('b', {}, formatMoney(s.wallets.va))), this.row('Vale-refeição', 'Almoço do trabalho, delivery e pastel', el('b', {}, formatMoney(s.wallets.vr)))] : null,
       s.moneyCents < this.data.config.familyHelpBelowCents ? this.act(`Pedir ajuda à família (${formatMoney(this.data.config.familyHelpCents)})`, () => g.familyHelp(), { ok: s.market.helpMonth !== s.month, reason: 'Eles já ajudaram neste mês.', cls: 'small wide', sfx: 'money', done: '"Toma, meu amor. Não precisa devolver."' }) : null,
       el('h3', {}, 'Contas'),
-      open.length ? open.map((b) => this.row(b.name, `${b.late ? 'Atrasada! ' : ''}Vence dia ${b.day}${b.month !== s.month ? ` (mês ${b.month})` : ''} · ${formatMoney(b.cents)}`, this.act('Pagar', () => g.payBill(b.id), { ok: s.moneyCents >= b.cents, sfx: 'money', done: `${b.name}: paga!` }))) : el('p', { class: 'muted' }, 'Tudo pago. Emoldure este momento.'),
-      open.length > 1 ? this.act('Pagar tudo o que der', () => g.payAllDue(), { sfx: 'money', done: 'Contas pagas.', cls: 'small wide' }) : null,
-      el('label', { class: 'check' }, el('input', { type: 'checkbox', checked: s.autoPay, onChange: (e) => ui.run(() => g.set('autoPay', e.target.checked), { quiet: true }) }), 'Débito automático no vencimento'),
+      open.length ? open.map((b) => this.billRow(b)) : el('p', { class: 'muted' }, 'Tudo pago. Emoldure este momento.'),
+      el('div', { class: 'bill-tools' },
+        open.length > 1 ? this.act('Pagar tudo o que der', () => g.payAllDue(), { sfx: 'money', quiet: true, cls: 'small wide', then: (res) => ui.toast(res.left ? `${res.count} conta(s) paga(s). ${res.left} ficou na lista por falta de saldo.` : 'Tudo pago. Emoldure este momento.') }) : null,
+        el('label', { class: 'check' }, el('input', { type: 'checkbox', checked: s.autoPay, onChange: (e) => ui.run(() => g.set('autoPay', e.target.checked), { quiet: true }) }), 'Débito automático no vencimento'),
+        this.explain('Como funcionam esses botões', [
+          '"Pagar tudo o que der" paga na ordem do vencimento, da mais antiga para a mais nova. Se o saldo não cobre uma conta, ela fica na lista e o banco tenta a próxima.',
+          'O débito automático tenta pagar no fim do dia do vencimento, e só com o saldo da conta. Se faltar, ele avisa e tenta de novo a cada noite.',
+          'Conta vencida ganha 10% de multa, mais 1% por dia, e pesa no estresse.',
+        ])),
       s.debts.length ? [el('h3', {}, 'Dívidas'), s.debts.map((d) => this.row(d.desc, `${formatMoney(d.cents)} · juros de 0,4% ao dia`, this.act('Quitar', () => g.payDebt(d.id), { ok: s.moneyCents >= d.cents, sfx: 'money', done: 'Dívida quitada!' })))] : null,
       el('h3', {}, 'Reserva financeira'),
       this.row(formatMoney(s.reserveCents), 'Guardada longe da tentação', el('div', { class: 'pair' }, this.act('+ R$ 50', () => g.reserve(5000), { ok: s.moneyCents >= 5000 }), this.act('- R$ 50', () => g.reserve(-5000), { ok: s.reserveCents >= 5000 }))),
@@ -101,35 +152,60 @@ export class Phone {
     ];
   }
 
+  explain(title, lines) { return el('details', { class: 'explain' }, el('summary', {}, title), lines.map((l) => el('p', {}, l))); }
+
+  billRow(b) {
+    const { s, ui } = this;
+    const st = eco.billStatus(s, b);
+    const ok = s.moneyCents >= b.cents;
+    const when = `dia ${b.day}${b.month !== s.month ? ` do mês ${b.month}` : ''}`;
+    return el('div', { class: `row bill ${st.id} ${this.focusBill === b.id ? 'found' : ''}`, data: { bill: b.id } },
+      el('div', { class: 'grow' }, el('strong', {}, b.name, ' ', el('b', { class: 'bill-value' }, formatMoney(b.cents))),
+        el('span', { class: 'due' }, icon(st.icon, 14), st.id === 'aberta' ? `Vence ${when}` : st.id === 'atrasada' ? `Atrasada, venceu ${when}` : st.label),
+        el('small', {}, ok ? `Saldo depois de pagar: ${formatMoney(s.moneyCents - b.cents)}` : `Faltam ${formatMoney(b.cents - s.moneyCents)} no saldo`)),
+      this.act('Pagar', () => ui.game.payBill(b.id), { ok, sfx: 'money', done: `${b.name}: paga! Está no extrato.` }));
+  }
+
   // ---------- ZapZap
   zap() {
     const { s, ui, data } = this;
-    const names = Object.fromEntries(data.npcs.map((n) => [n.id, n.name]));
+    const names = namesOf(s, data);
+    const say = (t) => ui.game.say(t);
     if (this.view?.chat) {
       const chat = data.chats.find((c) => c.id === this.view.chat);
       if (!s.chat.inbox.some((c) => c.id === chat.id) && !this.view.answer) { this.view = null; return this.zap(); }
       const who = names[chat.from] ?? GROUPS[chat.from];
-      return [el('h3', { class: 'chat-name' }, who), el('div', { class: 'bubbles' }, chat.messages.map((m) => el('p', { class: 'in' }, m)), this.view.answer ? [el('p', { class: 'out' }, this.view.reply), el('p', { class: 'in' }, this.view.answer)] : null),
-        this.view.answer ? [this.view.effects ? effectChips(this.view.effects) : null, button('Voltar às conversas', () => this.open('zap'), { cls: 'small wide' })]
+      return [el('h3', { class: 'chat-name' }, who), el('div', { class: 'bubbles' }, chat.messages.map((m) => el('p', { class: 'in' }, say(m))), this.view.answer ? [el('p', { class: 'out' }, say(this.view.reply)), el('p', { class: 'in' }, this.view.answer)] : null),
+        this.view.answer ? [this.view.effects ? effectChips(this.view.effects, names) : null, button('Voltar às conversas', () => this.open('zap'), { cls: 'small wide' })]
           : el('div', { class: 'replies' }, chat.replies.map((r, i) => {
             const fx = resolveEffects(s, data, r.effects, r.effects.counters?.roles ? ['social'] : []);
             const ok = !(fx.moneyCents < 0) || eco.canPay(s, -fx.moneyCents);
-            return el('button', { type: 'button', class: 'reply', disabled: !ok, onClick: () => ui.run(() => ui.game.replyChat(chat.id, i), { quiet: true, sfx: 'phone', then: (res) => { this.view = { chat: chat.id, reply: r.text, answer: res.text, effects: res.effects }; ui.renderPhone(); } }) }, el('span', {}, r.text), effectChips(fx, names), ok ? null : el('small', {}, 'Sem saldo nem limite.'));
+            return el('button', { type: 'button', class: 'reply', disabled: !ok, onClick: () => ui.run(() => ui.game.replyChat(chat.id, i), { quiet: true, sfx: 'phone', then: (res) => { this.view = { chat: chat.id, reply: r.text, answer: res.text, effects: res.effects }; ui.renderPhone(); } }) }, el('span', {}, say(r.text)), effectChips(fx, names), ok ? null : el('small', {}, 'Sem saldo nem limite.'));
           }))];
     }
     if (this.view?.npc) {
-      const npc = data.npcs.find((n) => n.id === this.view.npc);
+      const npc = ui.game.person(this.view.npc);
       const rel = s.npcs[npc.id];
-      return [el('div', { class: 'contact' }, avatar(npc.look, 64), el('div', { class: 'grow' }, el('h3', {}, npc.name), el('small', {}, npc.desc), el('div', { class: 'meter heart' }, el('i', { style: `width:${rel.affinity}%` })), el('small', {}, `${mood(rel.affinity)} · afinidade ${rel.affinity}`))),
+      return [el('div', { class: 'contact' }, avatar(npc.look, 64), el('div', { class: 'grow' }, el('h3', {}, npc.name), el('small', {}, say(npc.desc)), el('div', { class: 'meter heart' }, el('i', { style: `width:${rel.affinity}%` })), el('small', {}, `${mood(rel.affinity)} · afinidade ${rel.affinity}`))),
         this.view.text ? el('div', { class: 'bubbles' }, el('p', { class: 'in' }, this.view.text), this.view.effects ? effectChips(this.view.effects) : null) : null,
-        ui.game.npcActions(npc.id).map((a) => this.act(a.label, () => ui.game.interact(npc.id, a.id), { ...a, cls: 'small wide', quiet: true, sfx: 'phone', then: (res) => { this.view = { npc: npc.id, text: res.text, effects: res.effects }; ui.renderPhone(); } })),
-        el('h3', {}, 'Histórico'), rel.history.length ? el('ul', { class: 'plain' }, rel.history.slice(0, 6).map((h) => el('li', {}, `Dia ${h.day}: ${h.text} `, el('b', { class: h.amount < 0 ? 'neg' : 'pos' }, `${h.amount > 0 ? '+' : ''}${h.amount}`)))) : el('p', { class: 'muted' }, 'Vocês ainda não têm história neste mês.')];
+        ui.game.npcActions(npc.id).map((a) => el('div', { class: 'npc-act', data: { act: a.id } }, this.act(a.label, () => ui.game.interact(npc.id, a.id), { ...a, cls: 'small wide', quiet: true, sfx: 'phone', skipsWork: a.id === 'invite', then: (res) => { this.view = { npc: npc.id, text: res.text, effects: res.effects }; ui.renderPhone(); } }), a.id === 'invite' && a.ok ? this.invite(npc.id, names) : null)),
+        button('Mudar nome e aparência', () => editPerson(ui, npc.id), { cls: 'small ghost wide', ico: 'gear' }),
+        el('h3', {}, 'Histórico'), rel.history.length ? el('ul', { class: 'plain' }, rel.history.slice(0, 6).map((h) => el('li', {}, `Dia ${h.day}: ${say(h.text)} `, el('b', { class: h.amount < 0 ? 'neg' : 'pos' }, `${h.amount > 0 ? '+' : ''}${h.amount}`)))) : el('p', { class: 'muted' }, 'Vocês ainda não têm história neste mês.')];
     }
     return [
-      s.chat.inbox.length ? s.chat.inbox.map((m) => { const chat = data.chats.find((c) => c.id === m.id); const npc = data.npcs.find((n) => n.id === chat.from); return el('button', { type: 'button', class: 'row chat-row unread', onClick: () => this.open('zap', { chat: chat.id }) }, npc ? avatar(npc.look) : icon('chat', 36), el('div', { class: 'grow' }, el('strong', {}, names[chat.from] ?? GROUPS[chat.from]), el('small', {}, chat.messages.at(-1))), el('b', { class: 'badge' }, chat.messages.length)); }) : el('p', { class: 'muted center' }, 'Nenhuma mensagem nova. O silêncio é um luxo.'),
+      s.chat.inbox.length ? s.chat.inbox.map((m) => { const chat = data.chats.find((c) => c.id === m.id); const npc = ui.game.person(chat.from); return el('button', { type: 'button', class: 'row chat-row unread', onClick: () => this.open('zap', { chat: chat.id }) }, npc ? avatar(npc.look) : icon('chat', 36), el('div', { class: 'grow' }, el('strong', {}, names[chat.from] ?? GROUPS[chat.from]), el('small', {}, say(chat.messages.at(-1)))), el('b', { class: 'badge' }, chat.messages.length)); }) : el('p', { class: 'muted center' }, 'Nenhuma mensagem nova. O silêncio é um luxo.'),
       el('h3', {}, 'Contatos'),
-      data.npcs.filter((n) => n.id !== 'chefe' || hasBoss(s)).map((n) => el('button', { type: 'button', class: 'row chat-row', onClick: () => this.open('zap', { npc: n.id }) }, avatar(n.look), el('div', { class: 'grow' }, el('strong', {}, n.name), el('small', {}, mood(s.npcs[n.id].affinity))), el('span', { class: 'aff' }, icon('heart', 14), String(s.npcs[n.id].affinity)))),
+      el('p', { class: 'muted' }, 'Toque em alguém para conversar ou chamar para sair. Não precisa esperar mensagem.'),
+      ui.game.contacts().map((n) => el('button', { type: 'button', class: 'row chat-row', data: { npc: n.id }, onClick: () => this.open('zap', { npc: n.id }) }, avatar(n.look), el('div', { class: 'grow' }, el('strong', {}, n.name), el('small', {}, mood(s.npcs[n.id].affinity))), el('span', { class: 'aff' }, icon('heart', 14), String(s.npcs[n.id].affinity)))),
     ];
+  }
+
+  /** O que o convite custa de verdade, já com personalidade e modificadores. */
+  invite(id, names) {
+    const p = this.ui.game.invitePreview(id);
+    const { s } = this;
+    const how = p.cents > s.moneyCents ? ' Seu saldo não cobre, então vai para o cartão.' : '';
+    return el('div', { class: 'invite' }, el('small', {}, `Se aceitar: ${formatMoney(p.cents)} e 1 período. Chance de sim: ${Math.round(p.chance * 100)}%. Se recusar, você não paga nada.${how}`), effectChips(p.effects, names));
   }
 
   fome() {
@@ -195,13 +271,13 @@ export class Phone {
     if (!s.study.active) return [el('p', { class: 'muted center' }, 'Você não está na faculdade nesta vida. A biblioteca continua aberta para todos.'), this.row('Conhecimento', `${s.stats.studySessions} sessões de estudo no mês`, el('b', {}, String(s.attrs.knowledge)))];
     return [this.row('Conhecimento', `${s.stats.studySessions} sessões de estudo · ${s.stats.counters.classes ?? 0} aulas`, el('b', {}, String(s.attrs.knowledge))), el('h3', {}, 'Avaliações'),
       Object.entries(data.config.exams).map(([day, e]) => { const g = s.stats.exams[e.id]; const x = expectedGrade(s, e.id); return this.row(e.name, g === undefined ? `Dia ${day}, ${PERIODS[s.study.period].toLowerCase()}. Se fosse hoje: entre ${Math.max(0, x - 1.2).toFixed(1).replace('.', ',')} e ${Math.min(10, x + 1.2).toFixed(1).replace('.', ',')}` : g >= 6 ? 'Aprovado(a)' : 'Abaixo da média', el('b', { class: g === undefined ? '' : g >= 6 ? 'pos' : 'neg' }, g === undefined ? '--' : g.toLocaleString('pt-BR', { minimumFractionDigits: 1 }))); }),
-      el('p', { class: 'muted' }, 'A média é 6. Contam conhecimento, energia, estresse e presença. No PI, conta também sua amizade com o Kauê.')];
+      el('p', { class: 'muted' }, 'A média é 6. Contam conhecimento, energia, estresse e presença. No PI, conta também sua amizade com ' + this.ui.game.say('{kaue:o}.'))];
   }
 
   socialapp() {
     const { s, ui } = this;
     return [el('h3', {}, s.posted ? 'Você já publicou hoje' : 'Publicar'), s.posted ? null : POSTS.map((p) => this.act(p.text, () => ui.game.post(p.id), { cls: 'small wide', sfx: 'phone', showText: true })), el('h3', {}, 'Feed'),
-      s.feed.length ? s.feed.map((f) => el('div', { class: 'block' }, el('strong', {}, f.who), el('span', {}, f.text), el('small', {}, `${f.likes} curtidas · dia ${f.day}`))) : el('p', { class: 'muted' }, 'O feed está vazio. Que saudade da timeline cronológica.')];
+      s.feed.length ? s.feed.map((f) => el('div', { class: 'block' }, el('strong', {}, f.me ? s.name : ui.game.say(f.who)), el('span', {}, ui.game.say(f.text)), el('small', {}, `${f.likes} curtidas · dia ${f.day}`))) : el('p', { class: 'muted' }, 'O feed está vazio. Que saudade da timeline cronológica.')];
   }
 
   calculadora() {
