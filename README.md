@@ -68,6 +68,7 @@ js/
   objectives.js    objetivos e nota do Modo Desafio
   inventory.js, relationships.js, achievements.js, endings.js
   saveSystem.js    saves, migração, validação e recuperação
+  saveShape.js     conferência de saves importados
   art.js, scenes.js, audio.js    pixel art, cenários e sons por código
   people.js        nomes, tratamento, visual e vida amorosa
   person.js, look.js, paths.js   personagens, poses e caminhos
@@ -88,7 +89,7 @@ Regras em [docs/MECANICAS.md](docs/MECANICAS.md), mudanças em [CHANGELOG.md](CH
 ## Testes
 
 ```bash
-npm test               # 124 testes das regras
+npm test               # 129 testes das regras
 npm run simular -- 4   # 1.632 partidas de um mês e 34 de treze meses
 npm install && npm run build   # gera o clt-simulator-jogar.html de novo
 ```

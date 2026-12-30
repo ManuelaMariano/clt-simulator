@@ -19,7 +19,9 @@ Jogo de navegador em pixel art, de Manuela Mariano, desenvolvido com auxílio de
 9. Se o formato do save mudar, aumente `SAVE_VERSION`, escreva a migração e guarde partidas antigas em `tests/`.
 10. Texto do jogo nunca cita pessoas pelo nome. Use marcadores como `{rafa}` ou `{rafa:o}`, que `people.js` troca pelas escolhas da partida.
 11. O tutorial roda em uma cópia (`js/training.js`). Nada dele pode chegar à partida, além do andamento do próprio tutorial e das ajudas já vistas.
-12. O resultado de uma atividade é aplicado antes da animação. A animação é só visual.
+12. Texto entra na tela pela função `el`, nunca como HTML. A página só carrega os próprios arquivos (política no `index.html`).
+13. Campo novo no save precisa do seu tipo em `js/saveShape.js`.
+14. O resultado de uma atividade é aplicado antes da animação. A animação é só visual.
 
 ## Onde mexer
 
@@ -55,4 +57,4 @@ O simulador regrava `docs/simulacao.md`. O `clt-simulator-jogar.html` só muda d
 
 ## Estado atual
 
-Versão 2.1.0, com save na versão 3, completa e testada. O principal ponto em aberto é o balanceamento, descrito em [docs/TESTES.md](docs/TESTES.md).
+Versão 2.1.1, com save na versão 3, completa e testada. O principal ponto em aberto é o balanceamento, descrito em [docs/TESTES.md](docs/TESTES.md).

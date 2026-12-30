@@ -1,5 +1,12 @@
 # Mudanças
 
+## 2.1.1 (30/12/2026)
+
+### Segurança
+- Saves importados têm o tipo de cada campo conferido. Arquivos com dados falsos são recusados com o motivo.
+- A página só pode rodar os próprios scripts e não chama outros sites. No arquivo único, a rede fica bloqueada.
+- O navegador não informa a outros sites de onde a pessoa veio.
+
 ## 2.1.0 (30/12/2026)
 
 ### Novo

@@ -2,9 +2,12 @@
 import { ATTRIBUTES, JOB_STATS, MODES, SAVE_VERSION, buildJob, clamp, startHelp } from './gameState.js';
 import { LOVE, validPerson } from './people.js';
 import { absoluteDay } from './calendar.js';
+import { importProblem } from './saveShape.js';
 import { OBJECTIVES, pickObjectives } from './objectives.js';
 
 export const SLOTS = [1, 2, 3];
+/** Tamanho máximo de um arquivo importado. */
+export const SAVE_MAX = 3_000_000;
 // O prefixo é do nome antigo do jogo. Mudá-lo apagaria as partidas de quem já jogava.
 const PREFIX = 'sobrou-mes';
 const EXPORT_ID = 'clt-simulator';
@@ -195,8 +198,12 @@ export class SaveSystem {
   remove(slot) { try { this.storage.removeItem(key(slot)); this.storage.removeItem(backupKey(slot)); for (let v = 1; v < SAVE_VERSION; v++) this.storage.removeItem(migrationKey(slot, v)); } catch { /* armazenamento bloqueado */ } }
   exportText(state) { return JSON.stringify({ game: EXPORT_ID, exportedAt: new Date().toISOString(), state }, null, 2); }
   importText(text) {
-    if (text.length > 3_000_000) return { ok: false, reason: 'Arquivo grande demais para ser um save.' };
-    try { const { state, from } = parse(text, this.data); return { ok: true, state, migrated: from < SAVE_VERSION }; }
+    if (text.length > SAVE_MAX) return { ok: false, reason: 'Arquivo grande demais para ser um save.' };
+    try {
+      const { state, from } = parse(text, this.data);
+      const reason = importProblem(state, this.data);
+      return reason ? { ok: false, reason } : { ok: true, state, migrated: from < SAVE_VERSION };
+    }
     catch (e) { return { ok: false, reason: e instanceof SyntaxError ? 'O arquivo não é um JSON válido.' : e.message }; }
   }
 

@@ -38,7 +38,7 @@ export class Phone {
   get s() { return this.ui.game.state; }
   get data() { return this.ui.data; }
   open(app, view = null) {
-    this.app = app; this.view = view; this.focusBill = null;
+    this.app = APPS.some((a) => a[0] === app) ? app : null; this.view = view; this.focusBill = null;
     this.ui.sound.play('phone');
     if (app === 'banco' && !this.s.help.bank) this.ui.game.noteHelp({ bank: true });
     this.ui.renderPhone(true);

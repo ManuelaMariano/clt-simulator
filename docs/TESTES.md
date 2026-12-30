@@ -1,12 +1,12 @@
 # Relatório de testes
 
-Execução de 30/12/2026, versão 2.1.0, com Node.js 22 e Chromium.
+Execução de 30/12/2026, versão 2.1.1, com Node.js 22 e Chromium.
 
 | Suíte | Resultado | Como repetir |
 | --- | --- | --- |
-| Regras do motor | 124 de 124 | `npm test` |
-| Navegador, versão modular | 119 de 119 | `npm start` e, em outro terminal, `python3 tests/navegador.py` |
-| Navegador, arquivo único | 119 de 119 | `python3 tests/navegador.py file:///caminho/clt-simulator-jogar.html`, sem servidor e, em verificação à parte, com a rede desligada |
+| Regras do motor | 129 de 129 | `npm test` |
+| Navegador, versão modular | 121 de 121 | `npm start` e, em outro terminal, `python3 tests/navegador.py` |
+| Navegador, arquivo único | 121 de 121 | `python3 tests/navegador.py file:///caminho/clt-simulator-jogar.html`, sem servidor e, em verificação à parte, com a rede desligada |
 | Simulação econômica | 1.632 partidas de um mês e 34 de treze, 0 erros | `npm run simular -- 4` |
 
 ## O que foi verificado
@@ -24,6 +24,7 @@ Execução de 30/12/2026, versão 2.1.0, com Node.js 22 e Chromium.
 - **Migração:** 11 partidas criadas pela versão 1 e 12 pela versão 2 abrem, mantêm dinheiro, atributos, conquistas, relações e eventos pendentes, e seguem até o fim do mês. A cópia do original fica idêntica.
 - **Regras antigas:** prévia igual ao efeito, eventos com saída sem dinheiro, seed reproduzível e saves validados.
 - **Desafio:** salário inicial travado, promoção, troca de emprego e partidas antigas com o salário que já tinham.
+- **Segurança:** saves importados com tipos errados, textos enormes, referências falsas ou `__proto__` são recusados. Script injetado não roda, e a página não chama outros sites.
 - **Telas:** 12 cenários, 10 aplicativos, teclado e larguras de 360, 390, 820 e 1920 px.
 
 ## Mudanças nos testes antigos

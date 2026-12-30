@@ -257,6 +257,16 @@ with sync_playwright() as p:
     page.reload(); page.wait_for_selector('.menu-nav'); page.click('text=Continuar:'); page.wait_for_selector('.hud'); page.wait_for_timeout(900); ok('reabrir a partida não repete a comemoração', 'Salário na conta!' not in page.locator('.toasts').inner_text())
     ctx.close()
 
+    # Segurança: arquivo importado com dados falsos é recusado, e a página não chama outros sites nem roda código injetado
+    ctx = browser.new_context(viewport={'width': 1366, 'height': 900}, reduced_motion='reduce'); page = ctx.new_page(); page.goto(URL); page.wait_for_selector('.menu-nav'); outside = []
+    ctx.route('https://example.com/**', lambda r: (outside.append(r.request.url), r.abort()))
+    fake = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'saves-v2', 'realidade.json'))); fake['state']['place'] = 'constructor'; path = os.path.join(tempfile.gettempdir(), 'falso.json'); json.dump(fake, open(path, 'w'))
+    page.click('text=Partidas salvas')
+    with page.expect_file_chooser() as fc: page.locator('.slot').first.locator('text=Importar').click()
+    fc.value.set_files(path); page.wait_for_timeout(400); ok('arquivo com dado falso é recusado', state(page) is None and 'desconhecido' in page.locator('.toasts').inner_text())
+    page.evaluate("(() => { const s = document.createElement('script'); s.textContent = 'window.invadido = 1'; document.body.append(s); const i = new Image(); i.src = 'https://example.com/x.png'; document.body.append(i); fetch('https://example.com/y').catch(() => {}); })()"); page.wait_for_timeout(400)
+    ok('código injetado não roda e nada sai para outro site', page.evaluate('window.invadido === undefined') and not outside); ctx.close()
+
     # Partidas de versões antigas, direto do navegador
     root = os.path.dirname(os.path.abspath(__file__))
     for version, name in [(v, n) for v in (1, 2) for n in sorted(os.listdir(os.path.join(root, f'saves-v{v}')))]:

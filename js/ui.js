@@ -16,7 +16,7 @@ import { namesOf } from './people.js';
 import { helpDialog } from './help.js';
 import { pickTip, tipNow } from './tips.js';
 import { Tutorial } from './tutorial.js';
-import { SLOTS } from './saveSystem.js';
+import { SAVE_MAX, SLOTS } from './saveSystem.js';
 import { downloadBlob, downloadImage, resultImage } from './shareImage.js';
 
 const RARITY = { comum: 'Comum', incomum: 'Incomum', rara: 'Rara', lendaria: 'Lendária' };
@@ -180,7 +180,7 @@ export class UI {
         const f = file.files[0];
         file.value = '';
         if (!f) return;
-        const res = this.saves.importText(await f.text());
+        const res = f.size > SAVE_MAX ? { ok: false, reason: 'Arquivo grande demais para ser um save.' } : this.saves.importText(await f.text());
         if (!res.ok) { this.toast(res.reason, 'bad'); return; }
         this.toast(this.saves.save(target, res.state) ? (res.migrated ? 'Partida antiga importada e convertida!' : 'Partida importada!') : 'Não consegui salvar neste navegador.');
         draw();
