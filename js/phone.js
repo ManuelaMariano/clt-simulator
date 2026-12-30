@@ -161,7 +161,7 @@ export class Phone {
     const when = `dia ${b.day}${b.month !== s.month ? ` do mês ${b.month}` : ''}`;
     return el('div', { class: `row bill ${st.id} ${this.focusBill === b.id ? 'found' : ''}`, data: { bill: b.id } },
       el('div', { class: 'grow' }, el('strong', {}, b.name, ' ', el('b', { class: 'bill-value' }, formatMoney(b.cents))),
-        el('span', { class: 'due' }, icon(st.icon, 14), st.id === 'aberta' ? `Vence ${when}` : st.id === 'atrasada' ? `Atrasada, venceu ${when}` : st.label),
+        el('span', { class: 'bill-when' }, icon(st.icon, 14), st.id === 'aberta' ? `Vence ${when}` : st.id === 'atrasada' ? `Atrasada, venceu ${when}` : st.label),
         el('small', {}, ok ? `Saldo depois de pagar: ${formatMoney(s.moneyCents - b.cents)}` : `Faltam ${formatMoney(b.cents - s.moneyCents)} no saldo`)),
       this.act('Pagar', () => ui.game.payBill(b.id), { ok, sfx: 'money', done: `${b.name}: paga! Está no extrato.` }));
   }

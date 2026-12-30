@@ -17,6 +17,9 @@ Jogo de navegador em pixel art, de Manuela Mariano, desenvolvido com auxílio de
 7. Evento de trabalho diz para quem serve (`hasBoss`, `self`, `unemployed` ou `kind`).
 8. As chaves do navegador começam com `sobrou-mes`. Não renomeie: os jogadores perderiam as partidas.
 9. Se o formato do save mudar, aumente `SAVE_VERSION`, escreva a migração e guarde partidas antigas em `tests/`.
+10. Texto do jogo nunca cita pessoas pelo nome. Use marcadores como `{rafa}` ou `{rafa:o}`, que `people.js` troca pelas escolhas da partida.
+11. O tutorial roda em uma cópia (`js/training.js`). Nada dele pode chegar à partida, além do andamento do próprio tutorial e das ajudas já vistas.
+12. O resultado de uma atividade é aplicado antes da animação. A animação é só visual.
 
 ## Onde mexer
 
@@ -31,6 +34,12 @@ Jogo de navegador em pixel art, de Manuela Mariano, desenvolvido com auxílio de
 | Objetivos e nota | `js/objectives.js` |
 | Tela de criação | `js/creator.js` |
 | Aplicativo de empregos | `js/trampoja.js` |
+| Nomes, tratamento e vida amorosa | `js/people.js`, `js/peopleEditor.js` |
+| Passos do tutorial | `js/tutorial.js`, `js/training.js` |
+| Respostas da ajuda | `data/help.json` |
+| Dicas de contexto | `js/tips.js` |
+| Corpo, roupas, poses e expressões | `js/person.js`, `js/look.js` |
+| Desvio de móveis e ordem de desenho | `js/paths.js` |
 | Cenários e logo | `js/scenes.js`, `js/art.js` |
 
 ## Depois de mudar
@@ -39,11 +48,11 @@ Jogo de navegador em pixel art, de Manuela Mariano, desenvolvido com auxílio de
 npm test
 npm run simular -- 4
 npm install && npm run build
-python3 tests/navegador.py    # com npm start em outro terminal
+python3 tests/navegador.py    # com npm start em outro terminal; CHROMIUM=caminho usa um navegador já instalado
 ```
 
 O simulador regrava `docs/simulacao.md`. O `clt-simulator-jogar.html` só muda depois do `build`.
 
 ## Estado atual
 
-Versão 2.0.0 completa e testada. O principal ponto em aberto é o balanceamento, descrito em [docs/TESTES.md](docs/TESTES.md).
+Versão 2.1.0, com save na versão 3, completa e testada. O principal ponto em aberto é o balanceamento, descrito em [docs/TESTES.md](docs/TESTES.md).

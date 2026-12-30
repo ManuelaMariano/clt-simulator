@@ -225,7 +225,7 @@ summary { cursor: pointer; min-height: 44px; display: flex; align-items: center;
 .due small { display: block; } .due.atrasada { box-shadow: var(--frame), inset 5px 0 0 var(--pink); } .due.atrasada strong { color: var(--pink); }
 .due .grow, .tip .grow { flex: 1 1 12rem; } .tip { box-shadow: var(--frame), inset 5px 0 0 var(--blue); } .tip p { margin: 0; } .tip-actions { display: flex; flex-wrap: wrap; }
 .due .btn, .tip .btn { min-height: 44px; }
-.bill { align-items: center; } .bill .due { all: unset; display: flex; align-items: center; gap: .35rem; font-size: .88rem; font-weight: 700; color: var(--soft); } .bill.hoje .due, .bill.amanha .due { color: var(--yellow); } .bill.atrasada .due { color: var(--pink); }
+.bill { align-items: center; } .bill-when { display: flex; align-items: center; gap: .35rem; font-size: .88rem; font-weight: 700; color: var(--soft); } .bill.hoje .bill-when, .bill.amanha .bill-when { color: var(--yellow); } .bill.atrasada .bill-when { color: var(--pink); }
 .bill.found { background: var(--panel-2); box-shadow: 0 0 0 3px var(--yellow); padding-inline: .5rem; } .bill-value { white-space: nowrap; font-weight: 400; }
 .explain summary { font-weight: 700; } .explain p { font-size: .92rem; color: var(--soft); }
 .notifs .atrasada { box-shadow: inset 4px 0 0 var(--pink); } .notifs .hoje, .notifs .amanha { box-shadow: inset 4px 0 0 var(--yellow); } .notifs .paga { box-shadow: inset 4px 0 0 var(--green); color: var(--soft); }

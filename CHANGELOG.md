@@ -1,5 +1,26 @@
 # Mudanças
 
+## 2.1.0 (30/12/2026)
+
+### Novo
+- **Tutorial interativo** de 20 passos em uma partida de treino: mudar de lugar, comprar, pagar um boleto, ler o extrato, achar um contato e convidar para sair. Dá para voltar, pular, continuar depois e refazer pela pausa.
+- **Avisos de contas** que vencem amanhã, hoje ou estão atrasadas, com um botão que abre o banco no boleto certo. Cada conta mostra o saldo depois de pagar.
+- **ZapZap com todos os contatos**, mesmo sem mensagem nova. O convite mostra custo, tempo e chance, e diz o motivo quando está bloqueado.
+- **Vida amorosa opcional**, com seis opções. O ex só existe para quem escolher.
+- **Amigos personalizáveis** em cada partida: nome, tratamento, gênero, visual e, na criação, afinidade inicial.
+- **Central de ajuda** com 36 respostas em 14 assuntos, busca sem depender de acento e atalhos para a tela certa.
+- **Dicas de contexto**, uma por vez, que podem ser desligadas.
+- **Personagens redesenhados**, com oito direções, caminhada de oito quadros, sete expressões além da normal, poses por atividade e caminhos que desviam dos móveis.
+- Sete eventos sobre vida amorosa e recomeços, conforme as escolhas da criação. O total foi a 161.
+
+### Mudou
+- No Desafio, o salário inicial é fixo por situação e aumentos são conquistados jogando. No Vida Adulta e em Minha realidade, ele continua livre.
+- As animações de atividade podem ser puladas e não seguram a próxima jogada.
+
+### Compatibilidade
+- Saves passam da versão 1 ou 2 para a 3 sozinhos, com os nomes e as pessoas que já tinham. O original fica guardado em `sobrou-mes:slot:N:v1` ou `:v2`.
+- Desafios já começados com outro salário continuam com ele.
+
 ## 2.0.0 (29/12/2026)
 
 O jogo **Sobrou Mês** agora é **CLT Simulator: Cansado, Liso e Tentando**.

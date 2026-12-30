@@ -96,9 +96,31 @@ A clientela aumenta o ganho e destrava cinco fases próprias.
 
 ## Modos
 
-- **Desafio:** três objetivos e nota até 1.000. São 250 pontos para dinheiro, 200 para bem-estar, 150 para contas, 150 para carreira e 250 para objetivos. S a partir de 900, A de 780, B de 620 e C de 430.
+- **Desafio:** o salário inicial é fixo: R$ 2.000 na CLT, R$ 1.400 no estágio e R$ 1.000 no jovem aprendiz. Aumentos vêm de promoções, negociação e troca de emprego. São três objetivos e nota até 1.000. São 250 pontos para dinheiro, 200 para bem-estar, 150 para contas, 150 para carreira e 250 para objetivos. S a partir de 900, A de 780, B de 620 e C de 430.
 - **Vida Adulta:** meses seguidos com o mesmo personagem, histórico anual e compras grandes.
 - **Minha realidade:** usa os valores digitados. As conquistas valem só na partida.
+
+## Contas
+
+- O aviso aparece quando uma conta vence amanhã, vence hoje ou está atrasada, e some depois do pagamento.
+- "Pagar tudo o que der" segue do vencimento mais antigo ao mais novo e deixa na lista o que o saldo não cobre.
+- O débito automático paga no dia do vencimento, se houver saldo.
+
+## Pessoas e convites
+
+- São oito personagens. Nome, tratamento, gênero e visual valem só na partida em que foram escolhidos. A personalidade não muda.
+- **Relacionamento:** solteiro(a), ficando, namorando, casado(a), complicado ou sem interesse. A escolha define a afinidade inicial e quais eventos podem aparecer.
+- **Ex:** só existe para quem marcar que tem.
+- **Convite:** exige afinidade 40, energia 10, tarde ou noite e intervalo de 4 dias por pessoa. A chance de sim cresce com a afinidade. Quem ouve um não, não paga nem perde o período.
+
+## Tutorial, ajuda e dicas
+
+- O treino usa uma cópia da partida, com boletos e saldo de mentira. Ao sair, a partida está como antes.
+- As dicas aparecem uma por vez, com pelo menos 2 dias entre elas, e a mesma dica só volta depois de 8. Podem ser desligadas.
+
+## Expressão do personagem
+
+Só uma aparece por vez, nesta ordem: doença (saúde até 25), fome (a partir de 75), sono (energia até 12), estresse (a partir de 70), cansaço (energia até 28), tristeza (felicidade até 30) e alegria (a partir de 65).
 
 ## Itens
 
@@ -124,7 +146,7 @@ As compras chegam em 1 a 3 dias e podem ser devolvidas até 3 dias depois.
 
 ## Eventos
 
-São 154 eventos em `data/events.json`. Depois de cada atividade que gasta tempo, o motor sorteia se algo acontece, filtra pelas condições e escolhe pelo peso.
+São 161 eventos em `data/events.json`. Depois de cada atividade que gasta tempo, o motor sorteia se algo acontece, filtra pelas condições e escolhe pelo peso.
 
 ```json
 {

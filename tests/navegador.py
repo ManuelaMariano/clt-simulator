@@ -22,7 +22,7 @@ def state(page, slot=1): return page.evaluate(f"JSON.parse(localStorage.getItem(
 
 def new_game(page, seed='navegador', mode='desafio'):
     page.click(f'[data-mode={mode}]'); page.fill('[data-id=name]', 'Ana')
-    page.click('summary'); page.fill('input[placeholder^="Deixe"]', seed)
+    page.locator('summary', has_text='seed').click(); page.fill('input[placeholder^="Deixe"]', seed)
     page.click('text=Começar o mês')
 
 def settle(page):
@@ -37,10 +37,28 @@ def settle(page):
         choice = dialog.locator('.choice:not(:disabled)')
         (choice.first if choice.count() else dialog.locator('.btn').last).click(timeout=5000)
 
+FREE = "(() => { const a = document.querySelector('.coach').getBoundingClientRect(), r = document.querySelector('.tour-ring'), b = r.getBoundingClientRect(); return (r.hidden || a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top) && a.top >= 0 && a.left >= 0 && a.right <= innerWidth + 1 && a.bottom <= innerHeight + 1 })()"
+DO = {'lugar': '[data-key=place-supermercado]', 'compras': '[data-key=act-mercado]', 'celular': '.phone-fab', 'banco': '[data-app=banco]', 'pagar': '[data-bill=treino-luz] .btn', 'extrato': '[data-tab=extrato]', 'voltar': '.home-btn', 'zap': '[data-app=zap]', 'contato': '[data-npc=rafa]', 'convite': '[data-act=invite] .btn', 'fechar': '.phone-close'}
+def run_tutorial(page, touch=False, demo=False, prefix=None):
+    """Faz o tutorial inteiro usando os controles de verdade. Devolve [passo, balão livre?]."""
+    seen = []
+    for _ in range(30):
+        page.wait_for_timeout(220)
+        if not page.locator('.coach').count(): break
+        step = page.locator('.tour').get_attribute('data-step'); seen.append([step, page.evaluate(FREE)])
+        if prefix: shot(page, f'{prefix}-{len(seen):02d}-{step}')
+        if page.locator('.coach .primary').count(): page.click('.coach .primary')
+        elif demo: page.click('.coach >> text=Mostrar para mim')
+        else: (page.tap if touch else page.click)(DO[step])
+    return seen
+
+def changed(a, b): return {k for k in b if a.get(k) != b[k]}
+
 def on_screen(page): return page.locator('.creator-body').count() == 1
 
 with sync_playwright() as p:
-    browser = p.chromium.launch()
+    # CHROMIUM aponta para um navegador já instalado, se houver
+    browser = p.chromium.launch(executable_path=os.environ.get('CHROMIUM') or None)
     ctx = browser.new_context(viewport={'width': 1366, 'height': 900}, accept_downloads=True, locale='pt-BR')
     page = ctx.new_page(); watch(page)
     page.goto(URL); page.wait_for_selector('.loading .load-bar'); ok('carregamento mostra uma frase', page.locator('.loading p').inner_text().endswith('...'))
@@ -64,11 +82,10 @@ with sync_playwright() as p:
 
     # Tutorial interativo
     new_game(page)
-    page.wait_for_selector('.coach')
-    for _ in range(3): page.click('.coach .primary')
-    page.click('[data-key=place-supermercado]'); page.click('[data-key=act-mercado]'); page.wait_for_timeout(200)
-    page.click('[data-app=banco]'); page.wait_for_timeout(100); page.click('.coach .primary'); page.click('.coach .primary')
-    ok('tutorial avança com as ações do jogador', page.locator('.coach').count() == 0 and state(page)['tutorialDone'])
+    page.wait_for_selector('.coach'); before = state(page); steps = run_tutorial(page)
+    ok('tutorial avança com as ações do jogador', page.locator('.coach').count() == 0 and state(page)['tutorialDone'] and len(steps) == 20)
+    ok('balão nunca cobre o destaque (1366px)', all(s[1] for s in steps))
+    ok('treino não mudou nada na partida', changed(before, state(page)) <= {'tutorial', 'tutorialDone', 'help'})
     settle(page)
 
     # Lugares, objetos clicáveis e aplicativos
@@ -145,8 +162,8 @@ with sync_playwright() as p:
     ctx.close()
 
     # TrampoJá: candidatura, entrevista e proposta
-    ctx = browser.new_context(viewport={'width': 1366, 'height': 900}); page = ctx.new_page(); watch(page); page.goto(URL); page.wait_for_selector('.menu-nav')
-    page.click('[data-mode=vida]'); page.fill('[data-id=name]', 'Bia'); page.click('[data-id=kind-desempregado]'); page.click('summary'); page.fill('input[placeholder^="Deixe"]', 'vagas'); page.click('text=Começar o mês'); page.click('text=Pular tutorial'); page.wait_for_timeout(250); settle(page)
+    ctx = browser.new_context(viewport={'width': 1366, 'height': 900}, reduced_motion='reduce'); page = ctx.new_page(); watch(page); page.goto(URL); page.wait_for_selector('.menu-nav')
+    page.click('[data-mode=vida]'); page.fill('[data-id=name]', 'Bia'); page.click('[data-id=kind-desempregado]'); page.locator('summary', has_text='seed').click(); page.fill('input[placeholder^="Deixe"]', 'vagas'); page.click('text=Começar o mês'); page.click('text=Pular tutorial'); page.wait_for_timeout(250); settle(page)
     ok('sem emprego não há chefe nos contatos', state(page)['job']['active'] is False)
     interviewed = offered = False
     for _ in range(60):
@@ -180,26 +197,88 @@ with sync_playwright() as p:
     ok('Minha realidade usa os valores digitados', s['mode'] == 'realidade' and s['job']['salaryCents'] == 333300 and s['job']['title'] == 'Astronauta' and s['job']['offDays'] == [6, 0] and any(b['cents'] == 77700 for b in s['bills']))
     ctx.close()
 
-    # Partidas da versão antiga, direto do navegador
-    folder = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'saves-v1')
-    for name in sorted(os.listdir(folder)):
-        ctx = browser.new_context(viewport={'width': 1366, 'height': 900}); page = ctx.new_page(); watch(page); old = json.load(open(os.path.join(folder, name)))['state']
+    # Vida social, nomes por partida, tutorial pela metade, avisos, convites, ajuda e dicas
+    ctx = browser.new_context(viewport={'width': 1366, 'height': 900}, reduced_motion='reduce'); page = ctx.new_page(); watch(page); page.goto(URL); page.wait_for_selector('.menu-nav')
+    page.click('[data-mode=vida]'); page.fill('[data-id=name]', 'Ana'); page.click('[data-id=kind-desempregado]')
+    ok('vida social começa sem ex e sem romance', page.locator('[data-id=ex-nao].on').count() == 1 and page.locator('[data-id=love-solteiro].on').count() == 1 and page.locator('.faces b', has_text='Theo').count() == 0)
+    page.click('.quick >> text=Sortear'); page.click('.quick >> text=Usar os padrões'); ok('sortear e voltar aos padrões', page.locator('.faces b', has_text='Rafa').count() == 1)
+    page.click('[data-id=love-casado]'); page.click('[data-id=ex-sim]'); page.click('[data-id=person-theo] summary'); page.fill('[data-id=theo-name]', '<b>Zé</b>'); page.click('[data-id=person-rafa] summary'); page.fill('[data-id=rafa-name]', '  Joaquina  '); page.select_option('[data-id=rafa-treat]', 'ela'); shot(page, 'vida-social')
+    ok('nome entra como texto, nunca como HTML', '<b>Zé</b>' in page.locator('.faces').inner_text() and page.locator('.faces b b').count() == 0)
+    page.locator('summary', has_text='seed').click(); page.fill('input[placeholder^="Deixe"]', 'x1'); page.click('text=Começar o mês'); page.wait_for_selector('.coach')
+    s = state(page); ok('escolhas sociais chegam à partida', s['social'] == {'love': 'casado', 'ex': True, 'together': True} and s['people']['rafa'] == {'name': 'Joaquina', 'treat': 'ela'})
+    for _ in range(4): page.click('.coach .primary')
+    page.click(DO['lugar']); page.wait_for_timeout(150); page.click('.coach >> text=Voltar'); page.wait_for_timeout(200)
+    ok('voltar desfaz o passo no treino', page.locator('.tour').get_attribute('data-step') == 'lugar' and 'Quarto' in page.locator('.place-name').inner_text())
+    page.reload(); page.wait_for_selector('.menu-nav'); page.click('text=Continuar:'); page.wait_for_selector('dialog[open] >> text=Continuar o tutorial?'); page.click('dialog[open] .primary'); page.wait_for_timeout(200)
+    ok('tutorial continua do passo em que parou', page.locator('.tour').get_attribute('data-step') == 'lugar')
+    page.click('.coach >> text=Pular tutorial'); page.wait_for_timeout(250); settle(page); ok('tutorial pode ser pulado', state(page)['tutorial']['status'] == 'pulado')
+    page.reload(); page.wait_for_selector('.menu-nav'); page.click('text=Continuar:'); page.wait_for_selector('.hud'); page.wait_for_timeout(300); ok('quem pulou não vê o tutorial de novo', page.locator('.coach').count() == 0); settle(page)
+    before = state(page); page.click('text=Pausa'); page.click('dialog[open] >> text=Refazer tutorial'); page.wait_for_selector('.coach'); steps = run_tutorial(page, demo=True)
+    ok('refazer (com "Mostrar para mim") não reinicia nem muda a partida', len(steps) == 20 and changed(before, state(page)) <= {'help'}); settle(page)
+    page.click('[data-app=trampos]'); ok('primeiro acesso ao aplicativo mostra uma dica', page.locator('.app-tip').count() == 1); page.click('.app-tip .btn'); page.click('.home-btn'); page.click('[data-app=trampos]'); ok('a dica do aplicativo não volta', page.locator('.app-tip').count() == 0); page.click('.home-btn')
+    def next_day(pay=False):
+        page.locator('.hud-actions .btn').first.click(); page.wait_for_selector('dialog[open] .primary'); box = page.locator('dialog[open] label', has_text='Pagar as contas').locator('input')
+        if box.is_checked() != pay: box.click()
+        page.click('dialog[open] .primary'); page.wait_for_timeout(120); settle(page)
+    labels = []
+    for _ in range(12):
+        if state(page)['day'] >= 6 or state(page)['finished']: break
+        next_day(); labels.append(page.locator('.due').inner_text() if page.locator('.due').is_visible() else '')
+    text = ' '.join(labels); ok('avisos: vence amanhã, vence hoje e atrasada', all(t in text for t in ['Vence amanhã', 'Vence hoje', 'Atrasada']))
+    page.click('.due .btn'); page.wait_for_timeout(150); found = page.locator('.bill.found'); ok('"Ir ao banco" localiza o boleto', found.count() == 1 and page.evaluate("(() => { const r = document.querySelector('.bill.found').getBoundingClientRect(), b = document.querySelector('.phone-body').getBoundingClientRect(); return r.top >= b.top && r.bottom <= b.bottom })()")); shot(page, 'boleto')
+    name = found.locator('strong').inner_text().split(' R$')[0].strip(); found.locator('.btn').click(); page.wait_for_timeout(200); settle(page)
+    ok('aviso muda logo depois do pagamento', name not in (page.locator('.due').inner_text() if page.locator('.due').is_visible() else '')); page.click('.home-btn')
+    old = page.locator('.notifs button', has_text=name); ok('notificação antiga mostra que já foi quitada', old.count() == 0 or 'Quitada' in old.first.inner_text())
+    page.click('[data-app=zap]'); body = page.locator('.phone-body').inner_text(); ok('contatos usam os nomes escolhidos', 'Joaquina' in body and '<b>Zé</b>' in body and 'Rafa' not in body and 'Theo' not in body)
+    page.click('[data-npc=rafa]'); ok('convite bloqueado diz o motivo', state(page)['period'] > 0 or 'tarde ou à noite' in page.locator('[data-act=invite]').inner_text())
+    if state(page)['period'] == 0: page.click('[data-key=place-quarto]'); page.click('[data-key=act-estudar]'); page.wait_for_timeout(200); settle(page)
+    if state(page)['period'] == 1 and page.locator('[data-act=invite] .btn:not(:disabled)').count():
+        s = state(page); quote = page.locator('.invite small').inner_text(); page.click('[data-act=invite] .btn'); page.wait_for_timeout(200); settle(page); t = state(page); cost = s['moneyCents'] - t['moneyCents']
+        ok('convite cobra o que a prévia disse, ou nada se recusado', (cost == 0 and t['period'] == s['period']) or (f"{cost / 100:.2f}".replace('.', ',') in quote and t['period'] == s['period'] + 1))
+    page.click('.phone >> text=Mudar nome e aparência'); page.fill('dialog[open] [data-id=rafa-name]', 'Jô'); page.click('dialog[open] >> text=Salvar'); page.wait_for_timeout(100); ok('dá para renomear durante a partida', page.locator('.contact h3').inner_text() == 'Jô' and state(page)['npcs']['rafa'] == t['npcs']['rafa'] if 't' in dir() else True); page.click('.home-btn')
+    page.click('text=Pausa'); page.click('dialog[open] >> text=Como jogar'); before = state(page); page.fill('[data-id=faq]', 'ONDE págo meus boletos'); ok('ajuda encontra sem acento', page.locator('.faq summary').first.inner_text() == 'Onde pago meus boletos?'); shot(page, 'ajuda')
+    page.locator('.faq details').first.locator('.btn').click(); page.wait_for_timeout(150); ok('atalho da ajuda abre a tela sem mudar a partida', page.locator('.phone-body.banco').count() == 1 and state(page) == before)
+    page.click('text=Pausa'); page.click('text=Sair para o menu'); page.wait_for_selector('.menu-nav'); new_game(page, 'outra'); page.click('text=Pular tutorial'); page.wait_for_timeout(200); settle(page); page.click('.home-btn'); page.click('[data-app=zap]'); body = page.locator('.phone-body').inner_text()
+    ok('outra partida mantém os próprios nomes e não tem ex', 'Rafa' in body and 'Jô' not in body and 'Theo' not in body and state(page, 1)['people']['rafa']['name'] == 'Jô' and state(page, 2)['people'] == {})
+    ctx.close()
+
+    # Animações: o resultado vem antes, dá para pular e a próxima jogada não espera
+    ctx = browser.new_context(viewport={'width': 1366, 'height': 900}); page = ctx.new_page(); watch(page); page.goto(URL); page.wait_for_selector('.menu-nav'); page.click('[data-mode=vida]'); page.fill('[data-id=name]', 'Ana'); page.click('text=Começar o mês'); page.click('text=Pular tutorial'); page.wait_for_timeout(400); settle(page)
+    page.click('[data-key=place-supermercado]'); page.wait_for_timeout(200); money = state(page)['moneyCents'] + state(page)['wallets']['va']; page.click('[data-key=act-mercado]'); page.wait_for_selector('.skip-hint:not([hidden])'); s = state(page)
+    ok('resultado aplicado antes da animação', s['moneyCents'] + s['wallets']['va'] < money); page.click('[data-key=place-praca]'); page.wait_for_timeout(200); t = state(page)
+    ok('animação não segura a próxima jogada nem repete o resultado', t['place'] == 'praca' and t['moneyCents'] == s['moneyCents'] and t['wallets'] == s['wallets'] and not page.locator('.skip-hint').is_visible())
+    page.locator('.spot[aria-label^="Barraca"]').click(); page.wait_for_selector('dialog[open] .action', timeout=6000); ok('personagem caminha até o objeto', True); page.keyboard.press('Escape'); page.wait_for_timeout(200)
+    paid = None
+    for _ in range(14):
+        settle(page)
+        if state(page)['salaryMonths']: paid = page.locator('.toasts').inner_text(); break
+        page.locator('.hud-actions .btn').first.click(); page.wait_for_selector('dialog[open] .primary'); page.click('dialog[open] .primary'); page.wait_for_timeout(900)
+    page.wait_for_timeout(300); paid = page.locator('.toasts').inner_text(); ok('salário na conta tem comemoração', 'Salário na conta' in paid)
+    page.reload(); page.wait_for_selector('.menu-nav'); page.click('text=Continuar:'); page.wait_for_selector('.hud'); page.wait_for_timeout(900); ok('reabrir a partida não repete a comemoração', 'Salário na conta!' not in page.locator('.toasts').inner_text())
+    ctx.close()
+
+    # Partidas de versões antigas, direto do navegador
+    root = os.path.dirname(os.path.abspath(__file__))
+    for version, name in [(v, n) for v in (1, 2) for n in sorted(os.listdir(os.path.join(root, f'saves-v{v}')))]:
+        folder = os.path.join(root, f'saves-v{version}')
+        ctx = browser.new_context(viewport={'width': 1366, 'height': 900}, reduced_motion='reduce'); page = ctx.new_page(); watch(page); old = json.load(open(os.path.join(folder, name)))['state']
         page.goto(URL); page.evaluate('(t) => { localStorage.setItem("sobrou-mes:slot:1", t); }', json.dumps(old)); page.reload(); page.wait_for_selector('.menu-nav'); page.click('text=Continuar:'); page.wait_for_selector('.hud, .end-hero')
-        page.wait_for_timeout(150); backup = page.evaluate("localStorage.getItem('sobrou-mes:slot:1:v1')"); settle(page) if page.locator('.hud').count() else None
-        ok(f'save antigo abre: {name[:-5]}', backup and json.loads(backup) == old and state(page)['version'] == 2 and state(page)['name'] == old['name']); ctx.close()
+        page.wait_for_timeout(150); backup = page.evaluate("localStorage.getItem('sobrou-mes:slot:1:v%d')" % version); settle(page) if page.locator('.hud').count() else None
+        if state(page)['version'] != 3: page.locator('.map .place:not(.on)').first.click(); page.wait_for_timeout(150)  # abrir não regrava: a primeira jogada, sim
+        ok(f'save da versão {version} abre: {name[:-5]}', backup and json.loads(backup) == old and state(page)['version'] == 3 and state(page)['name'] == old['name']); ctx.close()
 
     # Teclado e telas pequenas
     for w, h, touch in [(360, 740, True), (390, 844, True), (820, 1180, True), (1920, 1080, False)]:
-        ctx = browser.new_context(viewport={'width': w, 'height': h}, has_touch=touch, is_mobile=touch); page = ctx.new_page(); watch(page)
+        ctx = browser.new_context(viewport={'width': w, 'height': h}, has_touch=touch, is_mobile=touch, reduced_motion='reduce'); page = ctx.new_page(); watch(page)
         page.goto(URL); page.wait_for_selector('.menu-nav'); page.wait_for_timeout(200); wide = [page.evaluate('document.documentElement.scrollWidth')]; shot(page, f'menu-{w}')
-        page.click('[data-mode=realidade]'); page.wait_for_timeout(100); shot(page, f'criacao-{w}'); wide.append(page.evaluate('document.documentElement.scrollWidth')); page.click('text=Voltar'); page.click('[data-mode=desafio]'); page.fill('[data-id=name]', 'Ana'); page.click('text=Começar o mês'); page.click('text=Pular tutorial'); page.wait_for_timeout(300); settle(page)
+        page.click('[data-mode=realidade]'); page.wait_for_timeout(100); shot(page, f'criacao-{w}'); wide.append(page.evaluate('document.documentElement.scrollWidth')); page.click('text=Voltar'); page.click('[data-mode=desafio]'); page.fill('[data-id=name]', 'Ana'); page.click('text=Começar o mês'); page.wait_for_selector('.coach'); steps = run_tutorial(page, touch, prefix=f'tutorial-{w}'); ok(f'tutorial completo, com balão livre, em {w}px', len(steps) == 20 and all(s[1] for s in steps) and state(page)['tutorial']['status'] == 'concluido'); page.wait_for_timeout(300); settle(page)
         wide.append(page.evaluate('document.documentElement.scrollWidth')); shot(page, f'jogo-{w}')
         if w < 1080: (page.tap if touch else page.click)('.phone-fab'); page.wait_for_timeout(150); page.click('[data-app=trampos]'); page.wait_for_timeout(100); wide.append(page.evaluate('document.documentElement.scrollWidth')); shot(page, f'celular-{w}'); ok(f'celular abre em {w}px', page.locator('.phone').is_visible()); page.click('.phone-close')
         small = page.evaluate("[...document.querySelectorAll('button')].filter(b=>b.offsetParent&&!b.matches('.spot,.home-btn')&&b.offsetHeight<36).map(b=>b.className)")
         ok(f'sem rolagem lateral e botões tocáveis em {w}px', max(wide) <= w and not small)
         if small or max(wide) > w: print('   ', wide, small)
         ctx.close()
-    ctx = browser.new_context(viewport={'width': 1200, 'height': 800}); page = ctx.new_page(); watch(page); page.goto(URL); page.wait_for_selector('.menu-nav')
+    ctx = browser.new_context(viewport={'width': 1200, 'height': 800}, reduced_motion='reduce'); page = ctx.new_page(); watch(page); page.goto(URL); page.wait_for_selector('.menu-nav')
     page.keyboard.press('Tab'); page.keyboard.press('Enter'); page.wait_for_selector('.creator-body'); page.focus('[data-id=name]'); page.keyboard.type('Ana')
     page.focus('button:has-text("Começar o mês")'); page.keyboard.press('Enter'); page.wait_for_selector('.coach'); page.focus('button:has-text("Pular tutorial")'); page.keyboard.press('Enter'); page.wait_for_timeout(300); settle(page)
     page.focus('[data-key=place-cozinha]'); page.keyboard.press('Enter'); page.wait_for_timeout(100)

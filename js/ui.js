@@ -284,7 +284,7 @@ export class UI {
     const room = box.getBoundingClientRect().width;
     const steps = Math.floor((room * dpr + 0.5) / VIEW.w);
     const exact = (steps * VIEW.w) / dpr;
-    const snap = steps > 1 && exact / room >= 0.84;
+    const snap = steps > 1 && exact / room >= (dpr >= 2 ? 0.95 : 0.84); // em telas densas a diferença não aparece, e o tamanho vale mais
     if (snap) box.style.width = `${exact}px`;
     // Fora do múltiplo cheio, o personagem anda de pixel em pixel do cenário e não treme
     this.grid = snap && steps % 2 === 0 ? 0.5 : 1;
