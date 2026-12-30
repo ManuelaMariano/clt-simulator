@@ -55,7 +55,7 @@ test('treino funciona com evento pendente, sem dinheiro e no fim do mês', () =>
 
 test('no treino, o que não faz parte da aula é recusado', () => {
   const t = new TrainingGame(data, newGame().state);
-  for (const name of ['autoDay', 'autoDays', 'nextMonth', 'choose', 'buy', 'loan', 'post', 'setTutorial', 'personalize']) assert.equal(t[name]().ok, false, name);
+  for (const name of ['autoDay', 'autoDays', 'replyInvite', 'choose', 'buy', 'loan', 'post', 'setTutorial', 'personalize']) assert.equal(t[name]().ok, false, name);
 });
 
 test('progresso do tutorial e da ajuda só mexe neles mesmos', () => {

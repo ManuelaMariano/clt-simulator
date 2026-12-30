@@ -1,5 +1,6 @@
 /** Saves em LocalStorage: três slots, cópia de segurança, versão, importação e exportação. */
-import { ATTRIBUTES, JOB_STATS, MODES, SAVE_VERSION, buildJob, clamp, startHelp } from './gameState.js';
+import { ATTRIBUTES, JOB_STATS, MODES, SAVE_VERSION, buildJob, clamp, startHelp, startInvites, startMoods } from './gameState.js';
+import { DURATION, MOOD_IDS, slotOf } from './moods.js';
 import { LOVE, validPerson } from './people.js';
 import { absoluteDay } from './calendar.js';
 import { importProblem } from './saveShape.js';
@@ -91,8 +92,25 @@ function migrateV2(old, data) {
   return s;
 }
 
+/** Passo novo de quem parou no meio do tutorial: relógio e emoções entraram entre os passos antigos. */
+const newStep = (i) => (i <= 1 ? i : i <= 5 ? i + 1 : i + 4);
+
+/**
+ * Versão 3 para 4: emoções, convites e números da retrospectiva. Nada do que já existia muda, nem o modo da partida:
+ * quem estava no Vida Adulta ou no Minha Realidade joga até o dia 30 do mês em que parou.
+ */
+function migrateV3(old) {
+  const s = structuredClone(old);
+  s.version = 4;
+  s.moods = startMoods();
+  s.invites = startInvites();
+  s.stats = { ...s.stats, invites: { received: 0, accepted: 0, refused: 0, missed: 0 }, impulseCents: 0, moodDays: {}, money: [], startAffinity: Object.fromEntries(Object.entries(s.npcs).map(([id, n]) => [id, n.affinity])) };
+  if (s.tutorial.status === 'andamento') s.tutorial = { ...s.tutorial, step: newStep(s.tutorial.step) };
+  return s;
+}
+
 /** MIGRATIONS[n] leva um save da versão n para a n + 1. */
-const MIGRATIONS = { 1: migrateV1, 2: migrateV2 };
+const MIGRATIONS = { 1: migrateV1, 2: migrateV2, 3: migrateV3 };
 
 const isInt = Number.isSafeInteger;
 const isObj = (o) => o !== null && typeof o === 'object' && !Array.isArray(o);
@@ -135,14 +153,22 @@ const jobs = data.jobs;
   need(listOf(state.debts, (d) => isObj(d) && isInt(d.cents) && d.cents >= 0 && typeof d.dailyRate === 'number'), 'Dívidas inválidas.');
   need(listOf(state.ledger, (l) => isObj(l) && isInt(l.cents) && typeof l.desc === 'string'), 'Extrato inválido.');
   need(listOf(state.items, (i) => data.items.some((x) => x.id === i)), 'Itens inválidos.');
-  need(listOf(state.pending, (p) => isObj(p) && ((p.exam && data.config.exams[state.day]) || (['promocao', 'efetivacao'].includes(p.work) && isInt(p.salaryCents)) || data.events.some((e) => e.id === p.id))), 'Eventos inválidos.');
+  need(listOf(state.pending, (p) => isObj(p) && ((p.exam && data.config.exams[state.day]) || (['promocao', 'efetivacao'].includes(p.work) && isInt(p.salaryCents)) || (p.invite && state.invites?.plans?.some((x) => x.id === p.invite)) || data.events.some((e) => e.id === p.id))), 'Eventos inválidos.');
+  const inMonth = (on) => isInt(on) && on > (state.month - 1) * data.config.days - 1 && on <= state.month * data.config.days;
+  const validWhen = (x) => isObj(x) && data.invites.some((i) => i.id === x.id) && inMonth(x.on) && [0, 1, 2].includes(x.period) && typeof x.cheap === 'boolean';
+  need(isObj(state.invites) && listOf(state.invites.inbox, validWhen) && isObj(state.invites.seen) && Object.values(state.invites.seen).every(isInt) && isInt(state.invites.last)
+    && listOf(state.invites.plans, (p) => validWhen(p) && Array.isArray(p.asked) && (p.guest === null || data.npcs.some((n) => n.id === p.guest))), 'Convites inválidos.');
+  // Uma emoção nunca pode durar mais do que o jogo daria
+  need(isObj(state.moods) && isObj(state.moods.until) && Object.entries(state.moods.until).every(([id, v]) => Object.hasOwn(DURATION, id) && isInt(v) && v >= 0 && v <= slotOf(state) + DURATION[id])
+    && listOf(state.moods.seen, (id) => MOOD_IDS.includes(id)), 'Emoções inválidas.');
   need(isObj(state.npcs) && data.npcs.every((n) => isObj(state.npcs[n.id]) && isInt(state.npcs[n.id].affinity) && Array.isArray(state.npcs[n.id].history)), 'Relacionamentos inválidos.');
   need(isObj(state.social) && Object.hasOwn(LOVE, state.social.love ?? '') && typeof state.social.ex === 'boolean' && typeof state.social.together === 'boolean', 'Vida social inválida.');
   need(isObj(state.people) && Object.entries(state.people).every(([id, p]) => data.npcs.some((n) => n.id === id) && validPerson(p)), 'Personalização inválida.');
   need(isObj(state.tutorial) && ['novo', 'andamento', 'pulado', 'concluido'].includes(state.tutorial.status) && isInt(state.tutorial.step) && state.tutorial.step >= 0, 'Tutorial inválido.');
   need(isObj(state.help) && Array.isArray(state.help.apps) && typeof state.help.bank === 'boolean' && isInt(state.help.last) && isObj(state.help.seen), 'Ajuda inválida.');
   need(isObj(state.chat) && listOf(state.chat.inbox, (c) => isObj(c) && data.chats.some((x) => x.id === c.id)) && Array.isArray(state.chat.done), 'Conversas inválidas.');
-  need(isObj(state.stats) && isObj(state.stats.counters) && isObj(state.stats.byCategory) && isObj(state.stats.exams) && Array.isArray(state.stats.decisions) && isObj(state.stats.startAttrs), 'Estatísticas inválidas.');
+  need(isObj(state.stats) && isObj(state.stats.counters) && isObj(state.stats.byCategory) && isObj(state.stats.exams) && Array.isArray(state.stats.decisions) && isObj(state.stats.startAttrs)
+    && isObj(state.stats.invites) && ['received', 'accepted', 'refused', 'missed'].every((k) => isInt(state.stats.invites[k])) && isInt(state.stats.impulseCents) && isObj(state.stats.moodDays) && Array.isArray(state.stats.money) && isObj(state.stats.startAffinity), 'Estatísticas inválidas.');
   need(isObj(state.limits) && isObj(state.limits.day) && isObj(state.limits.week) && isObj(state.limits.last), 'Limites inválidos.');
   need(isObj(state.today) && Array.isArray(state.today.notes) && isObj(state.eventDays) && isObj(state.routine), 'Dados do dia inválidos.');
   for (const f of ['deliveries', 'purchases', 'flags', 'scheduled', 'feed', 'gigs', 'history', 'notifications', 'unlocked', 'salaryMonths', 'paidOnce']) need(Array.isArray(state[f]), `Lista ausente: ${f}.`);

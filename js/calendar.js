@@ -3,6 +3,16 @@ export const WEEKDAYS = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sáb
 export const PERIODS = ['Manhã', 'Tarde', 'Noite'];
 export const MONTHS = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
 
+/** Hora em que cada período começa e quando o dia termina. É o relógio único: painel, celular e textos usam este. */
+export const CLOCK = [{ time: '08:00', icon: 'sun', end: '14:00' }, { time: '14:00', icon: 'afternoon', end: '20:00' }, { time: '20:00', icon: 'moon', end: '23:59' }];
+const FULL_WEEKDAYS = ['Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado', 'Domingo'];
+/** Data e hora da partida, prontas para mostrar. O dia só vira depois da noite. */
+export function clockOf(state) {
+  const over = state.finished || state.period > 2;
+  const p = over ? 2 : state.period;
+  return { time: over ? CLOCK[2].end : CLOCK[p].time, icon: CLOCK[p].icon, period: PERIODS[p], weekday: FULL_WEEKDAYS[weekdayOf(state.month, state.day)], day: String(state.day).padStart(2, '0'), month: MONTHS[monthOfYear(state.month) - 1], year: yearOf(state.month) };
+}
+
 /** Dia corrido desde o começo da partida. É ele que mantém as escalas certas na virada de semana e de mês. */
 export const absoluteDay = (month, day) => (month - 1) * 30 + day;
 export const weekdayOf = (month, day) => (absoluteDay(month, day) - 1) % 7;
@@ -85,6 +95,8 @@ export function agendaOf(state, data, day) {
   if (day === config.closingDay) list.push({ type: 'conta', text: 'Fechamento da fatura' });
   for (const bill of state.bills)
     if (bill.month === state.month && bill.day === day) list.push({ type: 'conta', text: bill.name, paid: bill.paid, billId: bill.id });
+  for (const p of state.invites?.plans ?? [])
+    if (p.on === absoluteDay(state.month, day)) { const def = data.invites.find((i) => i.id === p.id); list.push({ type: 'convite', text: `${p.cheap ? def.cheap.title : def.title} (${PERIODS[p.period].toLowerCase()})`, planId: p.id }); }
   const exam = config.exams[day];
   if (exam && state.study.active) list.push({ type: 'prova', text: `${exam.name} (${PERIODS[state.study.period].toLowerCase()})` });
   for (const d of state.deliveries)

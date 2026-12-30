@@ -4,6 +4,7 @@ import { canPay, pay, receive, spendWallet } from './economy.js';
 import { absoluteDay } from './calendar.js';
 import { ATTRIBUTES } from './gameState.js';
 import { settleLove } from './people.js';
+import { feelEffects, tuneEffects } from './moods.js';
 
 export const hasItem = (state, id) => state.items.includes(id);
 export const perkSum = (state, data, key) => data.items.filter((i) => hasItem(state, i.id)).reduce((s, i) => s + (i.perks[key] ?? 0), 0);
@@ -31,7 +32,7 @@ export function resolveEffects(state, data, effects, tags = []) {
   if (out.clients && state.personality === 'rolezeiro') mul('clients', 1.2, up);
   if (state.personality === 'caseiro') { if (has('casa')) mul('energy', 1.2, up); mul('social', 0.7, up); }
   if (has('casa') && has('social')) mul('happiness', data.config.housing[state.housing].perks.socialPenalty ?? 1, up);
-  return out;
+  return tuneEffects(state, data, out, tags);
 }
 
 export function addNpcHistory(state, id, amount, text) {
@@ -48,10 +49,19 @@ export function count(state, key, n = 1) {
   state.stats.counters[key] = (state.stats.counters[key] ?? 0) + n;
 }
 
+/** Guarda uma decisão que mexeu no bolso, com o que ela trouxe em troca. A retrospectiva escolhe a melhor e a pior. */
+export function noteMoney(state, { title, choice, cents, applied = {}, gain = null, saved = 0 }) {
+  if (!cents && saved < 3000) return;
+  const sum = ['happiness', 'social', 'health', 'knowledge', 'reputation'].reduce((t, k) => t + (applied[k] ?? 0), 0) - (applied.stress ?? 0) * 0.5 + (applied.energy ?? 0) * 0.3;
+  state.stats.money.push({ day: state.day, title, choice, cents, gain: Math.round(gain ?? sum), saved });
+  if (state.stats.money.length > 200) state.stats.money.shift();
+}
+
 /** Aplica um efeito já resolvido. Valida o pagamento antes de tocar em qualquer coisa. */
 export function applyEffects(state, data, fx, { desc, category = 'outros', method = 'auto' }) {
   const money = fx.moneyCents ?? 0;
   if (money < 0 && !fx.forced && !canPay(state, -money, method)) return { ok: false, reason: 'Você não tem saldo nem limite para isso.' };
+  const before = { love: state.social.love, affinity: state.npcs.luna.affinity };
   let paid = null;
   if (money < 0) paid = pay(state, -money, { desc, category, method, forced: !!fx.forced }, data.config);
   if (money > 0) receive(state, money, desc, 'extra');
@@ -70,7 +80,14 @@ export function applyEffects(state, data, fx, { desc, category = 'outros', metho
   for (const s of fx.schedule ?? []) state.scheduled.push({ event: s.event, on: absoluteDay(state.month, state.day) + s.in });
   for (const [key, n] of Object.entries(fx.counters ?? {})) { if (key === 'portions') state.portions += n; else count(state, key, n); }
   if (fx.item && !hasItem(state, fx.item)) state.items.push(fx.item);
-  if (fx.invite === 'yes') state.refusedStreak = 0;
+  feelEffects(state, fx, before);
+  if (fx.counters?.impulse && money < 0) state.stats.impulseCents -= money;
+  // 'mine' é rolê que partiu de você ou já contado; 'yes' e 'no' respondem a um convite que apareceu agora
+  if (['yes', 'no'].includes(fx.invite)) {
+    if (!fx.counted) state.stats.invites.received += 1;
+    state.stats.invites[fx.invite === 'yes' ? 'accepted' : 'refused'] += 1;
+  }
+  if (fx.invite === 'yes' || fx.invite === 'mine') state.refusedStreak = 0;
   if (fx.invite === 'no') { state.refusedStreak += 1; state.stats.counters.maxRefused = Math.max(state.stats.counters.maxRefused ?? 0, state.refusedStreak); }
   const special = Object.fromEntries(['va', 'vr', 'clients', 'salaryPct', 'warning', 'offer'].filter((k) => fx[k]).map((k) => [k, fx[k]]));
   return { ok: true, applied: { ...applied, ...(Object.keys(job).length ? { job } : {}), ...special }, moneyCents: money, paid };

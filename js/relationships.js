@@ -30,7 +30,7 @@ export function npcLine(state, npc) {
 }
 
 /** Efeitos de um rolê aceito, com personalidade e modificadores. A prévia e a cobrança usam esta mesma conta. */
-const inviteEffects = (state, data, npcId) => resolveEffects(state, data, { moneyCents: -INVITE_COST, happiness: 20, social: 9, energy: -10, stress: -10, affinity: { [npcId]: 10 }, counters: { roles: 1 }, invite: 'yes' }, ['social']);
+const inviteEffects = (state, data, npcId) => resolveEffects(state, data, { moneyCents: -INVITE_COST, happiness: 20, social: 9, energy: -10, stress: -10, affinity: { [npcId]: 10 }, counters: { roles: 1 }, invite: 'mine' }, ['social']);
 const inviteChance = (affinity) => Math.min(1, 0.35 + affinity / 150);
 /** O que o convite custa e a chance de ouvir um sim, antes de chamar. Recusa não custa dinheiro nem tempo. */
 export function invitePreview(state, data, npcId) {

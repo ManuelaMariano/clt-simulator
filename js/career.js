@@ -6,6 +6,7 @@ import { addNpcHistory, applyEffects, count, resolveEffects } from './effects.js
 import { creditOnce, pay, receive } from './economy.js';
 import { queueEvent } from './events.js';
 import { extraLimit, markExtra } from './activities.js';
+import { startMood } from './moods.js';
 
 const today = (s) => absoluteDay(s.month, s.day);
 const fail = (reason) => ({ ok: false, reason });
@@ -196,6 +197,7 @@ export function applyPromotion(s, data, head, accepted) {
     fixStudy(s);
   }
   s.job.promotedAbs = today(s);
+  startMood(s, 'realizado');
   count(s, 'promotions');
   if (!s.flags.includes('promovido')) s.flags.push('promovido');
 }
@@ -358,6 +360,7 @@ export function acceptOffer(s, data, id) {
   app.status = 'aceita';
   app.closed = today(s);
   count(s, 'hired');
+  startMood(s, 'realizado');
   updateAttributes(s, { happiness: 16, reputation: Math.max(0, 50 - s.attrs.reputation) });
   fixStudy(s);
   return { ok: true, text: 'Contratado(a)! Você começa amanhã, e o próximo salário será proporcional.' };
@@ -384,6 +387,7 @@ export function afterSelfWork(s, data, cents) {
   const next = s.self.level + 1;
   if (next < SELF_XP.length && s.xp >= SELF_XP[next] + (s.self.baseXp ?? 0) && s.self.clients >= 35 + next * 5) {
     s.self.level = next;
+    startMood(s, 'realizado');
     updateAttributes(s, { happiness: 12, reputation: 4 });
     notify(s, `Você subiu de fase: ${kindOf(s, data).ladder[next]}!`);
   }

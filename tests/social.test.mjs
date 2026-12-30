@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { data, newGame, goToDay, clearPending } from './util.mjs';
+import { data, newGame, goToDay, clearPending, legacyNextMonth } from './util.mjs';
 import { Game } from '../js/gameEngine.js';
 import { FRIENDS, LOVE, cleanName, contactsOf, personOf, say } from '../js/people.js';
 import { eligibleEvents, meetsConditions, nextIsFree } from '../js/events.js';
@@ -43,7 +43,7 @@ test('sem ex: nada na partida pressupõe esse vínculo', () => {
   assert.equal(g.interact('theo', 'talk').ok, false);
   for (let m = 0; m < 3; m++) {
     goToDay(g, 31);
-    if (m < 2) g.nextMonth();
+    if (m < 2) legacyNextMonth(g);
   }
   const seen = JSON.stringify([g.state.feed, g.state.stats.decisions, g.state.chat, Object.keys(g.state.eventDays)]);
   assert.ok(!/theo|rel_ex|ex_caixa/i.test(seen));
@@ -220,7 +220,7 @@ test('boleto do mês anterior continua localizável e pagável depois da virada'
   const g = newGame({ seed: 'virada' });
   g.set('routine', { pay: false });
   goToDay(g, 31);
-  g.nextMonth();
+  legacyNextMonth(g);
   const old = eco.urgentBills(g.state).find((b) => b.month === 1);
   assert.ok(old);
   g.state.moneyCents = 9000000;
@@ -244,12 +244,13 @@ test('partidas reais da versão 2 migram sem perder nada e jogam até o fim', ()
     assert.equal(res.migrated, true);
     assert.equal(store.getItem(migrationKey(2, 2)), JSON.stringify(old));
     const s = res.state;
-    for (const k of Object.keys(old)) if (!['version', 'feed', 'notifications'].includes(k)) assert.deepEqual(s[k], old[k], `${f}: ${k}`);
+    for (const k of Object.keys(old)) if (!['version', 'feed', 'notifications', 'stats'].includes(k)) assert.deepEqual(s[k], old[k], `${f}: ${k}`);
+    for (const k of Object.keys(old.stats)) assert.deepEqual(s.stats[k], old.stats[k], `${f}: stats.${k}`);
     assert.equal(s.social.ex, true);
     assert.equal(s.social.love, old.flags.includes('namoro') ? 'namorando' : 'solteiro');
     if (old.tutorialDone) assert.notEqual(s.tutorial.status, 'novo');
     const g = new Game(data, s);
-    if (g.state.finished) g.nextMonth();
+    if (g.state.finished) legacyNextMonth(g);
     goToDay(g, 31);
     assert.equal(g.state.finished, true, f);
     assert.deepEqual(validateState(JSON.parse(JSON.stringify(g.state)), data), [], f);

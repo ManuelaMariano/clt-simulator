@@ -1,5 +1,6 @@
 /** Regras das atividades: onde acontecem, disponibilidade, prévia e limites. */
 import { absoluteDay, hasBoss, isFlexible, isRemote, isSelf, isWeekend, isWorkday, PERIODS, shiftPeriods } from './calendar.js';
+import { inviteTitle, planInside } from './invites.js';
 import { hasItem, perkSum, resolveEffects } from './effects.js';
 import { canPay, walletShare } from './economy.js';
 import { jobPressure, neededKnowledge } from './gameState.js';
@@ -142,6 +143,8 @@ export function checkActivity(state, data, act) {
   if (act.weekdayOnly && isWeekend(state.month, state.day)) return no('Não tem aula no fim de semana.');
   if (act.when && !act.when.includes(state.period)) return no(`Disponível de ${act.when.map((p) => PERIODS[p].toLowerCase()).join(' ou ')}.`);
   if (act.periods === 2 && state.period > 1) return no('Não dá tempo de fazer isso hoje.');
+  const plan = act.periods === 2 && planInside(state, 2);
+  if (plan) return no(`Você combinou: ${inviteTitle(data, plan)}. Desmarque no ZapZap se mudou de ideia.`);
   if (act.limitDay && (state.limits.day[act.id] ?? 0) >= act.limitDay) return no('Limite de hoje atingido.');
   const last = state.limits.last[act.id];
   if (act.cooldown && last !== undefined) {

@@ -3,7 +3,7 @@ import { hashSeed, random } from './rng.js';
 import { isFlexible, isSelf, shiftPeriods } from './calendar.js';
 import { startSocial } from './people.js';
 
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 export const MODES = ['desafio', 'vida', 'realidade'];
 export const ATTRIBUTES = ['energy', 'happiness', 'health', 'hunger', 'stress', 'knowledge', 'reputation', 'social'];
 export const ATTR_NAMES = {
@@ -14,6 +14,16 @@ export const ATTR_NAMES = {
 export const BAD_WHEN_HIGH = new Set(['hunger', 'stress']);
 
 export const clamp = (n, min, max) => Math.min(max, Math.max(min, n));
+/** Onde cada atributo começa a cobrar. Regras, emoções, rosto do personagem e dicas usam estes mesmos números. */
+export const LIMITS = { energyOut: 15, energyLow: 28, healthLow: 30, hungry: 70, stressed: 70, sad: 30, verySad: 20, lonely: 20 };
+
+/** Nota esperada antes da sorte. Também aparece no app Faculdade e na emoção de quem não entendeu a matéria. */
+export function expectedGrade(state, examId) {
+  const { knowledge, energy, stress } = state.attrs;
+  let grade = 2.6 + knowledge * 0.062 + (energy >= 40 ? 0.6 : -0.6) - (stress > LIMITS.stressed ? 0.8 : 0) + Math.min(1, (state.stats.counters.classes ?? 0) * 0.2);
+  if (examId === 'pi') grade += (state.npcs.kaue.affinity - 45) / 50;
+  return clamp(grade, 0, 10);
+}
 
 /** Único ponto que altera atributos: rejeita valores inválidos e respeita os limites de 0 a 100. */
 export function updateAttributes(state, changes) {
@@ -53,9 +63,15 @@ export function updateJob(state, changes) {
 /** O que o jogador já viu de ajuda nesta partida. Não interfere em nenhuma regra. */
 export const startHelp = () => ({ apps: [], bank: false, last: 0, seen: {} });
 
+/** Emoções que nasceram de um acontecimento (até quando duram) e as que já foram vividas. Regras em js/moods.js. */
+export const startMoods = () => ({ until: {}, seen: [] });
+/** Convites do ZapZap: os que esperam resposta, os combinados e quando cada um apareceu. Regras em js/invites.js. */
+export const startInvites = () => ({ inbox: [], plans: [], seen: {}, last: 0 });
+
 export const emptyStats = () => ({
   incomeCents: 0, spentCents: 0, byCategory: {}, workedDays: 0, absences: 0, studySessions: 0, lateBills: 0,
   counters: {}, exams: {}, decisions: [], startAttrs: null, startMoneyCents: 0, startNetCents: 0, salaryCents: 0, spentAfterSalaryCents: 0,
+  invites: { received: 0, accepted: 0, refused: 0, missed: 0 }, impulseCents: 0, moodDays: {}, money: [], startAffinity: {},
 });
 
 export const kindOf = (state, data) => data.jobs.kinds[state.job.kind];
@@ -222,7 +238,7 @@ export function createState(data, options) {
     chat: { inbox: [], done: [] }, feed: [], gigs: [], posted: false,
     limits: { day: {}, week: {}, last: {} }, today: null, summary: null, history: [], months: [], life: {}, notifications: [], objectives: [],
     stats: emptyStats(), refusedStreak: 0, unlocked: [], finished: false,
-    routine: { night: 'descansar', eat: true, pay: true, work: 'normal', ask: true }, tutorialDone: false, tutorial: { status: 'novo', step: 0 }, help: startHelp(),
+    routine: { night: 'descansar', eat: true, pay: true, work: 'normal', ask: true }, tutorialDone: false, tutorial: { status: 'novo', step: 0 }, help: startHelp(), moods: startMoods(), invites: startInvites(),
   };
   // Quem já ganha bem chega com alguma bagagem, mas não com tudo o que o cargo pede
   if (job.salaryCents && !custom) state.attrs.knowledge = Math.round(neededKnowledge(job.salaryCents) * 0.5);
@@ -246,21 +262,8 @@ export function createState(data, options) {
 export function resetStats(state, data) {
   state.stats = emptyStats();
   state.stats.startAttrs = { ...state.attrs };
+  state.stats.startAffinity = Object.fromEntries(Object.entries(state.npcs).map(([id, n]) => [id, n.affinity]));
   state.stats.startMoneyCents = state.moneyCents;
   state.stats.startNetCents = state.moneyCents + state.reserveCents - state.debts.reduce((s, d) => s + d.cents, 0) - state.card.charges.reduce((s, c) => s + c.cents, 0);
   state.stats.salaryCents = incomeRef(state, data);
-}
-
-/** Prepara o mês seguinte mantendo dinheiro, dívidas, emprego, itens e relações. */
-export function startNextMonth(state, data) {
-  state.month += 1;
-  state.day = 1;
-  state.period = 0;
-  state.finished = false;
-  state.summary = null;
-  if (state.job.active) { state.job.monthsHere += 1; state.job.yearMonths += 1; }
-  state.bills = state.bills.filter((b) => !b.paid).concat(createBills(state, data));
-  resetStats(state, data);
-  state.history = [];
-  state.today = null;
 }

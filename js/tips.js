@@ -3,7 +3,7 @@ import { absoluteDay, hasBoss } from './calendar.js';
 import { availableLimit } from './economy.js';
 import { EX, contactsOf } from './people.js';
 import { npcActions } from './relationships.js';
-import { expectedGrade } from './gameEngine.js';
+import { expectedGrade } from './gameState.js';
 
 /** Dias entre uma dica e outra, e dias até a mesma dica poder voltar. */
 export const TIP_GAP = 2;

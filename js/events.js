@@ -15,6 +15,7 @@ export function nextIsFree(state, data) {
   if (next > 2) return false;
   const exam = data.config.exams[state.day];
   if (exam && state.study.active && state.study.period === next && state.stats.exams[exam.id] === undefined) return false;
+  if (state.invites.plans.some((p) => p.on === absoluteDay(state.month, state.day) && p.period === next)) return false;
   if (!isWorkday(state, data) || state.limits.day.trabalhar) return true;
   return isFlexible(state.job) ? next < 2 : shiftPeriods(state.job)[0] !== next;
 }
@@ -73,6 +74,8 @@ export function eligibleEvents(state, data) {
 
 function eventWeight(state, e) {
   let w = e.weight;
+  // Assunto repetido perde a graça: o mesmo tema fica raro por alguns dias
+  if (e.theme && absoluteDay(state.month, state.day) - (state.eventDays[`tema:${e.theme}`] ?? -99) < THEME_GAP) w *= 0.25;
   if (state.personality === 'sortudo' && e.tone === 'positive') w *= 2;
   if (state.difficulty === 'facil' && e.tone === 'negative') w *= 0.6;
   if (state.difficulty === 'dificil' && e.tone === 'negative') w *= 1.3;
@@ -80,12 +83,13 @@ function eventWeight(state, e) {
 }
 
 /** Sorteia (ou não) um evento depois de uma atividade. */
+const THEME_GAP = 5;
 export function rollEvent(state, data) {
   const diff = data.config.difficulties[state.difficulty];
   if (state.eventsToday >= diff.maxEvents || state.pending.length) return null;
   if (random(state) >= diff.eventChance) return null;
   const chosen = weightedPick(state, eligibleEvents(state, data), (e) => eventWeight(state, e));
-  if (chosen) queueEvent(state, chosen.id);
+  if (chosen) { queueEvent(state, chosen.id); if (chosen.theme) state.eventDays[`tema:${chosen.theme}`] = absoluteDay(state.month, state.day); }
   return chosen;
 }
 
@@ -125,7 +129,13 @@ export function resolveChoice(state, data, event, index) {
   const fx = resolveEffects(state, data, outcome.effects, TAGS[event.category]);
   const res = applyEffects(state, data, fx, { desc: event.title, category: LEDGER[event.category] ?? 'outros' });
   if (!res.ok) return res;
-  return { ok: true, result: outcome.result, effects: { ...res.applied, moneyCents: res.moneyCents }, raw: fx, paid: res.paid, choice: choice.text };
+  return { ok: true, result: outcome.result, effects: { ...res.applied, moneyCents: res.moneyCents }, raw: fx, paid: res.paid, choice: choice.text, saved: savedBy(info, describeChoices(state, data, event)) };
+}
+
+/** Quanto a opção sem custo deixou de gastar, comparada com a mais cara. Alimenta a retrospectiva. */
+function savedBy(info, options) {
+  if (info.risk || info.preview.moneyCents < 0) return 0;
+  return Math.max(0, ...options.map((o) => -(o.preview?.moneyCents ?? 0)));
 }
 
 /** Chega no máximo uma conversa nova por dia no ZapZap. */

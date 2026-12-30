@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { data, newGame, goToDay, CLT } from './util.mjs';
+import { data, newGame, goToDay, CLT, legacyNextMonth } from './util.mjs';
 import { SaveSystem } from '../js/saveSystem.js';
 import { challengeSalary, incomeRef, levelForSalary } from '../js/gameState.js';
 import { applyPromotion } from '../js/career.js';
@@ -62,7 +62,7 @@ test('o salário conquistado no Desafio nunca é redefinido', () => {
   assert.ok(earned === 0 || earned >= 260000);
   const copy = saves.importText(saves.exportText(g.state)).state;
   assert.equal(copy.job.salaryCents, earned);
-  g.nextMonth();
+  legacyNextMonth(g);
   assert.equal(g.state.job.salaryCents, earned);
 });
 

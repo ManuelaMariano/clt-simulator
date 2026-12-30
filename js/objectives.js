@@ -1,4 +1,4 @@
-/** Objetivos do Modo Desafio, pontuação e classificação. */
+/** Objetivos do mês, pontuação e classificação. */
 import { hashSeed, random } from './rng.js';
 import { hasBoss } from './calendar.js';
 import { netWorth } from './economy.js';
@@ -41,7 +41,7 @@ function careerPoints(s) {
   return clamp((s.stats.counters.interviews ?? 0) * 35, 0, 90);
 }
 
-/** De 0 a 1000: dinheiro 250, bem-estar 200, contas 150, carreira 150 e objetivos 250, ajustados pela dificuldade. */
+/** De 0 a 1000: dinheiro 250, bem-estar 200 (corpo, cabeça e vida social), contas 150, carreira 150 e objetivos 250, ajustados pela dificuldade. */
 export function scoreOf(state) {
   const { attrs: a, stats } = state;
   const gain = netWorth(state) - (stats.startNetCents ?? stats.startMoneyCents);
@@ -49,7 +49,7 @@ export function scoreOf(state) {
   const done = state.objectives.filter((id) => OBJECTIVES[id]?.done(state));
   const parts = {
     dinheiro: Math.round(clamp(70 + (gain / Math.max(stats.salaryCents, 150000)) * 260, 0, 250)),
-    'bem-estar': Math.round(((a.happiness + a.health + a.energy + (100 - a.stress)) / 400) * 200),
+    'bem-estar': Math.round(((a.happiness + a.health + a.energy + (100 - a.stress) + a.social) / 500) * 200),
     contas: clamp(150 - stats.lateBills * 40 - unpaid * 50, 0, 150),
     carreira: careerPoints(state),
     objetivos: Math.round((done.length / Math.max(1, state.objectives.length)) * 250),

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { CLT, data, newGame, clearPending, goToDay } from './util.mjs';
+import { CLT, data, newGame, clearPending, goToDay, legacyNextMonth } from './util.mjs';
 import { absoluteDay, agendaOf, isRemote, isWorkday, scaleWorksOn, shiftPeriods, weekdayOf } from '../js/calendar.js';
 import { buildJob, createBills, jobPressure, neededKnowledge } from '../js/gameState.js';
 import { creditSalary, netWorth } from '../js/economy.js';
@@ -256,7 +256,7 @@ test('três faltas geram advertência', () => {
 });
 
 test('quem encosta por muito tempo acaba demitido; quem trabalha bem, não', () => {
-  const run = (work) => { const g = newGame({ seed: 'encosta' }); for (let m = 0; m < 3; m++) { g.set('routine', { work }); endMonth(g); if (m < 2) g.nextMonth(); } return g.state.job.everFired; };
+  const run = (work) => { const g = newGame({ seed: 'encosta' }); for (let m = 0; m < 3; m++) { g.set('routine', { work }); endMonth(g); if (m < 2) legacyNextMonth(g); } return g.state.job.everFired; };
   assert.equal(run('minimo'), true);
   assert.equal(run('normal'), false);
 });
@@ -267,7 +267,7 @@ test('desempregado joga seis meses sem travar, mesmo zerado', () => {
   assert.ok(!g.activities().some((a) => ['trabalhar', 'hora_extra', 'cobrir_folga'].includes(a.act.id)));
   assert.equal(g.familyHelp().ok, true);
   assert.equal(g.familyHelp().ok, false);
-  for (let m = 0; m < 6; m++) { endMonth(g); assert.equal(g.state.finished, true); if (m < 5) g.nextMonth(); }
+  for (let m = 0; m < 6; m++) { endMonth(g); assert.equal(g.state.finished, true); if (m < 5) legacyNextMonth(g); }
   assert.ok(g.state.moneyCents >= 0);
 });
 
@@ -484,7 +484,7 @@ test('modo desafio tem três objetivos, nota e vira Vida Adulta ao continuar', (
   const score = scoreOf(g.state);
   assert.ok(score.total >= 0 && score.total <= 1000 && 'SABCD'.includes(score.rank));
   assert.equal(g.retrospective().score.total, score.total);
-  g.nextMonth();
+  legacyNextMonth(g);
   assert.equal(g.state.mode, 'vida');
   assert.equal(newGame({ mode: 'desafio', job: { kind: 'desempregado' } }).state.objectives[0], 'emprego');
   assert.ok(Object.keys(OBJECTIVES).length > 10);
@@ -492,7 +492,7 @@ test('modo desafio tem três objetivos, nota e vira Vida Adulta ao continuar', (
 
 test('Vida Adulta: 13 meses preservam emprego e somam estatísticas anuais', () => {
   const g = newGame({ seed: 'ano' });
-  for (let m = 1; m <= 13; m++) { endMonth(g); assert.equal(g.state.months.length, m); if (m < 13) { const { npcs, reserveCents, items } = g.state; g.nextMonth(); assert.deepEqual(g.state.npcs, npcs); assert.equal(g.state.reserveCents, reserveCents); assert.deepEqual(g.state.items, items); } }
+  for (let m = 1; m <= 13; m++) { endMonth(g); assert.equal(g.state.months.length, m); if (m < 13) { const { npcs, reserveCents, items } = g.state; legacyNextMonth(g); assert.deepEqual(g.state.npcs, npcs); assert.equal(g.state.reserveCents, reserveCents); assert.deepEqual(g.state.items, items); } }
   const years = yearlyStats(g.state.months);
   assert.deepEqual(years.map((y) => y.months), [12, 1]);
   assert.equal(years[0].incomeCents, g.state.months.slice(0, 12).reduce((t, m) => t + m.incomeCents, 0));
@@ -532,7 +532,7 @@ test('um ano no automático não gera dinheiro infinito', () => {
   for (const kind of ['freelancer', 'autonomo', 'empreendedor', 'desempregado']) {
     const g = newGame({ job: { kind }, seed: `rico-${kind}` });
     g.set('routine', { night: 'freela' });
-    for (let m = 0; m < 12; m++) { endMonth(g); assert.ok(g.state.stats.incomeCents < 1200000, `${kind}: ${g.state.stats.incomeCents}`); if (m < 11) g.nextMonth(); }
+    for (let m = 0; m < 12; m++) { endMonth(g); assert.ok(g.state.stats.incomeCents < 1200000, `${kind}: ${g.state.stats.incomeCents}`); if (m < 11) legacyNextMonth(g); }
   }
 });
 
@@ -556,7 +556,7 @@ test('partidas reais da versão 1 migram sem perder nada', () => {
     assert.equal(res.ok, true, name);
     assert.equal(res.migrated, true);
     const s = res.state;
-    assert.equal(s.version, 3);
+    assert.equal(s.version, 4);
     for (const k of ['name', 'seed', 'rng', 'month', 'day', 'period', 'moneyCents', 'reserveCents', 'xp', 'personality', 'difficulty', 'housing']) assert.deepEqual(s[k], old[k], `${name}: ${k}`);
     for (const k of ['attrs', 'items', 'bills', 'debts', 'card', 'ledger', 'npcs', 'unlocked', 'look', 'chat', 'purchases', 'deliveries', 'history', 'salaryMonths']) assert.deepEqual(s[k], old[k], `${name}: ${k}`);
     if (old.job.active) assert.equal(s.job.salaryCents, old.job.id === 'freelancer' ? 0 : old.job.salaryCents, name);
@@ -566,7 +566,7 @@ test('partidas reais da versão 1 migram sem perder nada', () => {
     // E a partida continua até o fim
     const { Game } = GameModule;
     const g = new Game(data, s);
-    if (g.state.finished) g.nextMonth();
+    if (g.state.finished) legacyNextMonth(g);
     endMonth(g);
     assert.equal(g.state.finished, true, name);
     assert.deepEqual(validateState(JSON.parse(JSON.stringify(g.state)), data), [], name);

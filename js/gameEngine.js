@@ -1,17 +1,19 @@
 /** Motor: a única porta de entrada para mudar uma partida. Cada ação é uma transação: ou aplica tudo, ou nada. */
 import { absoluteDay, hasBoss, isFlexible, isSelf, isWorkday, paydayOf, shiftPeriods, weekdayOf } from './calendar.js';
-import { ATTRIBUTES, clamp, createState, startNextMonth, updateAttributes } from './gameState.js';
+import { ATTRIBUTES, clamp, createState, expectedGrade, updateAttributes } from './gameState.js';
 import * as eco from './economy.js';
-import { applyEffects, count, hasItem, perkSum, resolveEffects } from './effects.js';
+import { applyEffects, count, hasItem, noteMoney, perkSum, resolveEffects } from './effects.js';
 import { activityEffects, checkActivity, checkBehavior, listActivities, markActivity, markExtra, periodsOf, workEffects } from './activities.js';
 import { describeChoices, eventFor, queueEvent, resolveChoice, rollChat, rollEvent } from './events.js';
 import * as career from './career.js';
 import * as inv from './inventory.js';
+import * as invites from './invites.js';
 import { interact, invitePreview, npcActions } from './relationships.js';
 import { cleanPerson, contactsOf, personOf, say } from './people.js';
 import { checkAchievements } from './achievements.js';
 import { monthRecord, retrospective } from './endings.js';
 import { pickObjectives } from './objectives.js';
+import { clearExpired, feelProud, moodEffects, moodsOf, nightEffects, noteMoods, periodEffects, sleepLoss, startMood } from './moods.js';
 import { random, randomInt } from './rng.js';
 
 const fail = (reason) => ({ ok: false, reason });
@@ -46,6 +48,7 @@ export class Game {
     if (!result.ok) return result;
     // Preferências e progresso da ajuda são salvos sem mexer em conquistas
     const unlocked = quiet ? [] : checkAchievements(draft);
+    if (!quiet) { feelProud(draft, unlocked); noteMoods(draft, this.data); }
     this.state = draft;
     this.onChange(draft, unlocked);
     return { ...result, unlocked };
@@ -54,6 +57,9 @@ export class Game {
   // ---------- Consultas
   activities(place) { return listActivities(this.state, this.data, place); }
   retrospective() { return retrospective(this.state); }
+  /** O que o personagem sente agora, do mais urgente ao mais leve. */
+  moods() { return moodsOf(this.state, this.data); }
+  moodEffects(id) { return moodEffects(this.state, this.data, id); }
   person(id) { return personOf(this.state, this.data, id); }
   contacts() { return contactsOf(this.state, this.data); }
   /** Texto pronto para a tela, com os nomes desta partida. */
@@ -65,7 +71,7 @@ export class Game {
   currentEvent() {
     const head = this.state.pending[0];
     if (!head) return null;
-    const event = head.exam ? examEvent(this.state, this.data) : head.work ? career.promotionEvent(this.state, this.data, head) : eventFor(this.state, this.data.events.find((e) => e.id === head.id));
+    const event = head.exam ? examEvent(this.state, this.data) : head.invite ? invites.inviteEvent(this.state, this.data, head) : head.work ? career.promotionEvent(this.state, this.data, head) : eventFor(this.state, this.data.events.find((e) => e.id === head.id));
     return { ...event, title: this.say(event.title), description: this.say(event.description), options: describeChoices(this.state, this.data, event).map((o) => ({ ...o, text: this.say(o.text) })) };
   }
 
@@ -131,6 +137,13 @@ export class Game {
         if (!result.ok) return result;
         career.applyPromotion(s, this.data, head, index === 0);
         s.pending.shift();
+      } else if (head.invite) {
+        const event = invites.inviteEvent(s, this.data, head);
+        title = event.title;
+        result = resolveChoice(s, this.data, event, index);
+        if (!result.ok) return result;
+        invites.settlePlan(s, event.plan, event.choices[index]);
+        s.pending.shift();
       } else {
         const event = eventFor(s, this.data.events.find((e) => e.id === head.id));
         title = event.title;
@@ -140,6 +153,7 @@ export class Game {
         career.settleEffects(s, this.data, result.raw);
       }
       const impact = Math.abs(result.effects.moneyCents ?? 0) / 400 + ATTRIBUTES.reduce((t, k) => t + Math.abs(result.effects[k] ?? 0), 0);
+      noteMoney(s, { title, choice: result.choice, cents: result.effects.moneyCents ?? 0, applied: result.effects, saved: result.saved });
       s.stats.decisions.push({ day: s.day, title, choice: result.choice, result: result.result, impact: Math.round(impact) });
       if (result.raw?.periods && s.period <= 2) this.#advance(s, result.raw.periods);
       if (!s.pending.length && s.period > 2 && !s.finished) this.#endDay(s);
@@ -164,6 +178,14 @@ export class Game {
     });
     return res.ok ? { ...res, text: this.say(res.text) } : res;
   }
+
+  /** Convites que chegam sozinhos: opções, resposta, companhia e desistência. */
+  inviteOptions(id) { return invites.inviteOptions(this.state, this.data, id); }
+  guestOptions(id) { return invites.guestOptions(this.state, this.data, id); }
+  replyInvite(id, key) { return this.#told((s) => invites.replyInvite(s, this.data, id, key)); }
+  inviteGuest(id, npc) { return this.#told((s) => invites.inviteGuest(s, this.data, id, npc)); }
+  cancelPlan(id) { return this.#told((s) => invites.cancelPlan(s, this.data, id)); }
+  #told(fn) { const res = this.#transaction((s) => (s.finished ? fail('O mês acabou.') : fn(s))); return res.ok ? { ...res, text: this.say(res.text) } : res; }
 
   interact(npcId, action) {
     const res = this.#transaction((s) => {
@@ -210,7 +232,13 @@ export class Game {
   startSelf(kind) { return this.#transaction((s) => career.startSelf(s, this.data, kind)); }
   vacation() { return this.#transaction((s) => career.takeVacation(s)); }
   familyHelp() { return this.#transaction((s) => eco.familyHelp(s, this.data.config)); }
-  buy(item, method, installments) { return this.#transaction((s) => inv.buyItem(s, this.data, item, method, installments)); }
+  buy(item, method, installments) {
+    return this.#transaction((s) => {
+      const res = inv.buyItem(s, this.data, item, method, installments);
+      if (res.ok) noteMoney(s, { title: 'Carrinho Cheio', choice: this.data.items.find((i) => i.id === item).name, cents: -res.totalCents, gain: 18 });
+      return res;
+    });
+  }
   returnItem(item) { return this.#transaction((s) => inv.returnItem(s, item)); }
   payBill(id) { return this.#transaction((s) => eco.payBill(s, id)); }
   payDebt(id) { return this.#transaction((s) => eco.payDebt(s, id)); }
@@ -271,15 +299,6 @@ export class Game {
   }
   clearSummary() { return this.#transaction((s) => { s.summary = null; }); }
   clearNotifications() { return this.#transaction((s) => { s.notifications = []; }); }
-  nextMonth() {
-    return this.#transaction((s) => {
-      if (!s.finished) return fail('O mês ainda não acabou.');
-      if (s.mode === 'desafio') s.mode = 'vida';
-      startNextMonth(s, this.data);
-      this.#startDay(s);
-      return { ok: true };
-    });
-  }
 
   /** Piloto automático: joga a rotina até o fim do dia ou até algo exigir uma decisão. */
   autoDay() {
@@ -328,6 +347,13 @@ export class Game {
     if (exam && s.study.active && s.period === s.study.period && s.stats.exams[exam.id] === undefined && !s.pending.some((p) => p.exam)) s.pending.push({ exam: true });
   }
 
+  /** Convites que passaram da hora e o combinado que começa agora. */
+  #plans(s) {
+    if (s.today) s.today.notes.push(...invites.expireInvites(s, this.data));
+    const due = s.period <= 2 && invites.duePlan(s);
+    if (due) s.pending.push({ invite: due.id });
+  }
+
   #advance(s, periods, worked = false) {
     if (!periods) return;
     const first = hasBoss(s) && !isFlexible(s.job) ? shiftPeriods(s.job)[0] : -1;
@@ -337,18 +363,13 @@ export class Game {
         career.registerAbsence(s, this.data);
         s.today.notes.push('Faltou ao trabalho');
       }
-      const a = s.attrs;
-      const tick = { hunger: diff.hunger, energy: 0, health: 0, happiness: 0, stress: 0 };
-      if (a.hunger > 70) { tick.energy -= 6; tick.health -= 3; tick.happiness -= 2; }
-      if (a.stress > 70) tick.happiness -= 4;
-      if (a.social < 20) tick.happiness -= 3;
-      if (a.health < 30) tick.energy -= 4;
-      if (a.happiness < 20) tick.stress += 3;
-      updateAttributes(s, tick);
+      // O desgaste de fome, estresse, solidão, doença e tristeza vem da tabela das emoções
+      updateAttributes(s, { hunger: diff.hunger, ...periodEffects(s) });
       if (i === periods - 1) rollEvent(s, this.data);
       s.period += 1;
     }
     this.#exam(s);
+    this.#plans(s);
     if (s.period > 2 && !s.pending.length) this.#endDay(s);
   }
 
@@ -361,6 +382,7 @@ export class Game {
     if (slept) s.period = 1;
     s.workedNight = false;
     s.posted = false;
+    clearExpired(s);
     s.limits.day = {};
     if (weekdayOf(s.month, s.day) === 0) s.limits.week = {};
     s.today = { attrs: { ...s.attrs }, moneyCents: s.moneyCents, incomeCents: s.stats.incomeCents, spentCents: s.stats.spentCents, notes: [] };
@@ -399,8 +421,12 @@ export class Game {
       if (bad && (s.eventDays[id] === undefined || now - s.eventDays[id] >= 6)) queueEvent(s, id, { counts: false });
     const chat = rollChat(s, data);
     if (chat) notify('Mensagem nova no ZapZap', 'zap');
+    const invite = invites.rollInvite(s, data);
+    if (invite) notify(`Convite no ZapZap: ${invites.inviteOf(data, invite.id).title}`, 'zap', { invite: invite.id });
+    for (const p of s.invites.plans) if (p.on === now) notify(`Hoje tem: ${invites.inviteTitle(data, p)}`, 'zap');
     if (slept) notify('Você trabalhou à noite e dormiu a manhã toda.', 'calendario');
     this.#exam(s);
+    this.#plans(s);
     if (random(s) < 0.6) s.feed.unshift(feedPost(s, data));
     s.feed.length = Math.min(s.feed.length, 15);
   }
@@ -416,7 +442,7 @@ export class Game {
       else if (b.debitFailedOn === undefined) { b.debitFailedOn = absoluteDay(s.month, s.day); notes.push(`Débito automático não passou: ${b.name} (faltou saldo)`); }
     }
     if (s.day === config.closingDay) { const bill = eco.closeInvoice(s, config); if (bill) notes.push(`Fatura fechada em ${eco.formatMoney(bill.cents)}`); }
-    for (const b of eco.processOverdue(s)) { notes.push(`Conta atrasada: ${b.name} (+10% de multa)`); updateAttributes(s, { stress: 5 }); }
+    for (const b of eco.processOverdue(s)) { notes.push(`Conta atrasada: ${b.name} (+10% de multa)`); updateAttributes(s, { stress: 5 }); noteMoney(s, { title: `Multa: ${b.name}`, choice: 'Deixou vencer', cents: b.baseCents - b.cents, gain: -8 }); }
 
     if (hasBoss(s) && isFlexible(s.job) && isWorkday(s, data) && !s.limits.day.trabalhar) { career.registerAbsence(s, data); notes.push('O dia acabou e você não trabalhou'); }
     career.dailyJob(s, data, !!s.limits.day.trabalhar);
@@ -425,19 +451,22 @@ export class Game {
     // Sono, itens da casa e desgaste natural
     let sleep = (s.sleep ?? 48) + config.difficulties[s.difficulty].sleep + perkSum(s, data, 'sleepBonus') + (home.sleepBonus ?? 0);
     if (early) sleep -= 9;
-    if (s.attrs.hunger > 75) sleep -= 10;
-    if (s.attrs.stress > 80) sleep -= 8;
+    const lost = sleepLoss(s);
+    sleep += lost;
     if (s.personality === 'caseiro') sleep = Math.round(sleep * 1.2);
     const leisure = s.limits.day.lazer;
-    const late = s.bills.filter((b) => !b.paid && b.late).length;
+    const rested = (s.sleep ?? 0) >= 60 && !lost && sleep >= 58;
+    const night = nightEffects(s, data);
     updateAttributes(s, {
       energy: Math.max(5, sleep), hunger: 7 - (home.lunchHome ?? 0), health: -2 + perkSum(s, data, 'sleepHealth'),
-      stress: -4 + perkSum(s, data, 'dailyStress') + (home.dailyStress ?? 0) + Math.min(9, late * 3),
-      happiness: (leisure ? -2 : s.personality === 'economico' ? -7 : -5) + perkSum(s, data, 'dailyHappiness'),
+      stress: -4 + perkSum(s, data, 'dailyStress') + (home.dailyStress ?? 0) + (night.stress ?? 0),
+      happiness: (leisure ? -2 : s.personality === 'economico' ? -7 : -5) + perkSum(s, data, 'dailyHappiness') + (night.happiness ?? 0),
       social: -2 + (home.dailySocial ?? 0),
     });
     career.checkFiring(s, data);
 
+    const [felt] = moodsOf(s, data);
+    s.stats.moodDays[felt.id] = (s.stats.moodDays[felt.id] ?? 0) + 1;
     s.history.push({ day: s.day, balance: s.moneyCents + s.reserveCents, attrs: { ...s.attrs } });
     const attrs = {};
     for (const k of ATTRIBUTES) attrs[k] = s.attrs[k] - s.today.attrs[k];
@@ -445,6 +474,7 @@ export class Game {
     if (s.day >= config.days) { s.finished = true; s.period = 0; s.pending = []; s.months.push(monthRecord(s, career.jobTitle(s, data))); return; }
     s.day += 1;
     this.#startDay(s);
+    if (rested) startMood(s, 'descansado');
   }
 }
 
@@ -475,14 +505,6 @@ function examEvent(state, data) {
   };
 }
 
-/** Nota esperada antes da sorte. Também aparece no app Faculdade. */
-export function expectedGrade(state, examId) {
-  const { knowledge, energy, stress } = state.attrs;
-  let grade = 2.6 + knowledge * 0.062 + (energy >= 40 ? 0.6 : -0.6) - (stress > 70 ? 0.8 : 0) + Math.min(1, (state.stats.counters.classes ?? 0) * 0.2);
-  if (examId === 'pi') grade += (state.npcs.kaue.affinity - 45) / 50;
-  return clamp(grade, 0, 10);
-}
-
 function takeExam(state, exam, index) {
   if (index !== 0) {
     state.stats.exams[exam.id] = 0;
@@ -491,6 +513,7 @@ function takeExam(state, exam, index) {
   const grade = Math.round(clamp(expectedGrade(state, exam.id) + (random(state) * 2.4 - 1.2), 0, 10) * 10) / 10;
   state.stats.exams[exam.id] = grade;
   const passed = grade >= 6;
+  if (passed) startMood(state, 'realizado');
   const effects = updateAttributes(state, passed ? { happiness: 14, stress: -8, energy: -10, knowledge: 3 } : { happiness: -10, stress: 8, energy: -10 });
   return { ok: true, choice: 'Encarou', grade, result: `Nota ${grade.toLocaleString('pt-BR', { minimumFractionDigits: 1 })}. ${passed ? 'Passou! Pode postar.' : 'Não deu desta vez. O café da cantina consola.'}`, effects };
 }
