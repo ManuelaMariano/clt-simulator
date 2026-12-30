@@ -30,7 +30,7 @@ const SVG = 'http://www.w3.org/2000/svg';
 export function svg(tag, attrs = {}, ...children) {
   const node = document.createElementNS(SVG, tag);
   for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
-  node.append(...children.flat());
+  node.append(...children.flat(Infinity));
   return node;
 }
 
@@ -38,6 +38,10 @@ export const button = (label, onClick, { cls = '', ico, ...props } = {}) =>
   el('button', { type: 'button', class: `btn ${cls}`, onClick, ...props }, ico ? icon(ico, 18) : null, el('span', {}, label));
 
 const ORDER = ['moneyCents', 'energy', 'happiness', 'health', 'hunger', 'stress', 'knowledge', 'reputation', 'social', 'xp'];
+
+let moodNames = {};
+/** Nome e lado de cada emoção, para as etiquetas dizerem o que uma escolha provoca. */
+export const setMoods = (moods) => { moodNames = Object.fromEntries(moods.map((m) => [m.id, m])); };
 
 /** Etiquetas de efeito: verde é bom para você, vermelho é ruim. */
 export function effectChips(fx, names = {}) {
@@ -59,6 +63,7 @@ export function effectChips(fx, names = {}) {
   if (fx?.offer) chip(true, 'trampos', 'proposta no TrampoJá');
   for (const [key, v] of Object.entries(fx?.job ?? {})) if (v) chip(key === 'burnout' ? v < 0 : v > 0, 'work', `${v > 0 ? '+' : ''}${v} ${JOB_STATS[key].toLowerCase()}`);
   for (const [id, v] of Object.entries(fx?.affinity ?? {})) if (names[id]) chips.push(el('span', { class: `chip ${v > 0 ? 'good' : 'bad'}` }, icon('heart', 14), `${v > 0 ? '+' : ''}${v} ${names[id]}`));
+  for (const id of [fx?.mood ?? []].flat()) if (moodNames[id]) chip(moodNames[id].kind !== 'debuff', `mood_${id}`, moodNames[id].name);
   if (fx?.counters?.portions) chips.push(el('span', { class: 'chip good' }, icon('food', 14), `+${fx.counters.portions} porções`));
   return el('div', { class: 'chips' }, chips.length ? chips : el('span', { class: 'chip' }, 'Sem efeito imediato'));
 }

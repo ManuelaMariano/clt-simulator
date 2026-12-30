@@ -35,6 +35,7 @@ async function main() {
       if (ui.tour) return;
       if (e.key.toLowerCase() === 'c') ui.togglePhone();
       if (e.key.toLowerCase() === 'p') ui.autopilot();
+      if (e.key.toLowerCase() === 'e') ui.moodAlbum();
       if (e.key === 'Escape' && ui.phoneOpen) ui.togglePhone(false);
     });
     ui.loading(() => ui.menu());

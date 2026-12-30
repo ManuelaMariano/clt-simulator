@@ -4,6 +4,7 @@
  * Medidas em pixels finos: cada pixel do cenário vale 2 x 2 deles.
  */
 import { LOOKS, OUTFITS, shade } from './look.js';
+import { LIMITS } from './gameState.js';
 
 export const FINE = 2;
 /** Tamanho do quadro de um personagem e onde ficam os pés dentro dele. */
@@ -33,14 +34,14 @@ export function dirOf(dx, dy, fallback = 0) {
 }
 
 /** Do mais urgente ao mais leve: só um estado aparece por vez. */
-export const MOODS = ['doente', 'fome', 'sono', 'estressado', 'cansado', 'triste', 'feliz', 'normal'];
+export const MOODS = ['doente', 'fome', 'sono', 'estressado', 'cansado', 'triste', 'confuso', 'apaixonado', 'motivado', 'feliz', 'normal'];
 export function moodOf(a) {
-  if (a.health <= 25) return 'doente';
-  if (a.hunger >= 75) return 'fome';
-  if (a.energy <= 12) return 'sono';
-  if (a.stress >= 70) return 'estressado';
-  if (a.energy <= 28) return 'cansado';
-  if (a.happiness <= 30) return 'triste';
+  if (a.health < LIMITS.healthLow) return 'doente';
+  if (a.hunger > LIMITS.hungry) return 'fome';
+  if (a.energy < LIMITS.energyOut) return 'sono';
+  if (a.stress > LIMITS.stressed) return 'estressado';
+  if (a.energy <= LIMITS.energyLow) return 'cansado';
+  if (a.happiness <= LIMITS.sad) return 'triste';
   return a.happiness >= 65 ? 'feliz' : 'normal';
 }
 
@@ -254,7 +255,7 @@ export function paintPerson(look, { dir = 0, pose = 'parado', frame = 0, mood = 
   }
 
   // ---------- Cabeça
-  const nod = (p.nod ?? 0) + slump * 0.8;
+  const nod = (p.nod ?? 0) + slump * (mood === 'triste' ? 1.5 : 0.8);
   const [hx, hy0] = def.headOnly ? [0, -HEAD.ry] : at(sway * 0.3, chest(top) + 0.8 + nod * 0.4, top + HEAD.ry + 0.4 - nod * 0.7 - breath * 0);
   const hy = Math.round(hy0 + breath);
   const cx = Math.round(hx);
@@ -351,13 +352,16 @@ function face(R, on, { skin, mood, blink, look, hair }) {
         const px = narrow ? x + (look2 > 0 ? 1 : 0) : x + 1 + (look2 > 0 ? 1 : look2 < 0 ? -1 : 0);
         R.rect(px, y, narrow ? 1 : 2, half ? 2 : 4, INK);
         if (!half) R.set(px, y, narrow ? INK : '#8f86b8');
+        // Coração no lugar da pupila, e brilho extra em quem acordou para vencer
+        if (mood === 'apaixonado' && !narrow) { R.rect(x, y, 4, 4, '#ffffff'); R.rect(x, y, 4, 2, '#ef476f'); R.rect(x + 1, y + 2, 2, 1, '#ef476f'); R.set(x + 1, y, '#ff8fb8'); }
+        if (mood === 'motivado' && !narrow) R.rect(px, y, 2, 1, '#ffc93c');
       }
       if (half || mood === 'doente') R.rect(x, y + (half ? 2 : 4), w, 1, shade(skin, 0.7));
     }
     // Sobrancelhas: é nelas que a emoção aparece primeiro
     const by = y - 3, inner = i ? 0 : w - 1, outer = i ? w - 1 : 0;
-    const slope = mood === 'estressado' ? 1 : ['triste', 'doente', 'fome'].includes(mood) ? -1 : 0;
-    for (let k = 0; k < w; k++) { const t = Math.abs(k - outer) / Math.max(1, Math.abs(inner - outer)); R.rect(x + k, by + (slope > 0 ? Math.round(t) : slope < 0 ? 1 - Math.round(t) : mood === 'feliz' ? -1 : 0), 1, 1, brow); }
+    const slope = ['estressado', 'motivado'].includes(mood) ? 1 : ['triste', 'doente', 'fome'].includes(mood) ? -1 : 0;
+    for (let k = 0; k < w; k++) { const t = Math.abs(k - outer) / Math.max(1, Math.abs(inner - outer)); R.rect(x + k, by + (slope > 0 ? Math.round(t) : slope < 0 ? 1 - Math.round(t) : ['feliz', 'apaixonado'].includes(mood) || (mood === 'confuso' && i) ? -1 : mood === 'confuso' ? 1 : 0), 1, 1, brow); }
   });
   if (!seen.length) return;
   // De perfil, o nariz aparece no contorno
@@ -368,6 +372,9 @@ function face(R, on, { skin, mood, blink, look, hair }) {
     const INK = look.skin > 3 ? '#e08a94' : '#1b1033';
     const w = md > 0.6 ? 1 : 0, x = Math.round(mx), y = Math.round(my);
     if (mood === 'feliz') { R.rect(x - 2 - w, y - 1, 4 + w * 2, 1, INK); R.rect(x - 1 - w, y, 2 + w * 2, 1, '#ffffff'); R.rect(x - 1, y + 1, 2 + w, 1, '#c43a5b'); }
+    else if (mood === 'motivado') { R.rect(x - 2 - w, y - 1, 4 + w * 2, 2, INK); R.rect(x - 1 - w, y - 1, 2 + w * 2, 1, '#ffffff'); }
+    else if (mood === 'apaixonado') { R.rect(x - 1 - w, y, 2 + w * 2, 1, INK); R.set(x - 2 - w, y - 1, INK); R.set(x + 1 + w, y - 1, INK); }
+    else if (mood === 'confuso') { R.rect(x - 1 - w, y, 2, 1, INK); R.rect(x + 1 - w, y - 1, 1 + w, 1, INK); }
     else if (mood === 'triste' || mood === 'doente') { R.rect(x - 1 - w, y, 2 + w * 2, 1, INK); R.set(x - 2 - w, y + 1, INK); R.set(x + 1 + w, y + 1, INK); }
     else if (mood === 'estressado') { R.rect(x - 2 - w, y - 1, 4 + w * 2, 3, INK); for (let k = -1 - w; k < 1 + w; k++) R.set(x + k, y, k % 2 ? '#ffffff' : '#cfc3ea'); }
     else if (mood === 'fome') { for (let k = -2 - w; k < 2 + w; k++) R.set(x + k, y + (Math.abs(k) % 2), INK); }
@@ -377,7 +384,7 @@ function face(R, on, { skin, mood, blink, look, hair }) {
   }
   for (const s of [-1, 1]) {
     const [bx, by, d] = on(s * 0.78, -0.42);
-    if (d > 0.35 && ['feliz', 'normal'].includes(mood)) R.rect(bx - 1, by, 2, 1, mixHex(skin, '#ff5d7a', mood === 'feliz' ? 0.5 : 0.25));
+    if (d > 0.35 && ['feliz', 'normal', 'apaixonado', 'motivado'].includes(mood)) R.rect(bx - 1, by, 2, mood === 'apaixonado' ? 2 : 1, mixHex(skin, '#ff5d7a', mood === 'normal' ? 0.25 : 0.5));
     if (d > 0.35 && mood === 'triste' && s < 0) { R.rect(bx, by - 3, 1, 3, '#7fd1ff'); }
   }
   if (look.acc === 1 || glasses) {

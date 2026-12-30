@@ -28,6 +28,8 @@ export function startMood(s, id) {
 export function clearExpired(s) { for (const id of Object.keys(s.moods.until)) if (!timeLeft(s, id)) delete s.moods.until[id]; }
 
 // ---------- Regras: cada uma devolve a intensidade, de 0 (não vale) a 3
+/** Vida social abaixo disto já faz falta. Abaixo de LIMITS.lonely, dói a cada período. */
+const ALONE = 35;
 const high = (v, ...cuts) => cuts.filter((c) => v >= c).length;
 const low = (v, ...cuts) => cuts.filter((c) => v <= c).length;
 const lateBills = (s) => s.bills.filter((b) => !b.paid && b.late).length;
@@ -60,13 +62,13 @@ const RULES = {
   desesperado: (s) => { const n = lateBills(s); return n ? (n >= 3 ? 3 : 2) : 0; },
   na_bad: (s) => low(s.attrs.happiness, LIMITS.sad, LIMITS.verySad - 1, 9),
   coracao_partido: (s) => lasting(s, 'coracao_partido') && 2,
-  solitario: (s) => low(s.attrs.social, 29, LIMITS.lonely - 1, 9),
+  solitario: (s) => low(s.attrs.social, ALONE - 1, LIMITS.lonely - 1, 9),
   cansado: (s) => (s.attrs.energy >= LIMITS.energyOut ? low(s.attrs.energy, LIMITS.energyLow, 20) : 0),
   preocupado: (s) => (lateBills(s) ? 0 : billWorry(s)),
   ressaca: (s) => lasting(s, 'ressaca'),
   arrependido: (s) => lasting(s, 'arrependido'),
   frustrado: (s) => lasting(s, 'frustrado'),
-  bateria_social: (s) => (s.attrs.social >= 30 ? lasting(s, 'bateria_social') : 0),
+  bateria_social: (s) => (s.attrs.social >= ALONE ? lasting(s, 'bateria_social') : 0),
   apaixonado: (s) => lasting(s, 'apaixonado') && 2,
   realizado: (s) => lasting(s, 'realizado') && 2,
   empolgado: (s) => (s.attrs.happiness > LIMITS.sad ? lasting(s, 'empolgado') : 0),
@@ -123,6 +125,7 @@ const SLEEP = [{ mood: 'fome', when: (a) => a.hunger > 75, energy: -10 }, { mood
 /** Ao virar o dia. Leve de propósito, e com teto na soma. */
 const NIGHT = {
   desesperado: (s) => ({ stress: Math.min(9, lateBills(s) * 3) }),
+  solitario: (s) => (s.attrs.social >= LIMITS.lonely ? { happiness: -4 } : {}),
   tranquilo: () => ({ stress: -1 }), pos_role: () => ({ stress: -1 }), economizou: () => ({ stress: -1 }),
   apaixonado: () => ({ happiness: 2 }), realizado: () => ({ happiness: 1 }), empolgado: () => ({ happiness: 1 }),
   coracao_partido: () => ({ happiness: -2 }), arrependido: () => ({ happiness: -1 }), frustrado: () => ({ happiness: -1 }),
@@ -133,12 +136,15 @@ const add = (out, fx) => { for (const [k, v] of Object.entries(fx)) out[k] = (ou
 /** Desgaste de um período inteiro, somando tudo o que pesa agora. */
 export const periodEffects = (s) => PERIOD.filter((r) => r.when(s.attrs)).reduce((out, r) => add(out, r.fx), {});
 export const sleepLoss = (s) => SLEEP.filter((r) => r.when(s.attrs)).reduce((t, r) => t + r.energy, 0);
-/** Efeitos da virada do dia. Bônus e tristezas somados nunca passam do teto; o peso das contas atrasadas é à parte. */
+/** Penas à parte do teto: contas atrasadas e solidão. */
+const HEAVY = ['desesperado', 'solitario'];
+/** Efeitos da virada do dia. Bônus e tristezas somados nunca passam do teto; contas atrasadas e solidão são à parte. */
 export function nightEffects(s, data) {
   const soft = {};
-  for (const [id, fx] of Object.entries(NIGHT)) if (id !== 'desesperado' && RULES[id](s, data)) add(soft, fx(s));
+  for (const [id, fx] of Object.entries(NIGHT)) if (!HEAVY.includes(id) && RULES[id](s, data)) add(soft, fx(s));
   for (const k of Object.keys(soft)) soft[k] = Math.min(NIGHT_CAP, Math.max(-NIGHT_CAP, soft[k]));
-  return add(soft, NIGHT.desesperado(s));
+  for (const id of HEAVY) if (RULES[id](s, data)) add(soft, NIGHT[id](s));
+  return soft;
 }
 
 const EFFORT = ['trabalho', 'propria', 'extra', 'estudo', 'treino'];

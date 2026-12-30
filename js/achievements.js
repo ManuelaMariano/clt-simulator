@@ -15,7 +15,7 @@ export const RULES = {
   guerreiro_clt: (s) => s.job.streak >= 10,
   banco_ama: (s) => s.card.everMaxed || availableLimit(s) === 0,
   fitness_janeiro: (s) => ended(s) && s.gym && c(s, 'gym') === 1,
-  lenda_onibus: (s) => c(s, 'missedBus') >= 3,
+  lenda_onibus: (s) => c(s, 'missedBus') >= 2,
   so_se_vive: (s) => (s.stats.byCategory.lazer ?? 0) > 50000,
   adulto_funcional: (s) => ended(s) && s.stats.lateBills === 0 && s.bills.every((b) => b.paid),
   centavos: (s) => ended(s) && s.moneyCents >= 0 && s.moneyCents <= 100,

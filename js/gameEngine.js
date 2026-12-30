@@ -19,10 +19,10 @@ import { random, randomInt } from './rng.js';
 const fail = (reason) => ({ ok: false, reason });
 
 export const POSTS = [
-  { id: 'look', text: 'Foto do look (espelho do elevador)', effects: { social: 5, happiness: 4 } },
-  { id: 'indireta', text: 'Indireta misteriosa às 23h', effects: { social: 7, happiness: 2, stress: 4 } },
+  { id: 'look', text: 'Foto do look (espelho do elevador)', effects: { social: 2, happiness: 3 } },
+  { id: 'indireta', text: 'Indireta misteriosa às 23h', effects: { social: 3, happiness: 2, stress: 4 } },
   { id: 'gratidao', text: '"Gratidão pelo aprendizado" no perfil profissional', effects: { reputation: 3, happiness: -2 } },
-  { id: 'meme', text: 'Meme sobre boleto', effects: { social: 4, happiness: 6, stress: -2 } },
+  { id: 'meme', text: 'Meme sobre boleto', effects: { social: 1, happiness: 4, stress: -2 } },
 ];
 
 export class Game {
@@ -461,7 +461,7 @@ export class Game {
       energy: Math.max(5, sleep), hunger: 7 - (home.lunchHome ?? 0), health: -2 + perkSum(s, data, 'sleepHealth'),
       stress: -4 + perkSum(s, data, 'dailyStress') + (home.dailyStress ?? 0) + (night.stress ?? 0),
       happiness: (leisure ? -2 : s.personality === 'economico' ? -7 : -5) + perkSum(s, data, 'dailyHappiness') + (night.happiness ?? 0),
-      social: -2 + (home.dailySocial ?? 0),
+      social: -3 + (home.dailySocial ?? 0),
     });
     career.checkFiring(s, data);
 

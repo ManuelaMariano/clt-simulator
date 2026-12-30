@@ -92,8 +92,8 @@ function migrateV2(old, data) {
   return s;
 }
 
-/** Passo novo de quem parou no meio do tutorial: relógio e emoções entraram entre os passos antigos. */
-const newStep = (i) => (i <= 1 ? i : i <= 5 ? i + 1 : i + 4);
+/** Passo novo de quem parou no meio do tutorial: relógio, emoções e convites entraram entre os passos antigos. */
+const newStep = (i) => (i <= 1 ? i : i <= 5 ? i + 1 : i <= 13 ? i + 4 : i + 5);
 
 /**
  * Versão 3 para 4: emoções, convites e números da retrospectiva. Nada do que já existia muda, nem o modo da partida:

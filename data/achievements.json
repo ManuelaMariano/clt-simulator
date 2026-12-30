@@ -4,7 +4,7 @@
   {"id":"guerreiro_clt","name":"Guerreiro da CLT","desc":"Trabalhar dez expedientes seguidos sem faltar","rarity":"incomum","icon":"work"},
   {"id":"banco_ama","name":"O banco me ama","desc":"Usar todo o limite do cartão","rarity":"rara","icon":"card"},
   {"id":"fitness_janeiro","name":"Fitness de janeiro","desc":"Treinar uma única vez e terminar o mês pagando a academia","rarity":"incomum","icon":"health"},
-  {"id":"lenda_onibus","name":"Lenda do transporte público","desc":"Perder o ônibus três vezes","rarity":"incomum","icon":"bus"},
+  {"id":"lenda_onibus","name":"Lenda do transporte público","desc":"Perder o ônibus duas vezes","rarity":"incomum","icon":"bus"},
   {"id":"so_se_vive","name":"Só se vive uma vez","desc":"Gastar mais de R$ 500 em lazer","rarity":"incomum","icon":"party"},
   {"id":"adulto_funcional","name":"Adulto funcional","desc":"Pagar todas as contas do mês em dia","rarity":"rara","icon":"star"},
   {"id":"centavos","name":"Investidor de centavos","desc":"Terminar o mês com até R$ 1 na conta","rarity":"lendaria","icon":"money"},

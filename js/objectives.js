@@ -41,15 +41,23 @@ function careerPoints(s) {
   return clamp((s.stats.counters.interviews ?? 0) * 35, 0, 90);
 }
 
-/** De 0 a 1000: dinheiro 250, bem-estar 200 (corpo, cabeça e vida social), contas 150, carreira 150 e objetivos 250, ajustados pela dificuldade. */
+/** Média do mês entre o dia final e todos os outros: um fim de semana bom não apaga três semanas ruins. */
+function wellbeing(state) {
+  const of = (a) => (a.happiness * 1.5 + a.social * 1.5 + a.health + a.energy * 0.5 + (100 - a.stress)) / 5.5;
+  const days = state.history.map((h) => h.attrs).filter(Boolean);
+  const month = days.length ? days.reduce((t, a) => t + of(a), 0) / days.length : of(state.attrs);
+  return (month * 0.6 + of(state.attrs) * 0.4) / 100;
+}
+
+/** De 0 a 1000: dinheiro 200, bem-estar 250 (felicidade e vida social pesam mais), contas 150, carreira 150 e objetivos 250, ajustados pela dificuldade. */
 export function scoreOf(state) {
-  const { attrs: a, stats } = state;
+  const { stats } = state;
   const gain = netWorth(state) - (stats.startNetCents ?? stats.startMoneyCents);
   const unpaid = state.bills.filter((b) => !b.paid).length;
   const done = state.objectives.filter((id) => OBJECTIVES[id]?.done(state));
   const parts = {
-    dinheiro: Math.round(clamp(70 + (gain / Math.max(stats.salaryCents, 150000)) * 260, 0, 250)),
-    'bem-estar': Math.round(((a.happiness + a.health + a.energy + (100 - a.stress) + a.social) / 500) * 200),
+    dinheiro: Math.round(clamp(60 + (gain / Math.max(stats.salaryCents, 150000)) * 210, 0, 200)),
+    'bem-estar': Math.round(wellbeing(state) * 250),
     contas: clamp(150 - stats.lateBills * 40 - unpaid * 50, 0, 150),
     carreira: careerPoints(state),
     objetivos: Math.round((done.length / Math.max(1, state.objectives.length)) * 250),

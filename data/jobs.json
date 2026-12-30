@@ -264,7 +264,7 @@
   },
   "plr": {
    "name": "Participação nos lucros",
-   "desc": "Cai nos meses 6 e 12, conforme a produtividade.",
+   "desc": "Cai nos meses 6 e 12. Em um mês só, serve de esperança.",
    "optional": true
   },
   "comissao": {

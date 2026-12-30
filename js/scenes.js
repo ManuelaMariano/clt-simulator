@@ -208,7 +208,7 @@ export function placeName(state, id) {
 
 const POSE_LOW = new Set(['sentar', 'digitar', 'escrever', 'ler', 'brindar']);
 /** Sinal curto do que a pessoa está sentindo. Só um por vez, na prioridade de moodOf. */
-const SIGNS = { doente: 'sick', fome: 'food', sono: 'moon', estressado: 'stress', cansado: 'energy', triste: 'sad' };
+const SIGNS = { doente: 'sick', fome: 'food', sono: 'zzz', estressado: 'stress', cansado: 'energy', triste: 'sad', confuso: 'question', apaixonado: 'heart', motivado: 'star' };
 function drawSign(ctx, [x, y], name) {
   const px = Math.round(x) + 6, py = Math.round(y) - 12;
   ctx.fillStyle = '#1b1033'; ctx.fillRect(px + 1, py - 1, 12, 16); ctx.fillRect(px - 1, py + 1, 16, 12); ctx.fillRect(px, py, 14, 14); ctx.fillRect(px - 2, py + 13, 4, 4);

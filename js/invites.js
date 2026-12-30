@@ -101,7 +101,7 @@ function goEffects(def, item, how) {
   const out = { ...base, affinity: { ...base.affinity }, counters: { roles: 1 }, periods: 1 };
   let cents = cost;
   if (how === 'wild') {
-    const { mood, extra = {} } = WILD[def.wild];
+    const { mood, extra = {} } = WILD[def.wild] ?? {};
     cents = Math.round((cost * 1.7) / 100) * 100;
     out.happiness = Math.round(out.happiness * 1.35);
     out.social = Math.round((out.social ?? 0) * 1.2);

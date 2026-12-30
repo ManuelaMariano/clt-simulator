@@ -1,7 +1,8 @@
 /** O celular do jogador e seus dez aplicativos. */
 import { avatar, el, button, effectChips } from './dom.js';
 import { icon } from './art.js';
-import { agendaOf, PERIODS, WEEKDAYS, weekdayOf } from './calendar.js';
+import { agendaOf, clockOf, PERIODS, WEEKDAYS, weekdayOf } from './calendar.js';
+import { inviteOf, inviteTitle, whenText } from './invites.js';
 import * as eco from './economy.js';
 import { POSTS } from './gameEngine.js';
 import { expectedGrade } from './gameState.js';
@@ -20,7 +21,7 @@ export const APPS = [
 /** Dica curta da primeira visita a cada aplicativo. Banco e ZapZap são ensinados no tutorial; aqui é o reforço para quem pulou. */
 export const APP_TIPS = {
   banco: 'Seus boletos ficam em Conta, na parte de Contas. Toque em Pagar antes do vencimento e confira no Extrato.',
-  zap: 'Para chamar alguém, não precisa esperar mensagem: desça até Contatos, escolha a pessoa e toque em Chamar para sair.',
+  zap: 'Convites chegam aqui e esperam a sua resposta. Para chamar alguém, não precisa esperar mensagem: desça até Contatos, escolha a pessoa e toque em Chamar para sair.',
   fome: 'Peça comida sem gastar período. Sai mais caro que cozinhar, mas a fome não espera.',
   loja: 'Compre no débito ou parcele no cartão. Tudo chega em até 3 dias, e várias coisas dão bônus.',
   trampos: 'Vagas, entrevistas, propostas e bicos moram aqui. As respostas demoram alguns dias.',
@@ -60,7 +61,7 @@ export class Phone {
 
   badge(id) {
     const { s } = this;
-    if (id === 'zap') return s.chat.inbox.length;
+    if (id === 'zap') return s.chat.inbox.length + s.invites.inbox.length;
     if (id === 'banco') return eco.urgentBills(s).length;
     if (id === 'trampos') return marketBadge(s);
     if (id === 'faculdade' && s.study.active) return this.data.config.exams[s.day] || this.data.config.exams[s.day + 1] ? 1 : 0;
@@ -69,8 +70,8 @@ export class Phone {
 
   render() {
     const { s } = this;
-    const clock = ['08:00', '14:00', '20:00', '23:59'][s.period];
-    const status = el('div', { class: 'phone-status' }, el('span', {}, clock), el('span', {}, `Dia ${s.day}`));
+    const { time, weekday, day } = clockOf(s);
+    const status = el('div', { class: 'phone-status' }, el('span', { class: 'phone-clock' }, time), el('span', {}, `${weekday.slice(0, 3).toLowerCase()}, dia ${day}`));
     const body = this.app ? this[this.app]() : this.home();
     const title = this.app ? APPS.find((a) => a[0] === this.app)[1] : null;
     return [status, title ? el('header', { class: 'app-bar' }, el('button', { type: 'button', class: 'back', 'aria-label': 'Voltar', onClick: () => { if (this.view) this.open(this.app); else this.open(null); } }, '‹'), icon(this.app, 20), el('h2', {}, title)) : null,
@@ -85,10 +86,11 @@ export class Phone {
   }
 
   notification(n) {
+    const { s } = this;
     const bill = n.bill && this.s.bills.find((b) => b.id === n.bill);
     const done = n.bill && (!bill || bill.paid);
     const kind = done ? 'paga' : bill ? eco.billStatus(this.s, bill).id : '';
-    return el('li', {}, el('button', { type: 'button', class: kind, onClick: () => (n.bill ? this.openBill(n.bill) : this.open(n.app)) }, icon(done ? 'check' : n.app, 18), el('span', {}, done ? `Quitada: ${bill?.name ?? n.text.split(': ').at(-1)}` : this.ui.game.say(n.text))));
+    return el('li', {}, el('button', { type: 'button', class: kind, onClick: () => (n.bill ? this.openBill(n.bill) : this.open(n.app, n.invite && s.invites.inbox.some((i) => i.id === n.invite) ? { invite: n.invite } : null)) }, icon(done ? 'check' : n.app, 18), el('span', {}, done ? `Quitada: ${bill?.name ?? n.text.split(': ').at(-1)}` : this.ui.game.say(n.text))));
   }
 
   home() {
@@ -172,6 +174,8 @@ export class Phone {
     const { s, ui, data } = this;
     const names = namesOf(s, data);
     const say = (t) => ui.game.say(t);
+    if (this.view?.invite) return this.inviteView(names);
+    if (this.view?.plan) return this.planView(names);
     if (this.view?.chat) {
       const chat = data.chats.find((c) => c.id === this.view.chat);
       if (!s.chat.inbox.some((c) => c.id === chat.id) && !this.view.answer) { this.view = null; return this.zap(); }
@@ -194,11 +198,60 @@ export class Phone {
         el('h3', {}, 'Histórico'), rel.history.length ? el('ul', { class: 'plain' }, rel.history.slice(0, 6).map((h) => el('li', {}, `Dia ${h.day}: ${say(h.text)} `, el('b', { class: h.amount < 0 ? 'neg' : 'pos' }, `${h.amount > 0 ? '+' : ''}${h.amount}`)))) : el('p', { class: 'muted' }, 'Vocês ainda não têm história neste mês.')];
     }
     return [
+      s.invites.inbox.length ? [el('h3', { class: 'first' }, 'Convites para você'), s.invites.inbox.map((i) => { const def = inviteOf(data, i.id); return el('button', { type: 'button', class: 'row chat-row unread', data: { invite: i.id }, onClick: () => this.open('zap', { invite: i.id }) }, this.face(def.from), el('div', { class: 'grow' }, el('strong', {}, names[def.from] ?? GROUPS[def.from]), el('small', {}, `${def.title}, ${whenText(s, i)}`)), el('b', { class: 'badge' }, '!')); })] : null,
+      s.invites.plans.length ? [el('h3', {}, 'Combinados'), s.invites.plans.map((p) => el('button', { type: 'button', class: 'row chat-row', data: { plan: p.id }, onClick: () => this.open('zap', { plan: p.id }) }, icon('calendario', 36), el('div', { class: 'grow' }, el('strong', {}, inviteTitle(data, p)), el('small', {}, whenText(s, p)))))] : null,
+      s.invites.inbox.length || s.invites.plans.length ? el('h3', {}, 'Conversas') : null,
       s.chat.inbox.length ? s.chat.inbox.map((m) => { const chat = data.chats.find((c) => c.id === m.id); const npc = ui.game.person(chat.from); return el('button', { type: 'button', class: 'row chat-row unread', onClick: () => this.open('zap', { chat: chat.id }) }, npc ? avatar(npc.look) : icon('chat', 36), el('div', { class: 'grow' }, el('strong', {}, names[chat.from] ?? GROUPS[chat.from]), el('small', {}, say(chat.messages.at(-1)))), el('b', { class: 'badge' }, chat.messages.length)); }) : el('p', { class: 'muted center' }, 'Nenhuma mensagem nova. O silêncio é um luxo.'),
       el('h3', {}, 'Contatos'),
       el('p', { class: 'muted' }, 'Toque em alguém para conversar ou chamar para sair. Não precisa esperar mensagem.'),
       ui.game.contacts().map((n) => el('button', { type: 'button', class: 'row chat-row', data: { npc: n.id }, onClick: () => this.open('zap', { npc: n.id }) }, avatar(n.look), el('div', { class: 'grow' }, el('strong', {}, n.name), el('small', {}, mood(s.npcs[n.id].affinity))), el('span', { class: 'aff' }, icon('heart', 14), String(s.npcs[n.id].affinity)))),
     ];
+  }
+
+  face(from) { const npc = this.ui.game.person(from); return npc ? avatar(npc.look) : icon('chat', 36); }
+
+  /** Convite que chegou: mensagem, quando é, quanto custa, o que muda e as respostas. Nada acontece antes da resposta. */
+  inviteView(names) {
+    const { s, ui, data } = this;
+    const say = (t) => ui.game.say(t);
+    const { invite: id, talk = [], done } = this.view;
+    const def = inviteOf(data, id);
+    const chat = [el('h3', { class: 'chat-name' }, names[def.from] ?? GROUPS[def.from]), el('div', { class: 'bubbles' }, def.messages.map((m) => el('p', { class: 'in' }, say(m))), talk.map(([mine, answer]) => [el('p', { class: 'out' }, say(mine)), el('p', { class: 'in' }, answer)]))];
+    if (done) return [chat, effectChips(done.effects, names), done.plan ? this.guests(id) : null, button('Voltar às conversas', () => this.open('zap'), { cls: 'small wide' })];
+    const view = ui.game.inviteOptions(id);
+    if (!view) { this.view = null; return this.zap(); }
+    const { item, cents, preview, when, clash, options } = view;
+    const how = cents > s.moneyCents ? ' Hoje seu saldo não cobre: iria para o cartão.' : '';
+    const answer = (o) => ui.run(() => ui.game.replyInvite(id, o.key), { quiet: true, sfx: 'phone', then: (res) => {
+      const next = [...talk, [o.text, res.text]];
+      this.view = { invite: id, talk: next, done: ['yes', 'no'].includes(o.key) ? { effects: { ...res.effects, mood: res.mood }, plan: !!res.plan } : null };
+      ui.renderPhone();
+      ui.phoneBox.querySelector('.replies, .phone-body > .btn')?.scrollIntoView({ block: 'nearest' });
+    } });
+    return [chat, el('div', { class: 'offer' }, el('strong', {}, item.cheap ? def.cheap.title : def.title), el('span', {}, `${when[0].toUpperCase()}${when.slice(1)}`), el('span', {}, `${cents ? formatMoney(cents) : 'De graça'}, pago só no dia, e 1 período.${how}`), clash ? el('span', { class: 'why' }, clash) : null, el('small', {}, 'Se você for:'), effectChips(preview, names)),
+      el('div', { class: 'replies' }, options.map((o) => el('button', { type: 'button', class: 'reply', disabled: !o.ok, data: { reply: o.key }, onClick: () => answer(o) }, el('span', {}, o.text), o.preview ? effectChips(o.preview, names) : null, o.ok ? null : el('small', { class: 'why' }, o.reason))))];
+  }
+
+  /** Quem dá para levar em um combinado. */
+  guests(id) {
+    const { ui, s } = this;
+    const list = ui.game.guestOptions(id);
+    const plan = s.invites.plans.find((p) => p.id === id);
+    if (plan?.guest) return el('p', { class: 'pos' }, `${ui.game.person(plan.guest).name} vai com você.`);
+    if (!list.length) return null;
+    return [el('h3', {}, 'Levar alguém junto'), list.map((g) => el('div', { data: { guest: g.id } }, this.act(ui.game.person(g.id).name, () => ui.game.inviteGuest(id, g.id), { ok: g.ok, reason: g.reason, cls: 'small wide', quiet: true, sfx: 'phone', then: (res) => { this.view = { plan: id, text: res.text }; ui.renderPhone(true); } })))];
+  }
+
+  planView() {
+    const { s, ui, data } = this;
+    const { plan: id, text } = this.view;
+    const plan = s.invites.plans.find((p) => p.id === id);
+    if (!plan) return [el('p', { class: 'result' }, text ?? 'Esse combinado já passou.'), button('Voltar às conversas', () => this.open('zap'), { cls: 'small wide' })];
+    const def = inviteOf(data, id);
+    const cents = plan.cheap ? def.cheap.cents : def.cents;
+    return [el('div', { class: 'offer' }, el('strong', {}, inviteTitle(data, plan)), el('span', {}, whenText(s, plan)), el('span', {}, cents ? `Cerca de ${formatMoney(cents)}, pago no dia` : 'De graça'), el('small', {}, 'Na hora marcada, o jogo pergunta como você vai.')),
+      text ? el('div', { class: 'bubbles' }, el('p', { class: 'in' }, text)) : null, this.guests(id),
+      this.act('Desmarcar', () => ui.game.cancelPlan(id), { cls: 'small wide ghost', quiet: true, sfx: 'phone', confirm: 'Desmarcar agora pesa um pouco na amizade. Furar na hora pesa mais.', then: (res) => { this.view = { plan: id, text: res.text }; ui.renderPhone(true); } }), button('Voltar às conversas', () => this.open('zap'), { cls: 'small wide' })];
   }
 
   /** O que o convite custa de verdade, já com personalidade e modificadores. */
@@ -230,7 +283,7 @@ export class Phone {
         this.act(`Pagar ${formatMoney(total)} no crédito`, () => ui.game.buy(item.id, 'credit', n), { ok: eco.availableLimit(s) >= total, reason: `Limite disponível: ${formatMoney(eco.availableLimit(s))}.`, cls: 'wide', ...buy('credit', n) })];
     }
     const own = (i) => s.items.includes(i.id);
-    return data.items.filter((i) => !i.life || s.mode !== 'desafio').map((i) => {
+    return data.items.filter((i) => !i.life || own(i)).map((i) => {
       const coming = s.deliveries.find((d) => d.item === i.id);
       const returned = s.purchases.some((p) => p.item === i.id && p.returnedMonth === s.month);
       const right = own(i) && i.life ? el('span', { class: 'tag' }, 'É seu') : own(i) ? (canReturn(s, i.id) ? this.act('Devolver', () => ui.game.returnItem(i.id), { confirm: `Devolver ${i.name}? O valor volta para você.`, done: 'Devolvido. O dinheiro voltou.' }) : el('span', { class: 'tag' }, 'É seu')) : coming ? el('span', { class: 'tag' }, 'A caminho') : returned ? el('span', { class: 'tag' }, 'Devolvido') : button('Ver', () => this.open('loja', { item: i.id }), { cls: 'small' });
@@ -251,9 +304,9 @@ export class Phone {
       cells.push(el('button', { type: 'button', class: `cell ${d < s.day ? 'past' : ''} ${d === s.day ? 'today' : ''} ${d === day ? 'sel' : ''}`, 'aria-label': `Dia ${d}, ${types.length ? types.join(', ') : 'livre'}`, onClick: () => { this.view = { day: d }; this.ui.renderPhone(); } }, String(d), el('i', {}, types.slice(0, 3).map((t) => el('b', { class: `dot ${t}` })))));
     }
     const list = agendaOf(s, data, day);
-    return [s.objectives.length && s.mode === 'desafio' ? el('div', { class: 'objectives' }, el('h3', {}, 'Objetivos do mês'), el('ul', { class: 'plain checks' }, s.objectives.map((id) => { const ok = OBJECTIVES[id].done(s); return el('li', { class: ok ? 'pos' : '' }, `${ok ? '✓' : '○'} ${OBJECTIVES[id].text}`); }))) : null, el('div', { class: 'calendar' }, WEEKDAYS.map((w) => el('small', {}, w.slice(0, 3))), cells), el('h3', {}, `Dia ${day}, ${WEEKDAYS[weekdayOf(s.month, day)].toLowerCase()}`),
+    return [s.objectives.length ? el('div', { class: 'objectives' }, el('h3', {}, 'Objetivos do mês'), el('ul', { class: 'plain checks' }, s.objectives.map((id) => { const ok = OBJECTIVES[id].done(s); return el('li', { class: ok ? 'pos' : '' }, `${ok ? '✓' : '○'} ${OBJECTIVES[id].text}`); }))) : null, el('div', { class: 'calendar' }, WEEKDAYS.map((w) => el('small', {}, w.slice(0, 3))), cells), el('h3', {}, `Dia ${day}, ${WEEKDAYS[weekdayOf(s.month, day)].toLowerCase()}`),
       list.length ? el('ul', { class: 'plain' }, list.map((a) => el('li', {}, el('b', { class: `dot ${a.type}` }), ` ${a.text}${a.paid ? ' (pago)' : ''}`))) : el('p', { class: 'muted' }, 'Nada marcado. Suspeito.'),
-      el('p', { class: 'legend' }, [['trabalho', 'trabalho'], ['folga', 'folga especial'], ['conta', 'conta'], ['pagamento', 'pagamento'], ['prova', 'avaliação'], ['feriado', 'feriado'], ['entrega', 'entrega']].map(([c, t]) => el('span', {}, el('b', { class: `dot ${c}` }), t)))];
+      el('p', { class: 'legend' }, [['trabalho', 'trabalho'], ['folga', 'folga especial'], ['conta', 'conta'], ['pagamento', 'pagamento'], ['prova', 'avaliação'], ['feriado', 'feriado'], ['entrega', 'entrega'], ['convite', 'combinado']].map(([c, t]) => el('span', {}, el('b', { class: `dot ${c}` }), t)))];
   }
 
   academia() {

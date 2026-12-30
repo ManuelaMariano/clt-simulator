@@ -1,15 +1,17 @@
 /** Telas, cenário e fluxo da partida. A interface só lê o estado; quem muda é o motor. */
-import { el, svg, button, effectChips } from './dom.js';
+import { el, button, effectChips, setMoods } from './dom.js';
 import { icon, drawPerson, drawDog, drawLogo, LOGO, VIEW } from './art.js';
 import { PLACES, placeName, objectName, drawScene, drawSkyline, hotspot, spawnOf, standPoint, useOf, walkTo } from './scenes.js';
 import { dirOf, hiCanvas, moodOf } from './person.js';
 import { Game } from './gameEngine.js';
 import { ATTRIBUTES, ATTR_NAMES, BAD_WHEN_HIGH } from './gameState.js';
-import { MONTHS, PERIODS, WEEKDAYS, agendaOf, hasBoss, isFlexible, isWorkday, monthOfYear, shiftPeriods, weekdayOf, yearOf } from './calendar.js';
+import { agendaOf, hasBoss, isFlexible, isWorkday, shiftPeriods } from './calendar.js';
 import { billStatus, committedThisMonth, formatMoney, urgentBills } from './economy.js';
-import { showCreator, MODE_INFO } from './creator.js';
+import { showCreator } from './creator.js';
+import { showEnding } from './endScreen.js';
+import { faceOf } from './moods.js';
+import { albumDialog, vitals } from './moodPanel.js';
 import { yearlyStats } from './endings.js';
-import { OBJECTIVES } from './objectives.js';
 import { jobTitle } from './career.js';
 import { Phone } from './phone.js';
 import { namesOf } from './people.js';
@@ -17,10 +19,11 @@ import { helpDialog } from './help.js';
 import { pickTip, tipNow } from './tips.js';
 import { Tutorial } from './tutorial.js';
 import { SAVE_MAX, SLOTS } from './saveSystem.js';
-import { downloadBlob, downloadImage, resultImage } from './shareImage.js';
+import { downloadBlob } from './shareImage.js';
 
 const RARITY = { comum: 'Comum', incomum: 'Incomum', rara: 'Rara', lendaria: 'Lendária' };
-const CATEGORY = { moradia: 'Moradia', contas: 'Contas', alimentacao: 'Alimentação', lazer: 'Lazer', compras: 'Compras', transporte: 'Transporte', saude: 'Saúde', casa: 'Casa', faculdade: 'Faculdade', familia: 'Família', juros: 'Juros e multas', negocio: 'Negócio', faltas: 'Faltas', outros: 'Outros' };
+/** Nome da partida na pausa. Os dois últimos só aparecem em partidas salvas antes da versão 3. */
+const MODE_LABEL = { desafio: 'Desafio de 30 dias', vida: 'Partida do antigo modo Vida Adulta', realidade: 'Partida do antigo modo Minha realidade' };
 const $ = (sel) => document.querySelector(sel);
 
 const PHRASES = ['Calculando quanto sobrou do salário...', 'Procurando vontade de trabalhar...', 'Parcelando a felicidade em 12 vezes...', 'Simulando um aumento que nunca vem...', 'Atualizando o saldo devedor...', 'Carregando mais uma reunião desnecessária...', 'Fingindo produtividade...', 'Esperando o PIX cair...', 'Negociando com a segunda-feira...', 'Calculando se vale a pena pedir demissão...'];
@@ -29,6 +32,7 @@ export class UI {
   constructor({ root, data, saves, settings, sound, achievements }) {
     Object.assign(this, { root, data, saves, settings, sound, achievements });
     this.game = null;
+    setMoods(data.moods);
     this.busy = false;
     this.phone = new Phone(this);
     this.live = el('div', { class: 'toasts', role: 'status', 'aria-live': 'polite' });
@@ -145,8 +149,8 @@ export class UI {
       el('h1', { class: 'logo', 'aria-label': 'CLT Simulator' }, this.logoCanvas = el('canvas', { width: LOGO.w, height: LOGO.h, 'aria-hidden': 'true' })),
       el('p', { class: 'tagline' }, 'Cansado, Liso e Tentando.'),
       el('nav', { class: 'menu-nav', 'aria-label': 'Menu principal' },
-        resume ? button(`Continuar: ${resume.state.name}, dia ${resume.state.day}`, () => this.load(resume.n), { cls: 'primary', ico: 'play' }) : null,
-        Object.entries(MODE_INFO).map(([id, [name, desc, ico]], i) => el('button', { type: 'button', class: `btn mode ${!resume && !i ? 'primary' : ''}`, data: { mode: id }, onClick: () => this.newGame(slots, id) }, icon(ico, 26), el('span', {}, name, el('small', {}, desc)))),
+        el('button', { type: 'button', class: 'btn primary play-btn', data: { play: 'new' }, onClick: () => this.newGame(slots) }, icon('play', 30), el('span', {}, 'Jogar', el('small', {}, 'Um mês, um salário e muita opinião alheia.'))),
+        resume ? button(`Continuar: ${resume.state.name}, ${resume.state.finished ? 'fim do mês' : `dia ${resume.state.day}`}`, () => this.load(resume.n), { ico: 'calendar', data: { play: 'continue' } }) : null,
         el('div', { class: 'menu-more' },
         button('Partidas salvas', () => this.slotsDialog(), { ico: 'phone' }),
         button('Conquistas', () => this.achievementsDialog(), { ico: 'reputation' }),
@@ -155,13 +159,13 @@ export class UI {
         button('Créditos', () => this.creditsDialog(), { ico: 'heart' })))));
   }
 
-  async newGame(slots, mode) {
+  async newGame(slots) {
     let slot = slots.find((s) => s.empty)?.n;
     if (!slot) {
       slot = await this.dialog((close) => [el('h2', {}, 'Os três espaços estão cheios'), el('p', {}, 'Escolha qual partida substituir. Ela será apagada quando a nova começar.'), slots.map((s) => button(s.ok ? `Espaço ${s.n}: ${s.state.name}, dia ${s.state.day}` : `Espaço ${s.n}: corrompido`, () => close(s.n), { cls: 'wide' })), button('Voltar', () => close(null), { cls: 'ghost wide' })]);
       if (!slot) return;
     }
-    showCreator(this, slot, mode);
+    showCreator(this, slot);
   }
 
   load(slot) {
@@ -189,7 +193,7 @@ export class UI {
       const importTo = async (n, full) => { if (full && !(await this.confirm('Importar aqui apaga a partida deste espaço.', 'Importar'))) return; target = n; file.click(); };
       const draw = () => list.replaceChildren(...SLOTS.map((n) => {
         const s = this.saves.load(n);
-        const head = s.ok ? [el('strong', {}, `${s.state.name} · mês ${s.state.month}, dia ${s.state.day}`), el('small', {}, `${jobTitle(s.state, this.data)} · ${formatMoney(s.state.moneyCents)} · ${this.data.config.difficulties[s.state.difficulty].name}`)] : [el('strong', {}, s.empty ? 'Espaço vazio' : 'Save corrompido'), el('small', {}, s.empty ? 'Pronto para um novo mês' : s.reason)];
+        const head = s.ok ? [el('strong', {}, `${s.state.name} · ${s.state.month > 1 ? `mês ${s.state.month}, ` : ''}${s.state.finished ? 'fim do mês' : `dia ${s.state.day}`}`), el('small', {}, `${jobTitle(s.state, this.data)} · ${formatMoney(s.state.moneyCents)} · ${this.data.config.difficulties[s.state.difficulty].name}`)] : [el('strong', {}, s.empty ? 'Espaço vazio' : 'Save corrompido'), el('small', {}, s.empty ? 'Pronto para um novo mês' : s.reason)];
         return el('div', { class: 'slot' }, el('b', { class: 'slot-n' }, n), el('div', { class: 'grow' }, head), el('div', { class: 'slot-actions' },
           s.ok ? button('Jogar', () => { close(); this.load(n); }, { cls: 'small primary' }) : null,
           s.ok ? button('Exportar', () => downloadBlob(new Blob([this.saves.exportText(s.state)], { type: 'application/json' }), `clt-simulator-espaco-${n}.json`), { cls: 'small' }) : null,
@@ -211,9 +215,15 @@ export class UI {
   helpDialog() { return helpDialog(this, { onTutorial: this.current === 'game' && !this.tour ? () => this.redoTutorial() : null }); }
 
   /** Atalho da ajuda, das dicas e dos avisos: leva à tela certa e não confirma nada. */
-  goHelp({ app, view = null, place, bill }) {
+  async goHelp({ app, view = null, place, bill, act }) {
     if (this.current !== 'game' || (this.busy && !this.playing) || this.tour) return;
-    if (place) { this.go(place); return; }
+    if (place) {
+      this.togglePhone(false);
+      await this.go(place);
+      const card = act && document.querySelector(`[data-key="act-${act}"]`);
+      if (card) { card.scrollIntoView({ block: 'center', behavior: this.still ? 'auto' : 'smooth' }); card.focus({ preventScroll: true }); }
+      return;
+    }
     this.togglePhone(true);
     if (bill) this.phone.openBill(bill); else this.phone.open(app, view);
   }
@@ -268,8 +278,8 @@ export class UI {
     this.floats = el('div', { class: 'floats', 'aria-hidden': 'true' });
     this.phoneBox = el('section', { class: 'phone', 'aria-label': 'Celular' });
     this.screen('game',
-      el('header', { class: 'hud' }),
-      el('div', { class: 'play' }, el('div', { class: 'due', role: 'status', hidden: true }), el('div', { class: 'tip', role: 'status', hidden: true }), el('div', { class: 'stage', onClick: (e) => { if (!e.target.closest('.spot')) this.skipScene(); } }, this.stage, this.spots, this.floats, el('div', { class: 'place-name' }), el('div', { class: 'skip-hint', hidden: true, 'aria-hidden': 'true' }, 'Toque para pular')), el('section', { class: 'attrs', 'aria-label': 'Atributos' }), el('nav', { class: 'map', 'aria-label': 'Lugares' }), el('section', { class: 'actions', 'aria-label': 'Atividades deste lugar' })),
+      el('div', { class: 'main-col' }, el('header', { class: 'hud' }),
+      el('div', { class: 'play' }, el('div', { class: 'due', role: 'status', hidden: true }), el('div', { class: 'tip', role: 'status', hidden: true }), el('div', { class: 'stage', onClick: (e) => { if (!e.target.closest('.spot')) this.skipScene(); } }, this.stage, this.spots, this.floats, el('div', { class: 'place-name' }), el('div', { class: 'skip-hint', hidden: true, 'aria-hidden': 'true' }, 'Toque para pular')), el('section', { class: 'attrs', 'aria-label': 'Atributos' }), el('nav', { class: 'map', 'aria-label': 'Lugares' }), el('section', { class: 'actions', 'aria-label': 'Atividades deste lugar' }))),
       el('div', { class: 'phone-wrap' }, this.phoneBox),
       el('button', { type: 'button', class: 'phone-fab', 'aria-label': 'Abrir o celular', onClick: () => this.togglePhone() }, icon('phone', 34)));
     this.#fitStage();
@@ -302,10 +312,11 @@ export class UI {
     const left = s.moneyCents - committedThisMonth(s) + (waiting ? Math.round(s.job.salaryCents * Math.min(1, Math.max(0, (s.month - 1) * 30 + this.data.config.salaryDay - s.job.startAbs) / 30)) : 0);
     const today = agendaOf(s, this.data, s.day).filter((a) => !a.paid).sort((a, b) => (b.type === 'trabalho') - (a.type === 'trabalho'));
     $('.hud').replaceChildren(
-      el('div', { class: 'date' }, el('b', {}, `Dia ${s.day}`), el('span', {}, `${WEEKDAYS[weekdayOf(s.month, s.day)]} · ${MONTHS[monthOfYear(s.month) - 1]}${s.month > 12 ? `, ano ${yearOf(s.month)}` : ''}`), el('div', { class: 'periods' }, PERIODS.map((p, i) => el('span', { class: i === s.period ? 'on' : i < s.period ? 'done' : '', 'aria-current': i === s.period ? 'time' : undefined }, icon(['sun', 'sun', 'moon'][i], 14), p)))),
+      vitals(this),
+      el('div', { class: 'hud-rest' },
       el('div', { class: 'wallet' }, el('b', {}, formatMoney(s.moneyCents)), el('small', { class: left < 0 ? 'neg' : 'pos' }, `${formatMoney(left)} ${waiting ? 'com o salário e as contas' : 'depois das contas'}`)),
       el('div', { class: 'today' }, today.length ? today.slice(0, 3).map((a) => el('span', { class: `pill ${a.type}` }, a.text)) : el('span', { class: 'pill' }, s.job.active && !hasBoss(s) ? 'Você faz seu horário' : 'Dia livre')),
-      el('div', { class: 'hud-actions' }, button('Automático', () => this.autopilot(), { cls: 'small', ico: 'play', 'aria-label': 'Piloto automático' }), button('Pausa', () => this.pause(), { cls: 'small ghost', ico: 'gear' })));
+      el('div', { class: 'hud-actions' }, button('Automático', () => this.autopilot(), { cls: 'small', ico: 'play', 'aria-label': 'Piloto automático' }), button('Pausa', () => this.pause(), { cls: 'small ghost', ico: 'gear' }))));
     $('.attrs').replaceChildren(...ATTRIBUTES.map((k) => { const v = s.attrs[k]; const bad = BAD_WHEN_HIGH.has(k) ? v >= 70 : ['knowledge'].includes(k) ? false : v <= 25; return el('div', { class: `attr ${bad ? 'alert' : ''}` }, icon(k, 20), el('span', {}, ATTR_NAMES[k]), el('b', {}, String(v)), el('div', { class: `bar ${BAD_WHEN_HIGH.has(k) ? 'inv' : ''}`, role: 'meter', 'aria-label': ATTR_NAMES[k], 'aria-valuenow': v, 'aria-valuemin': 0, 'aria-valuemax': 100 }, el('i', { style: `width:${v}%` }))); }));
     $('.map').replaceChildren(...Object.entries(PLACES).map(([id, p]) => el('button', { type: 'button', class: `place ${s.place === id ? 'on' : ''}`, data: { key: `place-${id}` }, 'aria-current': s.place === id ? 'true' : undefined, onClick: () => this.go(id) }, icon(p.icon, 22), el('span', {}, placeName(s, id)))));
     $('.place-name').textContent = placeName(s, s.place);
@@ -330,7 +341,7 @@ export class UI {
     const top = reset ? 0 : this.phoneBox.querySelector('.phone-body')?.scrollTop ?? 0;
     this.phoneBox.replaceChildren(...this.phone.render().filter(Boolean), el('button', { type: 'button', class: 'phone-close', 'aria-label': 'Fechar o celular', onClick: () => this.togglePhone(false) }, '×'));
     this.phoneBox.querySelector('.phone-body').scrollTop = top;
-    const n = this.game.state.chat.inbox.length;
+    const n = this.phone.badge('zap');
     $('.phone-fab')?.classList.toggle('ping', n > 0);
     this.tour?.check();
   }
@@ -549,6 +560,9 @@ export class UI {
       el('h3', {}, 'Patrimônio por mês'), el('div', { class: 'bars' }, months.slice(-24).map((m) => el('div', { class: 'bar-row' }, el('span', { title: m.title }, `Mês ${m.month}`), el('div', {}, el('i', { class: m.netCents < 0 ? 'minus' : '', style: `width:${Math.max(2, (Math.abs(m.netCents) / max) * 100)}%` })), el('b', {}, formatMoney(m.netCents)))))] : el('p', { class: 'muted' }, 'O histórico aparece quando o primeiro mês terminar.'), button('Fechar', () => close(), { cls: 'ghost wide' })], { cls: 'wide' });
   }
 
+  /** Janela com todas as emoções. Também abre pela tecla E. */
+  moodAlbum() { return this.tour || this.current !== 'game' ? null : albumDialog(this); }
+
   async autopilot() {
     if (this.tour || !(await this.#ready())) return;
     const s = this.game.state;
@@ -568,10 +582,10 @@ export class UI {
 
   pause() {
     if (this.tour) return null;
-    return this.dialog((close) => [el('h2', {}, 'Pausa'), el('p', {}, `${MODE_INFO[this.game.state.mode][0]}. ${this.game.state.name}, ${jobTitle(this.game.state, this.data)}. Seed: ${this.game.state.seed}`),
+    return this.dialog((close) => [el('h2', {}, 'Pausa'), el('p', {}, `${MODE_LABEL[this.game.state.mode]}. ${this.game.state.name}, ${jobTitle(this.game.state, this.data)}. Seed: ${this.game.state.seed}`),
       button('Salvar agora', () => { this.toast(this.saves.save(this.slot, this.game.state) ? 'Partida salva.' : 'O navegador bloqueou o salvamento.'); }, { cls: 'wide', ico: 'star' }),
       button('Exportar partida', () => downloadBlob(new Blob([this.saves.exportText(this.game.state)], { type: 'application/json' }), `clt-simulator-${this.slot}.json`), { cls: 'wide', ico: 'phone' }),
-      button('Histórico', () => this.historyDialog(), { cls: 'wide', ico: 'calendar' }), button('Conquistas', () => this.achievementsDialog(), { cls: 'wide', ico: 'reputation' }), button('Como jogar', () => { close(); this.helpDialog(); }, { cls: 'wide', ico: 'book' }), button('Refazer tutorial', () => { close(); this.redoTutorial(); }, { cls: 'wide', ico: 'help' }), button('Configurações', () => this.settingsDialog(), { cls: 'wide', ico: 'gear' }),
+      button('Emoções', () => this.moodAlbum(), { cls: 'wide', ico: 'mood_alto_astral' }), this.game.state.months.length ? button('Histórico', () => this.historyDialog(), { cls: 'wide', ico: 'calendar' }) : null, button('Conquistas', () => this.achievementsDialog(), { cls: 'wide', ico: 'reputation' }), button('Como jogar', () => { close(); this.helpDialog(); }, { cls: 'wide', ico: 'book' }), button('Refazer tutorial', () => { close(); this.redoTutorial(); }, { cls: 'wide', ico: 'help' }), button('Configurações', () => this.settingsDialog(), { cls: 'wide', ico: 'gear' }),
       button('Sair para o menu', () => { close(); this.menu(); }, { cls: 'wide', ico: 'home' }), button('Voltar ao jogo', () => close(), { cls: 'primary wide', ico: 'play' })]);
   }
 
@@ -613,27 +627,17 @@ export class UI {
   }
 
   // ---------- Fim do mês
-  ending() {
-    const s = this.game.state;
-    const r = this.game.retrospective();
-    this.sound.play(r.victory ? 'achievement' : 'bad');
-    const art = hiCanvas(VIEW.w, VIEW.h, { class: 'end-art', 'aria-hidden': 'true' });
-    drawScene(art.getContext('2d'), r.victory ? 'praca' : 'quarto', { ...s, period: r.victory ? 0 : 2 }, this.data, { x: 6, y: 6.6, dir: 0, pose: r.victory ? 'comemorar' : null }, 900, r.victory ? 'feliz' : 'triste', true);
-    const stat = (v, l) => el('div', { class: 'stat' }, el('b', {}, v), el('small', {}, l));
-    const exams = Object.values(r.exams);
-    this.screen('end', el('section', { class: `end-hero ${r.victory ? 'win' : 'lose'}` }, art, el('div', {}, el('p', { class: 'event-tag' }, `${s.mode === 'desafio' ? 'Fim do desafio' : `Fim de ${MONTHS[monthOfYear(s.month) - 1].toLowerCase()}`}: ${r.victory ? 'no azul' : 'no vermelho'}`), el('h1', {}, r.title), el('p', {}, r.text))),
-      r.score ? el('section', { class: 'score' }, el('div', { class: `rank ${r.score.rank}`, role: 'img', 'aria-label': `Nota ${r.score.rank}` }, r.score.rank), el('div', {}, el('h2', {}, `${r.score.total} pontos de 1.000`), el('div', { class: 'chips' }, Object.entries(r.score.parts).map(([k, v]) => el('span', { class: 'chip' }, `${k[0].toUpperCase()}${k.slice(1)}: ${v}`))), el('ul', { class: 'plain checks' }, s.objectives.map((id) => { const ok = r.score.done.includes(id); return el('li', { class: ok ? 'pos' : 'neg' }, `${ok ? '✓' : '✗'} ${OBJECTIVES[id].text}`); })))) : null,
-      el('section', { class: 'stats' }, stat(formatMoney(r.incomeCents), 'recebidos'), stat(formatMoney(r.spentCents), 'gastos'), stat(formatMoney(r.leftCents), 'na conta e na reserva'), stat(formatMoney(r.netCents), 'saldo, já com as dívidas'), stat(r.workedDays, r.workedDays === 1 ? 'dia trabalhado' : 'dias trabalhados'), stat(`${r.studyHours} h`, 'de estudo'), stat(r.roles, r.roles === 1 ? 'rolê' : 'rolês'), stat(exams.length ? (exams.reduce((a, b) => a + b, 0) / exams.length).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) : '--', 'média na faculdade')),
-      el('section', { class: 'charts' }, el('figure', {}, el('figcaption', {}, 'Seu dinheiro dia a dia (conta e reserva)'), lineChart(r.history)), el('figure', {}, el('figcaption', {}, r.categories.length ? `Para onde foi: ${CATEGORY[r.categories[0][0]] ?? 'Outros'} liderou` : 'Você não gastou nada. Como?'), barChart(r.categories))),
-      el('section', { class: 'two' }, el('div', {}, el('h2', {}, 'Decisões que pesaram'), r.decisions.length ? el('ul', { class: 'plain' }, r.decisions.map((d) => el('li', {}, el('strong', {}, `Dia ${d.day}: ${this.game.say(d.title)}. `), this.game.say(`${d.choice}: ${d.result}`)))) : el('p', {}, 'Um mês sem grandes emoções.')),
-        el('div', {}, el('h2', {}, 'Você mudou'), el('ul', { class: 'plain evo' }, ATTRIBUTES.map((k) => { const d = r.attrs[k] - r.startAttrs[k]; const good = BAD_WHEN_HIGH.has(k) ? d <= 0 : d >= 0; return el('li', {}, icon(k, 18), ` ${ATTR_NAMES[k]}: ${r.startAttrs[k]} → ${r.attrs[k]} `, el('b', { class: good ? 'pos' : 'neg' }, `${d > 0 ? '+' : ''}${d}`)); })))),
-      el('section', {}, el('h2', {}, `Conquistas desta partida (${r.unlocked.length})`), el('div', { class: 'trophies' }, r.unlocked.map((id) => { const a = this.data.achievements.find((x) => x.id === id); return el('div', { class: `trophy on ${a.rarity}` }, icon(a.icon, 30), el('div', {}, el('strong', {}, a.name), el('span', {}, a.desc))); }))),
-      el('div', { class: 'end-go' }, button('Baixar imagem do resultado', async (e) => { const b = e.currentTarget; b.disabled = true; try { await downloadImage(await resultImage(s, this.data, r), 'clt-simulator-resultado.png'); this.toast('Imagem pronta para postar.'); } catch (err) { this.toast(err.message, 'bad'); } b.disabled = false; }, { cls: 'primary', ico: 'star' }),
-        button(s.mode === 'desafio' ? 'Continuar no Vida Adulta' : 'Encarar mais um mês', () => { const res = this.game.nextMonth(); if (!res.ok) { this.toast(res.reason, 'bad'); return; } this.avatar = null; this.loading(() => { this.gameScreen(); this.flow(); }); }, { ico: 'calendar' }), button('Histórico', () => this.historyDialog(), { ico: 'book' }), button('Menu principal', () => this.menu(), { cls: 'ghost', ico: 'home' })));
-  }
+  ending() { showEnding(this); }
+  /** Outra partida: a que acabou fica no espaço dela até a pessoa escolher o que substituir. */
+  playAgain() { this.newGame(SLOTS.map((n) => ({ n, ...this.saves.load(n) }))); }
 
   // ---------- Desenho contínuo
-  mood() { return moodOf(this.game.state.attrs); }
+  /** Rosto do personagem. Só é recalculado quando a partida muda, e não a cada quadro. */
+  mood() {
+    const s = this.game.state;
+    if (this.face?.state !== s) this.face = { state: s, mood: faceOf(s, this.data, moodOf(s.attrs)) };
+    return this.face.mood;
+  }
 
   #loop(t) {
     requestAnimationFrame((n) => this.#loop(n));
@@ -678,24 +682,4 @@ export class UI {
     [[0, 60, 1], [1, 130, 1], [5, 236, 0], [3, 288, 1]].forEach(([n, x, walk]) => { const gx = walk ? ((x + t / 45) % 360) - 20 : x; drawPerson(ctx, gx, 158, npcs[n].look, { t: t + x * 9, walk, dist: (t / 45 + x) / 17, dir: walk ? 2 : 0, pose: walk ? null : 'celular', mood: 'feliz' }); });
     drawDog(ctx, ((112 + t / 45) % 360) - 20, 159, t);
   }
-}
-
-function lineChart(history) {
-  if (!history.length) return el('p', {}, 'Sem dados.');
-  const W = 420, H = 190, L = 62, B = 26, T = 12;
-  const max = Math.max(...history.map((h) => h.balance), 10000);
-  const x = (d) => L + ((d - 1) / 29) * (W - L - 12), y = (v) => T + (1 - v / max) * (H - T - B);
-  const ticks = [0, max / 2, max];
-  const pts = history.map((h) => `${x(h.day).toFixed(1)},${y(h.balance).toFixed(1)}`).join(' ');
-  return svg('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': `Dinheiro por dia: começou em ${formatMoney(history[0].balance)} e terminou em ${formatMoney(history.at(-1).balance)}` },
-    ticks.map((v) => [svg('line', { x1: L, x2: W - 12, y1: y(v), y2: y(v), class: 'grid' }), svg('text', { x: L - 8, y: y(v) + 4, 'text-anchor': 'end' }, `R$ ${Math.round(v / 100).toLocaleString('pt-BR')}`)]),
-    [1, 5, 10, 15, 20, 25, 30].map((d) => svg('text', { x: x(d), y: H - 6, 'text-anchor': 'middle' }, String(d))),
-    svg('polyline', { points: pts, class: 'line' }),
-    history.map((h) => { const c = svg('circle', { cx: x(h.day), cy: y(h.balance), r: 3, class: 'pt' }); c.append(svg('title', {}, `Dia ${h.day}: ${formatMoney(h.balance)}`)); return c; }));
-}
-
-function barChart(categories) {
-  const top = categories.slice(0, 7);
-  const max = Math.max(...top.map((c) => c[1]), 1);
-  return el('div', { class: 'bars' }, top.map(([k, v]) => el('div', { class: 'bar-row' }, el('span', {}, CATEGORY[k] ?? 'Outros'), el('div', {}, el('i', { style: `width:${Math.max(2, (v / max) * 100)}%` })), el('b', {}, formatMoney(v)))));
 }

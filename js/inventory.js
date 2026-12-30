@@ -11,7 +11,7 @@ export const priceOf = (state, item) => Math.round(item.priceCents * (state.pers
 export function buyItem(state, data, itemId, method, installments = 1) {
   const item = data.items.find((i) => i.id === itemId);
   if (!item) return { ok: false, reason: 'Produto não encontrado.' };
-  if (item.life && state.mode === 'desafio') return { ok: false, reason: 'Disponível no Modo Vida Adulta.' };
+  if (item.life && state.mode === 'desafio') return { ok: false, reason: 'Isso não cabe em 30 dias.' };
   if (hasItem(state, itemId) || state.deliveries.some((d) => d.item === itemId)) return { ok: false, reason: 'Você já tem ou já comprou esse item.' };
   if (state.purchases.some((p) => p.item === itemId && p.returnedMonth === state.month)) return { ok: false, reason: 'Você devolveu esse item neste mês.' };
   if (!['debit', 'credit'].includes(method) || !Number.isInteger(installments) || installments < 1 || installments > 10) return { ok: false, reason: 'Forma de pagamento inválida.' };

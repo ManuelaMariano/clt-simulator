@@ -1,13 +1,15 @@
 /** Simulação de balanceamento. Uso: npm run simular -- [partidas por combinação] */
 import fs from 'node:fs';
+import os from 'node:os';
+import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { data, newGame } from '../tests/util.mjs';
 import { netWorth, committedThisMonth } from '../js/economy.js';
-import { ATTRIBUTES, JOB_STATS, incomeRef } from '../js/gameState.js';
+import { ATTRIBUTES, JOB_STATS } from '../js/gameState.js';
 import { absoluteDay, hasBoss, isSelf } from '../js/calendar.js';
 import { scoreOf } from '../js/objectives.js';
 import { random } from '../js/rng.js';
 
-const REPEAT = Number(process.argv[2] ?? 2);
+const REPEAT = Number(workerData?.repeat ?? process.argv[2] ?? 2);
 const clt = (salary, scale = '5x2', shift = 'comercial', mode = 'presencial', benefits = { va: true, vt: true }) => ({ kind: 'clt', salaryCents: salary * 100, scale, shift, mode, benefits });
 
 const small = (kind, salaryCents, shift) => ({ kind, salaryCents, scale: 'meio', shift, mode: 'presencial', benefits: { vt: true } });
@@ -18,19 +20,27 @@ const CHALLENGE = {
   'Freelancer': { kind: 'freelancer' }, 'Autônomo': { kind: 'autonomo' }, 'Empreendedor': { kind: 'empreendedor' },
   'CLT 2.000 5x2': clt(2000), 'CLT 2.000 6x1': clt(2000, '6x1'), 'CLT 2.000 12x36 noturno': clt(2000, '12x36', 'noturno'), 'CLT 2.000 home office': clt(2000, '5x2', 'comercial', 'home'), 'CLT 2.000 sem benefícios': clt(2000, '5x2', 'comercial', 'presencial', {}),
 };
-/** Vida Adulta: a faixa salarial inteira, que continua liberada nesse modo. */
-const ADULT = {
-  'CLT 1.600 6x1': clt(1600, '6x1'), 'CLT 2.500 folga alternada': clt(2500, '5x2alt'), 'CLT 2.500 vespertino': clt(2500, '5x2', 'vespertino'), 'CLT 4.000 híbrido': clt(4000, '5x2', 'comercial', 'hibrido'), 'CLT 5.000 flexível': clt(5000, 'flex', 'flexivel'), 'CLT 7.000 6x1': clt(7000, '6x1'),
-};
-const LIVES = { ...CHALLENGE, ...ADULT };
+const LIVES = CHALLENGE;
+/**
+ * `spend`: cheap (a opção mais barata), all (a que mais agrada, custe o que custar), smart (a que mais agrada dentro da folga) ou nada (sorteio).
+ * `invites`: none, all, cheap (só o que cabe com folga, negociando antes).
+ */
 const STRATEGIES = {
-  prudente: { cheap: true, day: ['caminhar', 'jantar_mae', 'visitar_mae', 'serie'], night: ['aula', 'serie', 'dormir'], extra: true, behave: ['normal'] },
-  equilibrado: { day: ['caminhar', 'visitar_mae', 'jantar_mae', 'cinema'], night: ['aula', 'treinar', 'uma_so', 'serie', 'estudar'], extra: true, behave: ['normal', 'ajudar', 'maximo'] },
-  acumulador: { cheap: true, day: ['cobrir_folga', 'freelance', 'caminhar', 'nada'], night: ['hora_extra', 'freelance', 'dormir'], extra: true, greedy: true, behave: ['extra', 'aumento', 'maximo'] },
+  prudente: { spend: 'cheap', invites: 'cheap', day: ['caminhar', 'jantar_mae', 'visitar_mae', 'serie'], night: ['aula', 'serie', 'dormir'], extra: true, behave: ['normal'] },
+  equilibrado: { spend: 'smart', invites: 'cheap', day: ['caminhar', 'visitar_mae', 'jantar_mae', 'cinema'], night: ['aula', 'treinar', 'uma_so', 'serie', 'estudar'], extra: true, behave: ['normal', 'ajudar', 'maximo'] },
+  mao_de_vaca: { spend: 'cheap', invites: 'none', day: ['caminhar', 'nada', 'faxina'], night: ['aula', 'estudar', 'dormir'], extra: true, greedy: true, behave: ['normal'] },
+  acumulador: { spend: 'cheap', invites: 'none', day: ['cobrir_folga', 'freelance', 'caminhar', 'nada'], night: ['hora_extra', 'freelance', 'dormir'], extra: true, greedy: true, behave: ['extra', 'aumento', 'maximo'] },
+  aceita_tudo: { spend: 'all', invites: 'all', day: ['cinema', 'compras', 'visitar_mae', 'caminhar'], night: ['role', 'uma_so', 'chamar_amigos', 'balada'], loose: true, behave: ['normal'] },
+  romantico: { spend: 'smart', invites: 'all', day: ['luna', 'caminhar', 'cinema'], night: ['luna', 'aula', 'serie'], love: true, behave: ['normal'] },
+  previdente: { spend: 'cheap', invites: 'none', day: ['cobrir_folga', 'freelance', 'caminhar', 'serie'], night: ['hora_extra', 'freelance', 'dormir'], extra: true, greedy: true, saves: true, posts: true, behave: ['extra', 'normal'] },
+  vitrine: { spend: 'all', invites: 'cheap', day: ['caminhar', 'compras', 'serie'], night: ['aula', 'serie', 'dormir'], extra: true, shops: true, posts: true, behave: ['normal'] },
   encostado: { day: ['nada', 'serie', 'videogame'], night: ['serie', 'dormir'], behave: ['banheiro', 'minimo', 'fofoca', 'estudar'] },
-  festeiro: { day: ['compras', 'cinema', 'role'], night: ['balada', 'role', 'chamar_amigos'], reckless: true, behave: ['minimo'] },
+  festeiro: { invites: 'all', spend: 'all', day: ['compras', 'cinema', 'role'], night: ['balada', 'role', 'chamar_amigos'], reckless: true, behave: ['minimo'] },
   aleatorio: { random: true },
 };
+
+const joy = (fx = {}) => (fx.happiness ?? 0) + (fx.social ?? 0) * 0.6 + (fx.health ?? 0) * 0.5 - (fx.stress ?? 0) * 0.7;
+const costOf = (o) => Math.max(0, -(o.preview?.moneyCents ?? 0));
 
 function check(game) {
   const s = game.state;
@@ -41,6 +51,17 @@ function check(game) {
   if (new Set(s.salaryMonths).size !== s.salaryMonths.length || new Set(s.paidOnce).size !== s.paidOnce.length) throw new Error('Pagamento duplicado');
 }
 
+function answerInvite(game, strat, bot, id) {
+  const view = game.inviteOptions(id);
+  const can = (k) => view.options.find((o) => o.key === k)?.ok;
+  if (strat.random) { const ok = view.options.filter((o) => o.ok); game.replyInvite(id, ok[Math.floor(random(bot) * ok.length)].key); return; }
+  if (!strat.invites || strat.invites === 'none') { game.replyInvite(id, 'no'); return; }
+  if (can('move')) { game.replyInvite(id, 'move'); return; }
+  const spare = game.state.moneyCents - committedThisMonth(game.state);
+  if (strat.invites === 'cheap' && view.cents > Math.max(0, spare) * 0.12) { if (can('cheap')) { game.replyInvite(id, 'cheap'); return; } if (view.cents) { game.replyInvite(id, 'no'); return; } }
+  if (can('yes')) { game.replyInvite(id, 'yes'); const guest = game.guestOptions(id).find((g) => g.ok); if (guest) game.inviteGuest(id, guest.id); } else game.replyInvite(id, 'no');
+}
+
 /** Joga um passo. Também cuida de vagas, entrevistas e propostas, como um jogador faria. */
 function step(game, strat, bot) {
   const s = game.state;
@@ -48,7 +69,9 @@ function step(game, strat, bot) {
   if (s.pending.length) {
     const opts = game.currentEvent().options.map((o, i) => ({ ...o, i })).filter((o) => o.ok);
     if (!opts.length) throw new Error(`Evento sem saída: ${s.pending[0].id ?? s.pending[0].work}`);
-    const pick = strat.cheap ? opts.sort((a, b) => Math.min(0, b.preview?.moneyCents ?? 0) - Math.min(0, a.preview?.moneyCents ?? 0))[0] : opts[Math.floor(random(bot) * opts.length)];
+    const spare = s.moneyCents - committedThisMonth(s);
+    const pick = strat.spend === 'cheap' ? opts.sort((a, b) => costOf(a) - costOf(b))[0] : strat.spend === 'all' ? opts.sort((a, b) => joy(b.preview) - joy(a.preview))[0]
+      : strat.spend === 'smart' ? opts.sort((a, b) => (joy(b.preview) - (costOf(b) > Math.max(0, spare) * 0.3 ? 100 : costOf(b) / 400)) - (joy(a.preview) - (costOf(a) > Math.max(0, spare) * 0.3 ? 100 : costOf(a) / 400)))[0] : opts[Math.floor(random(bot) * opts.length)];
     return game.choose(pick.i);
   }
   if (s.market.interview) {
@@ -59,7 +82,8 @@ function step(game, strat, bot) {
   if (!strat.random || random(bot) < 0.7) for (const b of s.bills) if (!b.paid && absoluteDay(b.month, b.day) <= absoluteDay(s.month, s.day)) game.payBill(b.id);
   for (const d of game.state.debts) if (game.state.moneyCents > d.cents + committedThisMonth(game.state)) game.payDebt(d.id);
   if (game.state.moneyCents < 15000) game.familyHelp();
-  for (const c of [...game.state.chat.inbox]) { const chat = data.chats.find((x) => x.id === c.id); game.replyChat(c.id, strat.cheap ? chat.replies.length - 1 : Math.floor(random(bot) * chat.replies.length)); }
+  for (const c of [...game.state.chat.inbox]) { const chat = data.chats.find((x) => x.id === c.id); game.replyChat(c.id, strat.spend === 'cheap' ? chat.replies.length - 1 : Math.floor(random(bot) * chat.replies.length)); }
+  for (const i of [...game.state.invites.inbox]) answerInvite(game, strat, bot, i.id);
   if (!strat.reckless) {
     for (const a of [...game.state.market.applications]) {
       if (a.status === 'proposta') { const now = game.state; const good = !now.job.active || (hasBoss(now) && a.vacancy.job.salaryCents > now.job.salaryCents * 1.08); if (good) { game.negotiate(a.id); game.acceptOffer(a.id); } else game.refuseOffer(a.id); }
@@ -67,6 +91,10 @@ function step(game, strat, bot) {
     }
     if (!game.state.job.active) for (const v of [...game.state.market.vacancies].sort((a, b) => b.job.salaryCents - a.job.salaryCents).filter((v) => v.minKnowledge <= game.state.attrs.knowledge + 15).slice(0, 2)) game.apply(v.number);
   }
+  if (strat.posts && !game.state.posted) game.post('meme');
+  if (strat.saves) while (game.state.moneyCents - committedThisMonth(game.state) > 20000 && game.reserve(5000).ok);
+  if (strat.shops) for (const item of [...data.items].filter((i) => !i.life && !game.state.items.includes(i.id) && !game.state.deliveries.some((d) => d.item === i.id)).sort((a, b) => a.priceCents - b.priceCents).slice(0, 1)) if (!game.buy(item.id, 'credit', 10).ok) game.buy(item.id, 'debit');
+  if (strat.love) for (const a of ['talk', 'flirt', 'date']) if (game.npcActions('luna').some((x) => x.id === a && x.ok)) game.interact('luna', a);
   const now = game.state;
   const list = game.activities();
   const can = (id) => list.find((a) => a.act.id === id)?.ok;
@@ -85,7 +113,7 @@ function step(game, strat, bot) {
   else if ((strat.greedy || (strat.extra && free < 0 && !waiting) || (!now.job.active && !strat.reckless)) && now.attrs.energy > 40 && now.attrs.stress < 80) { if (game.doGig(now.gigs[0]).ok) return true; choice = ['cobrir_folga', 'freelance', 'hora_extra'].find(can); }
   if (!choice) {
     const wish = now.period === 2 ? strat.night : strat.day;
-    choice = wish.find((id) => { const a = list.find((x) => x.act.id === id); const cost = -(a?.effects.moneyCents ?? 0); return a?.ok && (cost <= 0 || strat.reckless || free - cost > 6000); }) ?? (can('aula') && !strat.reckless ? 'aula' : can('dormir') ? 'dormir' : 'nada');
+    choice = wish.find((id) => { const a = list.find((x) => x.act.id === id); const cost = -(a?.effects.moneyCents ?? 0); return a?.ok && (cost <= 0 || strat.reckless || (strat.loose && now.moneyCents > cost) || free - cost > 6000); }) ?? (can('aula') && !strat.reckless ? 'aula' : can('dormir') ? 'dormir' : 'nada');
   }
   let behavior = 'normal';
   if (choice === 'trabalhar') { const ok = game.behaviors().filter((b) => b.ok); const wants = strat.random ? [ok[Math.floor(random(bot) * ok.length)].id] : strat.behave; behavior = (wants.length > 1 && !strat.greedy ? [wants[Math.floor(random(bot) * wants.length)]] : wants).find((id) => ok.some((b) => b.id === id) && (id !== 'maximo' || now.attrs.energy > 55)) ?? 'normal'; }
@@ -94,15 +122,12 @@ function step(game, strat, bot) {
   return true;
 }
 
-function play(options, strat, months = 1) {
+function play(options, strat) {
   const game = newGame(options);
   const bot = { rng: 7 };
   for (const ch of options.seed) bot.rng = (bot.rng * 31 + ch.charCodeAt(0)) >>> 0;
-  for (let m = 0; m < months; m++) {
-    let steps = 0;
-    while (!game.state.finished) { if (++steps > 3000) throw new Error('Partida travada'); step(game, strat, bot); check(game); }
-    if (m < months - 1) game.nextMonth();
-  }
+  let steps = 0;
+  while (!game.state.finished) { if (++steps > 3000) throw new Error('Partida travada'); step(game, strat, bot); check(game); }
   return game;
 }
 
@@ -110,48 +135,58 @@ const pct = (l) => (l.length ? `${Math.round((l.filter((r) => r.win).length / l.
 const avg = (l, f) => l.reduce((s, r) => s + f(r), 0) / (l.length || 1);
 const brl = (c) => `R$ ${Math.round(c / 100).toLocaleString('pt-BR')}`;
 const DIFF = Object.keys(data.config.difficulties);
-const rows = [], failures = [], started = Date.now();
-let n = 0;
-for (const difficulty of DIFF) for (const [life, job] of Object.entries(LIVES)) for (const [name, strat] of Object.entries(STRATEGIES)) for (let i = 0; i < REPEAT; i++) {
-  const housing = Object.keys(data.config.housing)[n % 3];
-  const personality = Object.keys(data.config.personalities)[n % 6];
-  const seed = `${difficulty}-${life}-${name}-${i}`;
-  n++;
-  try {
-    const mode = life in CHALLENGE ? 'desafio' : 'vida';
-    const game = play({ mode, difficulty, job, housing, personality, seed }, strat);
-    const s = game.state, r = game.retrospective();
-    rows.push({ mode, difficulty, life, name, housing, win: r.victory, net: netWorth(s), debt: s.debts.reduce((t, d) => t + d.cents, 0) + s.bills.filter((b) => !b.paid).reduce((t, b) => t + b.cents, 0), gain: netWorth(s) - s.stats.startNetCents, income: r.incomeCents, ending: r.id, unlocked: s.unlocked, happy: s.attrs.happiness, stress: s.attrs.stress, fired: s.job.everFired, hired: s.life.hired ?? 0, score: scoreOf(s), events: s.stats.decisions.length, warnings: s.life.warnings ?? 0 });
-  } catch (e) { failures.push(`${seed}: ${e.message}`); }
-}
-const out = [`Partidas de um mês: ${n} | erros: ${failures.length} | tempo: ${((Date.now() - started) / 1000).toFixed(0)} s`, ''];
-out.push('| Estratégia | Fácil | Normal | Difícil | Caótico | Sobra média | Felicidade | Estresse | Pontos |', '|---|---:|---:|---:|---:|---:|---:|---:|---:|');
-for (const name of Object.keys(STRATEGIES)) { const l = rows.filter((r) => r.name === name); out.push(`| ${name} | ${DIFF.map((d) => pct(l.filter((r) => r.difficulty === d))).join(' | ')} | ${brl(avg(l, (r) => r.net))} | ${Math.round(avg(l, (r) => r.happy))} | ${Math.round(avg(l, (r) => r.stress))} | ${Math.round(avg(l, (r) => r.score.total))} |`); }
-const careful = ['prudente', 'equilibrado', 'acumulador'];
-const lifeTable = (title, lives) => {
-  out.push('', `${title}, com as estratégias prudente, equilibrado e acumulador:`, '', '| Vida profissional | Fácil | Normal | Difícil | Caótico | Renda média | Sobra média | Dívida média | Pontos | Estresse |', '|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|');
-  for (const life of Object.keys(lives)) { const l = rows.filter((r) => r.life === life && careful.includes(r.name)); out.push(`| ${life} | ${DIFF.map((d) => pct(l.filter((r) => r.difficulty === d))).join(' | ')} | ${brl(avg(l, (r) => r.income))} | ${brl(avg(l, (r) => r.net))} | ${brl(avg(l, (r) => r.debt))} | ${Math.round(avg(l, (r) => r.score.total))} | ${Math.round(avg(l, (r) => r.stress))} |`); }
-};
-lifeTable('Desafio, por situação profissional', CHALLENGE);
-lifeTable('Vida Adulta, primeiro mês', ADULT);
-const ranks = (l) => ['S', 'A', 'B', 'C', 'D'].map((k) => `${k} ${Math.round((l.filter((r) => r.score.rank === k).length / l.length) * 100)}%`).join(', ');
-const tally = (l) => Object.entries(l.reduce((m, x) => ((m[x] = (m[x] ?? 0) + 1), m), {})).sort((a, b) => b[1] - a[1]);
-out.push('', `Notas do Desafio (planejando, com as três estratégias acima): ${ranks(rows.filter((r) => r.mode === 'desafio' && careful.includes(r.name)))}`, `Notas do Desafio (sem planejar: encostado, festeiro e aleatório): ${ranks(rows.filter((r) => r.mode === 'desafio' && !careful.includes(r.name)))}`);
-out.push(`Finais: ${tally(rows.map((r) => r.ending)).map(([k, v]) => `${k} ${v}`).join(', ')}`);
-out.push(`Demissões: ${rows.filter((r) => r.fired).length} (encostado ${rows.filter((r) => r.fired && r.name === 'encostado').length}, festeiro ${rows.filter((r) => r.fired && r.name === 'festeiro').length}) | desempregados que conseguiram vaga: ${pct(rows.filter((r) => r.life === 'Desempregado' && careful.includes(r.name)).map((r) => ({ win: r.hired })))}`);
-out.push(`Maior sobra em um mês: ${brl(Math.max(...rows.map((r) => r.net)))} | eventos por partida: ${avg(rows, (r) => r.events).toFixed(1)}`);
 
-// Vida Adulta: 13 meses seguidos passam por 13º, lucros, férias e promoções
-const long = [];
-for (const [life, job] of Object.entries(LIVES)) for (const name of ['equilibrado', 'acumulador']) {
-  try { const g = play({ mode: 'vida', job, seed: `vida-${life}-${name}` }, STRATEGIES[name], 13); const s = g.state; long.push({ life, name, win: g.retrospective().victory, net: netWorth(s), salary: s.job.active ? incomeRef(s, data) : 0, level: s.job.level, promos: s.life.promotions ?? 0, once: s.paidOnce, unlocked: s.unlocked }); }
-  catch (e) { failures.push(`vida ${life} ${name}: ${e.message}`); }
+/** Joga a fatia de partidas desta linha de execução. */
+function runShard({ part, parts }) {
+  const rows = [], failures = [];
+  let n = 0;
+  for (const difficulty of DIFF) for (const [life, job] of Object.entries(LIVES)) for (const [name, strat] of Object.entries(STRATEGIES)) for (let i = 0; i < REPEAT; i++) {
+    const at = n++;
+    if (at % parts !== part) continue;
+    const housing = Object.keys(data.config.housing)[at % 3];
+    const personality = Object.keys(data.config.personalities)[at % 6];
+    const seed = `${difficulty}-${life}-${name}-${i}`;
+    try {
+      const social = at % 4 === 0 ? { ex: true } : at % 4 === 1 ? { love: 'namorando', affinity: { luna: 60 } } : {};
+      const game = play({ mode: 'desafio', difficulty, job, housing, personality, seed, social }, strat);
+      const s = game.state, r = game.retrospective();
+      rows.push({ difficulty, life, name, win: r.victory, net: netWorth(s), left: r.leftCents, debt: r.debtCents, income: r.incomeCents, leisure: r.leisureCents, ending: r.id, unlocked: s.unlocked, happy: s.attrs.happiness, social: s.attrs.social, stress: s.attrs.stress, fired: s.job.everFired, hired: s.life.hired ?? 0, score: r.score, events: Object.values(s.eventDays).length, decisions: s.stats.decisions.length, invites: r.invites, seen: s.moods.seen, moodDays: s.stats.moodDays });
+    } catch (e) { failures.push(`${seed}: ${e.message}`); }
+  }
+  return { rows, failures };
 }
-out.push('', `Vida Adulta: ${long.length} partidas de 13 meses. Terminaram no azul: ${pct(long)}. Promoções por partida: ${avg(long, (r) => r.promos).toFixed(1)}.`, '', '| Vida inicial | Patrimônio após 13 meses (equilibrado / acumulador) | Promoções |', '|---|---:|---:|');
-for (const life of Object.keys(LIVES)) { const l = long.filter((r) => r.life === life); out.push(`| ${life} | ${l.map((r) => brl(r.net)).join(' / ')} | ${l.map((r) => r.promos).join(' / ')} |`); }
-const seen = new Set([...rows, ...long].flatMap((r) => r.unlocked));
-out.push('', `Conquistas obtidas pelos robôs: ${seen.size} de ${data.achievements.length}. Não vistas: ${data.achievements.filter((a) => !seen.has(a.id)).map((a) => a.id).join(', ') || 'nenhuma'}`);
-if (failures.length) out.push('', ...failures.slice(0, 12));
-console.log(out.join('\n'));
-fs.writeFileSync(new URL('../docs/simulacao.md', import.meta.url), `# Resultado da simulação\n\n${out.join('\n')}\n`);
-process.exitCode = failures.length ? 1 : 0;
+
+if (!isMainThread) parentPort.postMessage(runShard(workerData));
+else {
+  const started = Date.now();
+  const parts = Math.max(1, Math.min(8, os.availableParallelism()));
+  const done = await Promise.all(Array.from({ length: parts }, (_, part) => new Promise((resolve, reject) => { const w = new Worker(new URL(import.meta.url), { workerData: { part, parts, repeat: REPEAT } }); w.on('message', resolve); w.on('error', reject); })));
+  report(done.flatMap((d) => d.rows), done.flatMap((d) => d.failures), started);
+}
+
+function report(rows, failures, started) {
+  const out = [`Partidas de 30 dias: ${rows.length + failures.length} | erros: ${failures.length} | tempo: ${((Date.now() - started) / 1000).toFixed(0)} s`, ''];
+  out.push('Cada coluna de dificuldade mostra quantas partidas terminaram no azul.', '', '| Estratégia | Fácil | Normal | Difícil | Caótico | Saldo final | Felicidade | Vida social | Estresse | Lazer | Convites aceitos | Pontos |', '|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|');
+  for (const name of Object.keys(STRATEGIES)) { const l = rows.filter((r) => r.name === name); out.push(`| ${name.replaceAll('_', ' ')} | ${DIFF.map((d) => pct(l.filter((r) => r.difficulty === d))).join(' | ')} | ${brl(avg(l, (r) => r.net))} | ${Math.round(avg(l, (r) => r.happy))} | ${Math.round(avg(l, (r) => r.social))} | ${Math.round(avg(l, (r) => r.stress))} | ${brl(avg(l, (r) => r.leisure))} | ${avg(l, (r) => r.invites.accepted).toFixed(1)} de ${avg(l, (r) => r.invites.received).toFixed(1)} | ${Math.round(avg(l, (r) => r.score.total))} |`); }
+  const careful = ['prudente', 'equilibrado', 'acumulador'];
+  out.push('', 'Por situação profissional, com as estratégias prudente, equilibrado e acumulador:', '', '| Vida profissional | Fácil | Normal | Difícil | Caótico | Renda média | Saldo final | Dívida média | Pontos | Estresse |', '|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|');
+  for (const life of Object.keys(LIVES)) { const l = rows.filter((r) => r.life === life && careful.includes(r.name)); out.push(`| ${life} | ${DIFF.map((d) => pct(l.filter((r) => r.difficulty === d))).join(' | ')} | ${brl(avg(l, (r) => r.income))} | ${brl(avg(l, (r) => r.net))} | ${brl(avg(l, (r) => r.debt))} | ${Math.round(avg(l, (r) => r.score.total))} | ${Math.round(avg(l, (r) => r.stress))} |`); }
+  const ranks = (l) => ['S', 'A', 'B', 'C', 'D'].map((k) => `${k} ${Math.round((l.filter((r) => r.score.rank === k).length / l.length) * 100)}%`).join(', ');
+  const tally = (l) => Object.entries(l.reduce((m, x) => ((m[x] = (m[x] ?? 0) + 1), m), {})).sort((a, b) => b[1] - a[1]);
+  const list = (l) => tally(l).map(([k, v]) => `${k} ${v}`).join(', ');
+  out.push('', '| Estratégia | Notas | Finais mais comuns |', '|---|---|---|');
+  for (const name of Object.keys(STRATEGIES)) { const l = rows.filter((r) => r.name === name); out.push(`| ${name.replaceAll('_', ' ')} | ${ranks(l)} | ${tally(l.map((r) => r.ending)).slice(0, 4).map(([k, v]) => `${k} ${Math.round((v / l.length) * 100)}%`).join(', ')} |`); }
+  out.push('', `Finais: ${list(rows.map((r) => r.ending))}`);
+  const days = {}; for (const r of rows) for (const [k, v] of Object.entries(r.moodDays)) days[k] = (days[k] ?? 0) + v;
+  const total = Object.values(days).reduce((a, b) => a + b, 0);
+  out.push(`Emoção principal do dia: ${Object.entries(days).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${((v / total) * 100).toFixed(1)}%`).join(', ')}`);
+  const felt = new Set(rows.flatMap((r) => r.seen));
+  out.push(`Emoções vistas: ${felt.size} de ${data.moods.length}. Não vistas: ${data.moods.filter((m) => !felt.has(m.id)).map((m) => m.id).join(', ') || 'nenhuma'} | por partida: ${avg(rows, (r) => r.seen.length).toFixed(1)}`);
+  out.push(`Demissões: ${rows.filter((r) => r.fired).length} | desempregados que conseguiram vaga: ${pct(rows.filter((r) => r.life === 'Desempregado' && careful.includes(r.name)).map((r) => ({ win: r.hired })))} | eventos diferentes por partida: ${avg(rows, (r) => r.events).toFixed(1)}`);
+  const seen = new Set(rows.flatMap((r) => r.unlocked));
+  out.push('', `Conquistas obtidas pelos robôs: ${seen.size} de ${data.achievements.length}. Não vistas: ${data.achievements.filter((a) => !seen.has(a.id)).map((a) => a.id).join(', ') || 'nenhuma'}`);
+  if (failures.length) out.push('', ...failures.slice(0, 12));
+  console.log(out.join('\n'));
+  fs.writeFileSync(new URL('../docs/simulacao.md', import.meta.url), `# Resultado da simulação\n\n${out.join('\n')}\n`);
+  process.exitCode = failures.length ? 1 : 0;
+}

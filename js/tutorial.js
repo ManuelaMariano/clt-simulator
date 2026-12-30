@@ -7,7 +7,7 @@ import { drawPerson } from './art.js';
 import { hiCanvas } from './person.js';
 import { hasBoss, isSelf, paydayOf } from './calendar.js';
 import { formatMoney } from './economy.js';
-import { TRAINING_BILL, TRAINING_FRIEND, TrainingGame } from './training.js';
+import { TRAINING_BILL, TRAINING_FRIEND, TRAINING_INVITE, TrainingGame } from './training.js';
 
 const $ = (sel) => document.querySelector(sel);
 /** Abaixo de 1080 px o celular do jogo fica escondido atrás de um botão. */
@@ -31,14 +31,18 @@ function buildSteps(ui, real) {
   const billPaid = () => !!game().state.bills.find((b) => b.id === TRAINING_BILL)?.paid;
   const friend = () => game().person(TRAINING_FRIEND).name;
   const invited = () => game().state.npcs[TRAINING_FRIEND].lastInvite !== -99;
-  const goal = { desafio: 'Seu desafio: fechar 30 dias com as contas pagas e três objetivos cumpridos.', vida: 'Aqui os meses não acabam. A meta é manter as contas pagas e a cabeça no lugar.', realidade: 'Aqui valem os seus números. Dá para testar o mês sem gastar um real de verdade.' }[real.mode];
+  const enter = (place) => { if (compact()) ui.togglePhone(false); if (game().state.place !== place) { game().set('place', place); ui.avatar = null; ui.render(); } };
   return [
-    { id: 'inicio', text: `Oi, ${real.name}! ${goal} Vamos praticar em uma cópia da partida: nada daqui gasta seu dinheiro ou seu tempo.` },
-    { id: 'dia', sel: '.date', text: 'Cada dia tem manhã, tarde e noite. Algumas atividades gastam um período. Outras são na hora.' },
+    { id: 'inicio', text: `Oi, ${real.name}! Seu desafio: chegar ao dia 30 com as contas pagas, três objetivos cumpridos e a cabeça no lugar. Vamos praticar em uma cópia da partida: nada daqui gasta seu dinheiro ou seu tempo.` },
+    { id: 'relogio', sel: '.clock', text: 'Aqui ficam a hora e a data. O dia tem três períodos: manhã às 08:00, tarde às 14:00 e noite às 20:00. O celular marca a mesma hora.' },
+    { id: 'tempo', sel: '[data-key="act-cochilar"]', before: () => enter('quarto'), text: 'O relógio só anda quando você faz algo que gasta período. Parar para pensar é de graça. Tire um cochilo e veja a hora mudar.', until: () => game().state.period === 1, demo: () => game().perform('cochilar'), more: 'O dia vira quando a noite acaba ou quando você dorme. O último é o dia 30.' },
     { id: 'saldo', sel: '.wallet', text: moneyText(real, data) },
     { id: 'atributos', sel: '.attrs', text: 'Este é você em números. Fome e estresse: quanto menos, melhor. O resto, quanto mais, melhor.', more: 'Fome acima de 70 rouba energia e saúde. Quando algo entra em alerta, a barra muda de cor.' },
     { id: 'lugar', sel: '[data-key="place-supermercado"]', text: 'Aqui você muda de lugar. Toque em Supermercado.', until: () => game().state.place === 'supermercado', demo: () => { game().set('place', 'supermercado'); ui.avatar = null; } },
     { id: 'compras', sel: '[data-key="act-mercado"]', text: 'Cada cartão mostra o preço, o tempo e o que muda em você. Faça as compras.', until: () => !!game().state.limits.day.mercado, demo: () => game().perform('mercado') },
+    { id: 'emocao', sel: '[data-mood="fome"]', before: () => { ui.read = null; enter('supermercado'); }, text: 'O cochilo deu fome! Suas emoções aparecem ao lado do relógio. Os traços embaixo do ícone mostram a intensidade. Toque nele, leia e feche.', until: () => ui.read === 'fome' && !document.querySelector('dialog[open]'), demo: () => {} },
+    { id: 'cuidar', sel: '[data-key="act-cozinhar"]', before: () => enter('cozinha'), text: 'Cada janela diz como melhorar, e "Ver atividades" leva você ao lugar certo. Para fome, é a Cozinha. Cozinhe e veja o ícone sumir.', until: () => !game().moods().some((m) => m.id === 'fome'), demo: () => game().perform('cozinhar') },
+    { id: 'bonus', sel: '.moods', text: 'Seta para cima é bônus: você rende mais. Seta para baixo é penalidade: algo pede cuidado. Aqui cabem as quatro mais importantes, e o último botão mostra todas.', more: 'Vermelho é crítico, laranja preocupa, amarelo pede atenção, verde ajuda, azul é neutro e rosa é coisa do coração. No computador, a tecla E abre a lista.' },
     { id: 'celular', sel: () => (compact() ? '.phone-fab' : '.phone'), text: () => (compact() ? 'Contas, conversas e vagas ficam no celular. Toque aqui para abrir.' : 'Contas, conversas e vagas ficam no celular. No computador, ele está sempre deste lado. A tecla C leva você até ele.'), until: () => !compact() || ui.phoneOpen, manual: () => !compact(), demo: () => ui.togglePhone(true), before: () => { if (compact()) ui.togglePhone(false); } },
     { id: 'banco', sel: '[data-app="banco"]', text: `${hasBoss(real) && real.job.salaryCents ? 'O salário caiu' : 'O dinheiro entrou'} e os boletos já estão na fila. Bora pagar um de mentirinha? Abra o Banco do Sofrimento.`, before: () => showPhone(null), until: () => phone().app === 'banco', demo: () => showPhone('banco') },
     { id: 'pagar', sel: `[data-bill="${TRAINING_BILL}"]`, before: () => showPhone('banco'), text: 'Em Conta, desça até Contas. Cada boleto mostra nome, valor, vencimento e quanto sobra depois. Toque em Pagar.', until: billPaid, demo: () => { showPhone('banco'); game().payBill(TRAINING_BILL); }, more: 'Conta vencida ganha 10% de multa no primeiro dia e mais 1% por dia. Também deixa você estressado(a).' },
@@ -47,7 +51,8 @@ function buildSteps(ui, real) {
     { id: 'atalhos', sel: '.bill-tools', free: true, before: () => showPhone('banco'), text: '"Pagar tudo o que der" vai do vencimento mais antigo ao mais novo e deixa na lista o que o saldo não cobre. O débito automático paga no dia do vencimento, mas só se houver saldo.', more: 'Saldo é seu dinheiro. Limite é o que o cartão empresta. A fatura fecha no dia 20 e vence no dia 25, como mais um boleto nesta lista.' },
     { id: 'voltar', sel: '.home-btn', before: () => showPhone('banco'), text: 'Este traço volta para a tela inicial do celular. A seta no topo volta uma tela. Toque no traço.', until: () => phone().app === null, demo: () => showPhone(null) },
     { id: 'zap', sel: '[data-app="zap"]', before: () => { game().toAfternoon(); ui.render(); showPhone(null); }, text: 'Boleto pago, agora a parte boa: gente. Abra o ZapZap.', until: () => phone().app === 'zap', demo: () => showPhone('zap') },
-    { id: 'contato', sel: `[data-npc="${TRAINING_FRIEND}"]`, before: () => showPhone('zap'), text: () => `Ninguém mandou mensagem? Não precisa. Em Contatos, você puxa assunto com quem quiser. Toque em ${friend()}.`, until: () => phone().view?.npc === TRAINING_FRIEND, demo: () => showPhone('zap', { npc: TRAINING_FRIEND }) },
+    { id: 'recebido', sel: '.offer', before: () => showPhone('zap', { invite: TRAINING_INVITE }), text: 'Os amigos também te chamam, e o convite espera sua resposta. Aqui você vê quando é, quanto custa e o que muda em você, antes de decidir.', more: 'Dá para aceitar, sugerir um plano mais barato, pedir outro dia ou recusar. Quem aceita pode levar mais alguém. Você só paga no dia.' },
+    { id: 'contato', sel: `[data-npc="${TRAINING_FRIEND}"]`, before: () => showPhone('zap'), text: () => `Ninguém chamou? Não precisa esperar. Em Contatos, você puxa assunto com quem quiser. Toque em ${friend()}.`, until: () => phone().view?.npc === TRAINING_FRIEND, demo: () => showPhone('zap', { npc: TRAINING_FRIEND }) },
     { id: 'convite', sel: '[data-act="invite"]', before: () => { if (phone().view?.npc !== TRAINING_FRIEND) showPhone('zap', { npc: TRAINING_FRIEND }); }, text: 'Antes de convidar, veja o custo, o tempo e a chance de ouvir um sim. Toque em Chamar para sair.', until: invited, demo: () => { const res = game().interact(TRAINING_FRIEND, 'invite'); showPhone('zap', { npc: TRAINING_FRIEND, text: res.text, effects: res.effects }); } },
     { id: 'resposta', sel: '.bubbles', before: () => { if (!phone().view?.npc) showPhone('zap', { npc: TRAINING_FRIEND }); }, text: () => `${friend()} topou! Às vezes a resposta é não. Nesse caso, você não paga nem perde o período.`, more: 'Convites pedem afinidade 40, ser tarde ou noite, energia 10 e quatro dias desde o último. Se estiver bloqueado, o motivo aparece embaixo do botão. Bater papo aumenta a afinidade. Com 75, dá para pedir favores. Abaixo de 35, dá para pedir desculpas.' },
     { id: 'fechar', sel: () => (compact() ? '.phone-close' : '.phone-body'), text: () => (compact() ? 'Para guardar o celular, toque no X.' : 'Os outros aplicativos dão uma dica curta na primeira vez que você abrir.'), before: () => { if (compact()) ui.togglePhone(true); }, until: () => !compact() || !ui.phoneOpen, manual: () => !compact(), demo: () => ui.togglePhone(false) },
@@ -80,6 +85,7 @@ export class Tutorial {
     document.addEventListener('focusin', this.keys);
     this.checking = true;
     ui.tour = this;
+    document.body.classList.add('touring');
     ui.avatar = null;
     ui.render();
     const target = Math.min(Math.max(0, from), this.steps.length - 1);
@@ -217,6 +223,7 @@ export class Tutorial {
     if (this.closed) return;
     const { ui, real, keep } = this;
     this.closed = true;
+    document.body.classList.remove('touring');
     clearInterval(this.timer);
     document.removeEventListener('focusin', this.keys);
     this.layer.remove();

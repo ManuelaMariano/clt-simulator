@@ -5,8 +5,8 @@ import { LOOKS, shade } from './look.js';
 export { LOOKS, shade };
 
 // ---------- Ícones (grade de 10 x 10; cada letra é uma cor)
-const INK = { K: '#1b1033', W: '#fff8e7', Y: '#ffc93c', O: '#ff8a3d', R: '#ef476f', P: '#9b5de5', B: '#3a86ff', C: '#5ed0fa', G: '#2ec27e', D: '#18794e', N: '#8d5524', S: '#b9b3cc', V: '#5b3a9e' };
-const ICONS = {
+const INK = { K: '#1b1033', W: '#fff8e7', Y: '#ffc93c', O: '#ff8a3d', R: '#ef476f', P: '#9b5de5', B: '#3a86ff', C: '#5ed0fa', G: '#2ec27e', D: '#18794e', N: '#8d5524', S: '#b9b3cc', V: '#5b3a9e', H: '#ff8fb8' };
+export const ICONS = {
   energy: '....KKKK..|...KYYYK..|..KYYYK...|.KYYYKKK..|.KYYYYYYK.|..KKKYYYK.|...KYYYK..|..KYYYK...|..KYKK....|..KK......',
   happiness: '..KKKKKK..|.KYYYYYYK.|KYYYYYYYYK|KYKYYYYKYK|KYKYYYYKYK|KYYYYYYYYK|KYKYYYYKYK|KYYKKKKYYK|.KYYYYYYK.|..KKKKKK..',
   health: '..........|.KKK..KKK.|KRRRKKRRRK|KRWRRRRRRK|KRRRRRRRRK|KRRRRRRRRK|.KRRRRRRK.|..KRRRRK..|...KRRK...|....KK....',
@@ -50,16 +50,52 @@ const ICONS = {
 ICONS.night = ICONS.moon;
 Object.assign(ICONS, {
   sick: '.......KK.|......KRRK|.....KWRRK|....KWWRK.|...KWWRK..|..KWWRK...|.KRRRK....|KRRRRK....|KRRRRK....|.KKKK.....',
+  question: '..KKKKKK..|.KYYYYYYK.|.KYYKKYYK.|.KKKKKYYK.|...KKYYK..|...KYYK...|...KKKK...|...KYYK...|...KYYK...|...KKKK...',
   sad: '..KKKKKK..|.KBBBBBBK.|KBBBBBBBBK|KBKBBBBKBK|KBKBBBBKBK|KBCBBBBBBK|KBCBKKBBBK|KBBKBBKBBK|.KBBBBBBK.|..KKKKKK..',
   check: '..........|........KK|.......KGK|......KGGK|KK...KGGK.|KGK.KGGK..|KGGKGGK...|.KGGGK....|..KGK.....|...K......',
   clock: '..KKKKKK..|.KWWWWWWK.|KWWWKKWWWK|KWWWKKWWWK|KWWWKKWWWK|KWWWKKKKWK|KWWWWWWWWK|KWWWWWWWWK|.KWWWWWWK.|..KKKKKK..',
   help: '..KKKKKK..|.KBBBBBBK.|KBBWWWWBBK|KBWWBBWWBK|KBBBBBWWBK|KBBBWWWBBK|KBBBBBBBBK|KBBBWWBBBK|.KBBBBBBK.|..KKKKKK..',
 });
 
+// ---------- Emoções e relógio (grade de 12 x 12)
+Object.assign(ICONS, {
+  mood_esgotado: '....KKKK....|..KKKSSKKK..|..KSSSSSSK..|..KVVVVVVK..|..KVVVVVVK..|..KVRVVRVK..|..KVVRRVVK..|..KVVRRVVK..|..KVRVVRVK..|..KRRRRRRK..|..KRRRRRRK..|..KKKKKKKK..',
+  mood_sobrecarga: '..K.....K...|.KYK...KYKK.|..KYKKKYYK..|.KKHHHKKK...|KHHKHHHHHK..|KHKHHHKHHHK.|KHHHKKHHKHK.|KHKHHHHKHHK.|KHHKHHKHHHK.|.KHHHKHHHK..|..KKKKKKK...|.....KK.....',
+  mood_fome: '.K.K.K.KKK..|.K.K.K.KSSK.|.K.K.K.KSSK.|.KKKKK.KSSK.|.KSSSK.KSSK.|..KSK..KSSK.|..KSK..KSK..|..KNK..KNK..|..KNK..KNK..|..KNK..KNK..|..KNK..KNK..|..KKK..KKK..',
+  mood_estressado: '.W..W..W..W.|W..W..W..W..|.W.KKKKKK.W.|..KRRRRRRK..|.KRRRRRRRRK.|.KKKRRRRKKK.|.KRWKRRKWRK.|.KRRRRRRRRK.|.KRKKKKKKRK.|.KRKWKWKKRK.|..KRKKKKRK..|...KKKKKK...',
+  mood_doente: '...KKKKKK...|..KGGGGGGK..|.KGGGGGGGGK.|.KGKKGGKKGK.|.KGGKGGKGGK.|.KGGGGGGGGK.|.KDGGKKGGKKK|.KDGKRRRSSSK|.KGGGKKKKKKK|..KGGGGGGK..|...KKKKKK...|............',
+  mood_desesperado: '............|KK........KK|KWK......KWK|KWWKKKKKKWWK|KWWKGGGGKWWK|.KKGGYYGGKK.|..KGYGGYGK..|..KGYGGYGK..|..KGGYYGGK..|..KKKKKKKK..|....R..R....|...R..R.....',
+  mood_na_bad: '...KKKK.....|..KSSSSKKK..|.KSSSSSSSSK.|KSSSSSSSSSSK|KSVSSSSSSVSK|KVVVVVVVVVVK|.KKKKKKKKKK.|..C..C..C...|.CC.CC.CC...|..........C.|...C..C..CC.|..CC.CC.....',
+  mood_coracao_partido: '............|.KKK....KKK.|KHHHK..KHHHK|KHWHHKKHHHHK|KHHHHK.KHHHK|KHHHK..KHHHK|KHHHHK.KHHHK|.KHHK.KHHHK.|..KHHK.KHK..|...KHK.KK...|....KKKK....|.....K......',
+  mood_solitario: '............|.KKKKKKKKKK.|KBBBBBBBBBBK|KBBBBBBBBBBK|KBWWBWWBWWBK|KBWWBWWBWWBK|KBBBBBBBBBBK|KBBBBBBBBBBK|.KKBBKKKKKK.|..KBK.......|..KK........|............',
+  mood_cansado: '.......KKKKK|.......KWWWK|...KKKKKKWKK|..KYYYYKWKK.|.KYYYYYKWWWK|KYYYYYYKKKKK|KKKKYYKKKYK.|KYYYYYYYYYK.|KYYYYKKYYYK.|.KYYYKKYYK..|..KYYYYYK...|...KKKKK....',
+  mood_preocupado: '.KKKKKKKK...|.KWWWWWWKK..|.KWSSSSWWK..|.KWWWWWWKKKK|.KWSSSWKYYYK|.KWWWWKYYKYY|.KWKWKYYYKYY|.KWKWKYYYKYY|.KWKWKYYYYYY|.KWKWWKYYKYK|.KKKKKKKYYYK|........KKK.',
+  mood_ressaca: '....KKKK....|....KNNK....|....KKKK....|....KDDK....|...KDDDDK...|..KDDDDDDK..|..KWWWWWWK..|..KWKWWKWK..|..KWWKKWWK..|..KWWWWWWK..|..KDDDDDDK..|..KKKKKKKK..',
+  mood_arrependido: '....KKKK....|...KK..KK...|...K....K...|.KKKKKKKKKK.|.KPPPPPPPPK.|.KPKPPPPKPK.|.KPKPPPPKPK.|.KPCPPPPPPK.|.KPCPKKPPPK.|.KPPKPPKPPK.|.KPPPPPPPPK.|.KKKKKKKKKK.',
+  mood_frustrado: '............|KKKKKKKKKKKK|KOOOOKOOOOOK|KOOOOOOOOOOK|.KORROOORROK|.KOORROKRROK|KOOOKRRROOOK|KOOOORRROOOK|KOOORROKRROK|KOORROOOORRK|KKKKKKKKKKKK|............',
+  mood_bateria_social: '..KKK..KKK..|.KSSSKKSSSK.|.KSSSKKSSSK.|..KKK..KKK..|.KSSSKKSSSK.|KSSSSSKSSSSK|KKKKKKKKKKKK|KRRKVVVVVVKK|KRRKVVVVVVVK|KRRKVVVVVVKK|KKKKKKKKKKKK|............',
+  mood_apaixonado: '.........KKK|.KKK..KKKKYK|KHHHKKHHKYKK|KHWHHHHKYHK.|KHWHHHKYHHK.|KHHHHKYHHHK.|KHHHKYHHHHK.|.KHKYHHHHK..|.KKYKHHHK...|KYYKKHHK....|KKYK.KK.....|.KK.........',
+  mood_realizado: '..KKKKKKKK..|KKKYYYYYYKKK|KYKYWYYYYKYK|KYKYWYYYYKYK|KYKYWYYYYKYK|.KKYYYYYYKK.|..KYYYYYYK..|...KYYYYK...|....KYYK....|....KYYK....|..KKNNNNKK..|..KKKKKKKK..',
+  mood_empolgado: '...R...Y..C.|......P.....|.G..K..Y..R.|...KYK....G.|...KYOK.P...|..KOYYOK....|..KYOYYOK.C.|.KYYYOYYOK..|.KOYYYKKK...|KYYOKKK.....|KYKKK.......|KKK.........',
+  mood_pos_role: '............|KKKKK..KKKKK|KWWWKYYKWWWK|KYYYKYYKYYYK|KYYYKKKKYYYK|.KYYYKKYYYK.|.KYYYKKYYYK.|..KKK..KKK..|...K....K...|...K....K...|..KKK..KKK..|............',
+  mood_economizou: '......KK....|.....KYYK...|......KK.K..|...KKKKKKHK.|..KHHHHHHHK.|.KHHHKKHHKHK|KHHHHHHHHHHK|KHHHHHHHHHKK|.KHHHHHHHHK.|..KHHHHHHK..|..KHKKKKHK..|..KKK..KKK..',
+  mood_descansado: '............|KK..........|KNK.........|KNKKKK......|KNKWWWK.....|KNKWWWKKKKKK|KNKKKKBBBBBK|KNKBBBBBBBBK|KNNNNNNNNNNK|KNKKKKKKKKNK|KNK......KNK|KKK......KKK',
+  mood_motivado: '.....K......|....KOK.....|....KOOK..K.|...KOOOKKOK.|..KOOOOOOOK.|.KOOYYOOOOOK|.KOYYYYOYOOK|KOOYYYYYYOOK|KOYYWWYYYOOK|KOYYWWWYYOK.|.KOYYWWYOK..|..KKKKKKK...',
+  mood_focado: '...KKKKKK...|.KKRRRRRRKK.|.KRRWWWWRRK.|KRRWWWWWWRRK|KRWWWRRWWWRK|KRWWRRRRWWRK|KRWWRRRRWWRK|KRWWWRRWWWRK|KRRWWWWWWRRK|.KRRWWWWRRK.|.KKRRRRRRKK.|...KKKKKK...',
+  mood_tranquilo: '......KKKKK.|.....KGGGGGK|.....KKKKKKK|.....KGWWWGK|.KKKKKKKKKKK|KYYYYYKGGGGK|KKKKKKKKKKKK|KYWWWYKGWWGK|KKKKKKKKKKKK|KYYYYYKGGGGK|KKKKKKKKKKK.|............',
+  mood_alto_astral: '.....KK.....|.KK.KYYK.KK.|.KYKKYYKKYK.|..KKYYYYKK..|.KKYYYYYYKK.|KYYYKYYKYYYK|KYYYYYYYYYYK|.KKYKYYKYKK.|..KKYKKYKK..|.KYKKYYKKYK.|.KK.KYYK.KK.|.....KK.....',
+  mood_em_paz: '............|.....KK.....|....KHHK....|.KK.KHHK.KK.|.KHKHHHHKHK.|.KHHKHHKHHK.|KKHHHKKHHHKK|KHKHHHHHHKHK|KHHKHHHHKHHK|.KHHKKKKHHK.|KDGGGGGGGGDK|.KKKKKKKKKK.',
+  mood_confuso: '...KKKKKK...|..KBBBBBBK..|.KBBWWWWBBK.|.KBWWBBWWBK.|KBBWWBBWWBBK|KBBBBBWWBBBK|KBBBBWWBBBBK|KBBBBWWBBBBK|.KBBBBBBBBK.|.KBBBWWBBBK.|..KBBBBBBK..|...KKKKKK...',
+  mood_de_boa: '...KKKKKK...|..KYYYYYYK..|.KYYYYYYYYK.|.KYYYYYYYYK.|KKKKKKKKKKKK|KYKCKKKKCKYK|KYYKKYYKKYYK|KYYYYYYYYYYK|.KYYYYYYKYK.|.KYYKKKKYYK.|..KYYYYYYK..|...KKKKKK...',
+  afternoon: '............|.....KK.....|.K...YY...K.|..YK....KY..|...KKKKKK...|..KOOOOOOK..|.KOYYYYYYOK.|KKKKKKKKKKKK|.CCCCCCCCCC.|..OOOOOOOO..|...CCCCCC...|....OOOO....',
+  zzz: '.....KKKKK|.....KWWWK|.....KKWKK|......KWWK|KKKKKKKKKK|KWWWWK....|KKKWKK....|.KWKKK....|KWWWWK....|KKKKKK....',
+});
+
 /** Ícone como elemento <canvas>, nítido em qualquer tamanho. */
 export function icon(name, size = 20) {
   const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = 10;
+  // Quase todos têm 10 x 10. Os das emoções têm 12 x 12 e ocupam o quadro inteiro
+  canvas.width = canvas.height = (ICONS[name] ?? ICONS.star).indexOf('|');
   canvas.className = 'px-icon';
   canvas.style.width = canvas.style.height = `${size}px`;
   canvas.setAttribute('aria-hidden', 'true');

@@ -9,8 +9,10 @@ export const TRAINING_BILL = 'treino-luz';
 export const TRAINING_FRIEND = 'rafa';
 /** Sorteio fixo em que o amigo aceita o convite. A partida real usa o sorteio dela. */
 const LUCKY = 63;
+/** Convite de exemplo: só para olhar o que ele mostra. */
+export const TRAINING_INVITE = 'c_churras_rafa';
 /** O que dá para fazer no treino. O resto pertence à partida. */
-const ALLOWED = new Set(['constructor', 'perform', 'payBill', 'payAllDue', 'interact', 'set', 'noteHelp', 'clearSummary', 'activities', 'retrospective', 'person', 'contacts', 'say', 'npcActions', 'invitePreview', 'currentEvent', 'behaviors']);
+const ALLOWED = new Set(['constructor', 'perform', 'payBill', 'payAllDue', 'interact', 'set', 'noteHelp', 'clearSummary', 'activities', 'retrospective', 'person', 'contacts', 'say', 'npcActions', 'invitePreview', 'currentEvent', 'behaviors', 'moods', 'moodEffects', 'inviteOptions', 'guestOptions']);
 
 export function trainingState(real) {
   const s = structuredClone(real);
@@ -21,7 +23,10 @@ export function trainingState(real) {
     pending: [], scheduled: [], notifications: [], gigs: [], debts: [], deliveries: [], ledger: [], eventsToday: 999, posted: true,
     bills: [bill(TRAINING_BILL, 'Luz de mentirinha', 8990, 1), bill('treino-net', 'Internet de mentirinha', 9900, 6), bill('treino-casa', 'Aluguel de mentirinha', 95000, 9)],
     rng: LUCKY, wallets: { ...s.wallets, va: 0, vr: 0 }, limits: { ...s.limits, day: {}, week: {} }, chat: { ...s.chat, inbox: [] },
-    attrs: { ...s.attrs, energy: 80, hunger: 40, stress: 30 },
+    // Fome na conta para o passo das emoções, e o resto bem o bastante para aparecer um bônus depois de comer
+    attrs: { ...s.attrs, energy: 80, hunger: 64, stress: 30, happiness: 80, health: 80, social: 40 },
+    moods: { until: {}, seen: [] }, invites: { inbox: [{ id: TRAINING_INVITE, on: s.day > 28 ? today : today + 2, period: 2, cheap: false, tried: false, moved: false }], plans: [], seen: {}, last: today },
+    study: { ...s.study, active: false },
     card: { ...s.card, charges: [] },
     help: { ...s.help, bank: true, apps: ['banco', 'zap', 'fome', 'loja', 'trampos', 'calendario', 'academia', 'faculdade', 'socialapp', 'calculadora'] },
     // Sem expediente: o treino não ensina ninguém a faltar

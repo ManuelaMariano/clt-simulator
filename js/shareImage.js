@@ -1,5 +1,5 @@
 /** Cartão de resultado em PNG, gerado no próprio aparelho. */
-import { VIEW, drawPerson } from './art.js';
+import { VIEW, drawIcon, drawPerson } from './art.js';
 import { hiCanvas } from './person.js';
 import { drawScene } from './scenes.js';
 import { formatMoney } from './economy.js';
@@ -12,6 +12,9 @@ function wrap(ctx, text, width) {
   return [...lines, line];
 }
 
+const TEXT = '"Atkinson Hyperlegible", sans-serif', TITLE = '"Jersey 15", monospace';
+
+/** Cartão de 1080 x 1350, o formato de postagem em pé. Nada sai do aparelho. */
 export async function resultImage(state, data, r) {
   await document.fonts?.ready;
   const canvas = document.createElement('canvas');
@@ -19,39 +22,64 @@ export async function resultImage(state, data, r) {
   canvas.height = 1350;
   const ctx = canvas.getContext('2d');
   ctx.imageSmoothingEnabled = false;
-  ctx.fillStyle = '#1b1033'; ctx.fillRect(0, 0, 1080, 1350);
-  ctx.fillStyle = '#ffc93c'; ctx.fillRect(0, 0, 1080, 16);
+  const box = (color, x, y, w, h) => { ctx.fillStyle = color; ctx.fillRect(x, y, w, h); };
+  const write = (text, x, y, font, color, align = 'center') => { ctx.textAlign = align; ctx.font = font; ctx.fillStyle = color; ctx.fillText(text, x, y); };
+  box('#1b1033', 0, 0, 1080, 1350);
+  box('#ffc93c', 0, 0, 1080, 14);
+  write('CLT SIMULATOR', 540, 104, `400 104px ${TITLE}`, '#ffc93c');
+
   const room = hiCanvas(VIEW.w, VIEW.h);
   drawScene(room.getContext('2d'), r.victory ? 'praca' : 'quarto', { ...state, period: r.victory ? 0 : 2 }, data, null, 900, 'normal', true);
-  ctx.drawImage(room, 0, 150, 1080, 722);
+  ctx.drawImage(room, 60, 134, 960, 642);
   const person = hiCanvas(36, 50);
   drawPerson(person.getContext('2d'), 18, 46, state.look, { t: 900, mood: r.victory ? 'feliz' : 'triste', pose: r.victory ? 'comemorar' : null });
-  ctx.drawImage(person, 360, 390, 360, 500);
-  ctx.textAlign = 'center';
-  ctx.fillStyle = '#ffc93c'; ctx.font = '400 110px "Jersey 15", monospace'; ctx.fillText('CLT SIMULATOR', 540, 110);
-  ctx.fillStyle = '#2a1a4e'; ctx.fillRect(60, 850, 960, 420);
-  ctx.fillStyle = r.victory ? '#2ec27e' : '#ef476f'; ctx.fillRect(60, 850, 960, 10);
-  ctx.fillStyle = '#fff8e7'; ctx.font = '400 72px "Jersey 15", monospace';
+  ctx.drawImage(person, 378, 330, 324, 450);
+
+  // Classificação, por cima do canto do cenário
+  box('#120a28', 60, 134, 236, 236);
+  box('#ffc93c', 60, 134, 224, 224);
+  write(r.score.rank, 172, 324, `400 230px ${TITLE}`, '#120a28');
+  box('#120a28', 60, 370, 224, 56);
+  write(`${r.score.total} de 1.000`, 172, 411, `400 42px ${TITLE}`, '#ffc93c');
+
+  box('#2a1a4e', 60, 776, 960, 492);
+  box(r.victory ? '#2ec27e' : '#ef476f', 60, 776, 960, 10);
+  ctx.font = `400 68px ${TITLE}`;
   const title = wrap(ctx, r.title, 880);
-  title.forEach((l, i) => ctx.fillText(l, 540, 930 + i * 60));
-  let y = 930 + title.length * 60;
-  ctx.font = '30px "Atkinson Hyperlegible", sans-serif'; ctx.fillStyle = '#cfc3ea';
-  ctx.fillText(`${state.name} · ${jobTitle(state, data)} · mês ${state.month}`, 540, y);
-  y += 70;
-  [[formatMoney(r.netCents), 'saldo final, já com as dívidas'], [String(r.roles), r.roles === 1 ? 'rolê' : 'rolês'], [String(r.workedDays), 'dias de trabalho'], r.score ? [r.score.rank, `nota, com ${r.score.total} pontos`] : [String(state.unlocked.length), 'conquistas']].forEach(([big, small], i) => {
-    const x = [250, 510, 700, 900][i];
-    ctx.fillStyle = '#ffc93c'; ctx.font = `400 ${i ? 72 : 56}px "Jersey 15", monospace`; ctx.fillText(big, x, y + 30);
-    ctx.fillStyle = '#cfc3ea'; ctx.font = '22px "Atkinson Hyperlegible", sans-serif'; wrap(ctx, small, 210).forEach((l, k) => ctx.fillText(l, x, y + 66 + k * 26));
+  title.forEach((l, i) => write(l, 540, 850 + i * 58, `400 68px ${TITLE}`, '#fff8e7'));
+  let y = 850 + title.length * 58;
+  write(`${r.rankTitle} · ${state.name}, ${jobTitle(state, data)}`, 540, y - 6, `30px ${TEXT}`, '#cfc3ea');
+  y += 62;
+  const mood = data.moods.find((m) => m.id === r.mood);
+  [[formatMoney(r.leftCents), 'sobraram'], [formatMoney(r.debtCents), 'em dívidas e contas'], [`${r.billsPaid}/${r.billsTotal}`, 'contas pagas'], [String(r.workedDays), 'dias de trabalho'], [String(r.roles), r.roles === 1 ? 'rolê' : 'rolês'], [`${r.unlocked.length}`, r.unlocked.length === 1 ? 'conquista' : 'conquistas']].forEach(([big, small], i) => {
+    const x = 220 + (i % 3) * 320, top = y + Math.floor(i / 3) * 112;
+    write(big, x, top, `400 ${big.length > 11 ? 46 : 58}px ${TITLE}`, '#ffc93c');
+    write(small, x, top + 34, `25px ${TEXT}`, '#cfc3ea');
   });
-  ctx.fillStyle = '#cfc3ea'; ctx.font = '26px "Atkinson Hyperlegible", sans-serif'; ctx.fillText('Cansado, Liso e Tentando.', 540, 1318);
+  if (mood) {
+    const text = `Emoção do mês: ${mood.name.toLowerCase()}`;
+    ctx.font = `400 40px ${TITLE}`;
+    const w = ctx.measureText(text).width;
+    drawIcon(ctx, `mood_${mood.id}`, Math.round(540 - w / 2 - 40), y + 186, 4);
+    write(text, 566, y + 224, `400 40px ${TITLE}`, '#fff8e7');
+  }
+  write('Cansado, Liso e Tentando.', 540, 1318, `28px ${TEXT}`, '#cfc3ea');
   return canvas;
 }
 
-export async function downloadImage(canvas, name) {
+const toBlob = async (canvas) => {
   const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
   if (!blob) throw new Error('O navegador não conseguiu gerar a imagem.');
-  downloadBlob(blob, name);
+  return blob;
+};
+export const canShare = () => typeof navigator.share === 'function' && typeof navigator.canShare === 'function';
+/** Abre o menu de compartilhar do próprio aparelho. Devolve "ok", "cancelado" ou "sem-suporte". */
+export async function shareImage(canvas, name, text) {
+  const file = new File([await toBlob(canvas)], name, { type: 'image/png' });
+  if (!canShare() || !navigator.canShare({ files: [file] })) return 'sem-suporte';
+  try { await navigator.share({ files: [file], text }); return 'ok'; } catch (e) { return e.name === 'AbortError' ? 'cancelado' : 'sem-suporte'; }
 }
+export const downloadImage = async (canvas, name) => downloadBlob(await toBlob(canvas), name);
 export function downloadBlob(blob, name) {
   const url = URL.createObjectURL(blob);
   const a = Object.assign(document.createElement('a'), { href: url, download: name });
