@@ -3,14 +3,14 @@ import { el, button, effectChips } from './dom.js';
 import { icon, LOOKS } from './art.js';
 import { Game } from './gameEngine.js';
 import { formatMoney } from './economy.js';
-import { jobPressure, neededKnowledge } from './gameState.js';
+import { challengeSalary, jobPressure, neededKnowledge } from './gameState.js';
 import { WEEKDAYS, hasBoss, isWorkday } from './calendar.js';
 import { describeJob, shiftHours } from './career.js';
 
 export const MODE_INFO = {
-  desafio: ['Modo Desafio', 'Trinta dias, três objetivos, nota de D a S. Depois, dá para continuar a vida.', 'star'],
-  vida: ['Modo Vida Adulta', 'Sem data para acabar: carreira, férias, décimo terceiro e compras grandes.', 'calendar'],
-  realidade: ['Minha realidade', 'Coloque seu salário, sua escala e suas contas de verdade. Não vale nota nem conquista.', 'home'],
+  desafio: ['Modo Desafio', 'Salário inicial fixo, 30 dias, três objetivos e nota de D a S. Aumento, só conquistando no jogo.', 'star'],
+  vida: ['Modo Vida Adulta', 'Você escolhe ou sorteia o salário. Sem data para acabar, com carreira, férias e compras grandes.', 'calendar'],
+  realidade: ['Minha realidade', 'Seu salário, sua escala e suas contas de verdade, tudo editável. Não vale nota nem conquista.', 'home'],
 };
 const pickOne = (list) => list[Math.floor(Math.random() * list.length)];
 const reais = (cents) => String(Math.round(cents / 100));
@@ -20,6 +20,7 @@ const pressureText = (p) => (p < 0.25 ? 'Leve' : p < 0.45 ? 'Moderada' : p < 0.7
 export function showCreator(ui, slot, mode) {
   const { config, jobs } = ui.data;
   const real = mode === 'realidade';
+  const locked = mode === 'desafio';
   const pick = {
     mode, name: '', personality: pickOne(Object.keys(config.personalities)), difficulty: 'normal', housing: 'dividir', gym: false, study: true, studyPeriod: null, seed: '', age: '',
     look: { skin: Math.floor(Math.random() * 6), hair: Math.floor(Math.random() * 9), hairColor: Math.floor(Math.random() * 6), outfit: Math.floor(Math.random() * 8), acc: Math.floor(Math.random() * 6) },
@@ -27,7 +28,7 @@ export function showCreator(ui, slot, mode) {
     custom: { moneyCents: 50000, cardLimitCents: 80000, debtCents: 0, transport: 'onibus', relationship: false, bills: { aluguel: 60000, agua: 5000, energia: 12000, internet: 9000, celular: 4000, academia: 0, transporte: 20000, outras: 0 } },
   };
   let randomSalary = pickOne(jobs.salaryBands);
-  const salaryCents = () => (real || pick.job.salary === 'custom' ? pick.job.customSalary : pick.job.salary === 'random' ? randomSalary : Number(pick.job.salary));
+  const salaryCents = () => (locked ? challengeSalary(ui.data, pick.job.kind) ?? 0 : real || pick.job.salary === 'custom' ? pick.job.customSalary : pick.job.salary === 'random' ? randomSalary : Number(pick.job.salary));
   const options = () => ({ ...pick, name: pick.name.trim() || 'Você', age: pick.age ? Number(pick.age) : null, studyPeriod: pick.studyPeriod ?? undefined, job: { ...pick.job, salaryCents: salaryCents() }, custom: real ? pick.custom : undefined });
 
   ui.preview = { look: pick.look };
@@ -69,11 +70,21 @@ export function showCreator(ui, slot, mode) {
       el('p', { class: 'muted' }, 'T é trabalho, F é folga.'));
   }
 
+  /** No Desafio, a renda inicial só aparece: quem decide é a configuração do jogo. */
+  function lockedPay(id, kind) {
+    const cents = challengeSalary(ui.data, id);
+    return el('div', { class: 'locked-pay', data: { id: 'locked-pay' } }, icon(cents === null ? 'dice' : 'lock', 30), el('div', {},
+      el('small', {}, cents === null ? 'Renda inicial' : 'Salário inicial do Desafio'),
+      el('b', {}, cents !== null ? `${formatMoney(cents)} por mês` : kind.self ? 'Renda variável' : 'Sem salário por enquanto'),
+      el('span', {}, cents !== null ? 'Queria escolher o próprio salário? A gente também. Aumento, promoção e emprego melhor você conquista jogando.' : kind.self ? 'Depende da clientela, da sua experiência e de quantos dias você trabalha.' : 'Bicos, ajuda da família e vagas do TrampoJá seguram as pontas até aparecer um emprego.')));
+  }
+
   function workSection() {
     const { job } = pick;
     const kind = jobs.kinds[job.kind];
     const parts = [el('h2', {}, 'Sua vida profissional'), cards(job.kind, (id) => { job.kind = id; const k = jobs.kinds[id]; if (k.boss) { if (!k.scales.includes(job.scale) && !real) job.scale = k.scales[0]; if (id !== 'clt' && !real) { job.salary = 'custom'; job.customSalary = k.salaryCents; if (job.shift === 'comercial') job.shift = 'vespertino'; } } }, Object.entries(jobs.kinds).map(([id, k]) => [id, k.name, k.desc, `+ ${k.good}`, `- ${k.bad}`]), 'kind')];
     parts.push(el('label', { class: 'field' }, 'Sua profissão (opcional, só para a história)', el('input', { type: 'text', maxLength: 30, value: job.title, placeholder: 'Ex.: confeiteira, eletricista, astronauta', onInput: (e) => { job.title = e.target.value; summary(); } })));
+    if (locked) parts.push(lockedPay(job.kind, kind));
     if (kind.boss) {
       const [min, max] = kind.salaryRange;
       const bands = jobs.salaryBands.filter((b) => b >= min && b <= max);
@@ -81,8 +92,8 @@ export function showCreator(ui, slot, mode) {
       const fixedShift = job.scale === 'flex' ? ['flexivel'] : job.scale === '12x36' ? ['comercial', 'noturno'] : job.scale === 'meio' ? ['matutino', 'vespertino', 'noturno'] : ['matutino', 'vespertino', 'comercial', 'noturno'];
       if (!fixedShift.includes(job.shift)) [job.shift] = fixedShift;
       parts.push(el('div', { class: 'grid-fields' },
-        real ? money('Salário', job.customSalary, (c) => { job.customSalary = c; }, 50000) : select('Salário', job.salary, (v) => { job.salary = v; if (v === 'random') randomSalary = pickOne(bands.length ? bands : [kind.salaryCents]); }, [...bands.map((b) => [b, formatMoney(b)]), ['custom', 'Outro valor'], ['random', 'Sortear']], 'salary'),
-        !real && job.salary === 'custom' ? money(`Valor (de ${formatMoney(min)} a ${formatMoney(max)})`, job.customSalary, (c) => { job.customSalary = c; }, max / 100) : null,
+        locked ? null : real ? money('Salário', job.customSalary, (c) => { job.customSalary = c; }, 50000) : select('Salário', job.salary, (v) => { job.salary = v; if (v === 'random') randomSalary = pickOne(bands.length ? bands : [kind.salaryCents]); }, [...bands.map((b) => [b, formatMoney(b)]), ['custom', 'Outro valor'], ['random', 'Sortear']], 'salary'),
+        !real && !locked && job.salary === 'custom' ? money(`Valor (de ${formatMoney(min)} a ${formatMoney(max)})`, job.customSalary, (c) => { job.customSalary = c; }, max / 100) : null,
         select('Escala', job.scale, (v) => { job.scale = v; }, allowed.map((id) => [id, jobs.scales[id].name]), 'scale'),
         select('Turno', job.shift, (v) => { job.shift = v; }, fixedShift.map((id) => [id, `${jobs.shifts[id].name} (${shiftHours({ ...job, shift: id }, ui.data)})`]), 'shift'),
         select('Modalidade', job.mode, (v) => { job.mode = v; }, Object.entries(jobs.modes).map(([id, m]) => [id, m.name]), 'mode'),

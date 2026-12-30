@@ -158,6 +158,20 @@ export function buildJob(data, conditions, previous = emptyJob()) {
   return job;
 }
 
+/** Salário inicial de um novo Desafio. `null` quer dizer que a renda da categoria é variável. */
+export const challengeSalary = (data, kind) => data.config.challengeSalaries[kind] ?? null;
+
+/**
+ * Condições que valem de verdade ao começar uma partida, seja qual for o pedido da tela.
+ * No Desafio, o salário vem da configuração e nada que mexa na renda pode vir de fora.
+ */
+export function startingJob(data, mode, job = {}) {
+  if (mode !== 'desafio') return { ...job, free: mode === 'realidade' };
+  const { kind, title, scale, shift, mode: place, offset, offDays } = job;
+  const benefits = Object.fromEntries(Object.entries(job.benefits ?? {}).filter(([, v]) => v).map(([id]) => [id, true]));
+  return { kind, title, scale, shift, mode: place, offset, offDays, benefits, salaryCents: challengeSalary(data, kind) ?? 0, free: false };
+}
+
 export const levelForSalary = (cents, kind = 'clt') => (kind !== 'clt' ? 0 : cents < 160000 ? 0 : cents < 200000 ? 1 : cents < 300000 ? 2 : cents < 430000 ? 3 : cents < 600000 ? 4 : cents < 800000 ? 5 : 6);
 
 /** Primeiro horário de aula que não briga com o expediente. */
@@ -175,7 +189,7 @@ export function createState(data, options) {
   for (const [field, group] of [['difficulty', 'difficulties'], ['housing', 'housing'], ['personality', 'personalities']])
     if (!config[group][options[field]]) throw new Error(`Opção inválida: ${field}`);
   const custom = mode === 'realidade' ? options.custom ?? {} : null;
-  const job = buildJob(data, { ...options.job, free: !!custom });
+  const job = buildJob(data, startingJob(data, mode, options.job));
   const kind = data.jobs.kinds[job.kind];
   const diff = config.difficulties[options.difficulty];
   const seed = String(options.seed || Math.floor(Math.random() * 1e9));

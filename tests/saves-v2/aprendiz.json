@@ -1,0 +1,1131 @@
+{
+  "game": "clt-simulator",
+  "exportedAt": "2026-12-30T14:29:08.965Z",
+  "state": {
+    "version": 2,
+    "mode": "vida",
+    "custom": null,
+    "seed": "v2aprendiz",
+    "rng": 1941484032,
+    "createdAt": "2026-01-01T00:00:00.000Z",
+    "name": "aprendiz",
+    "age": null,
+    "look": {
+      "skin": 1,
+      "hair": 0,
+      "hairColor": 0,
+      "outfit": 0,
+      "acc": 0
+    },
+    "personality": "caseiro",
+    "difficulty": "normal",
+    "housing": "dividir",
+    "gym": true,
+    "study": {
+      "active": true,
+      "period": 2
+    },
+    "month": 1,
+    "day": 12,
+    "period": 0,
+    "place": "quarto",
+    "attrs": {
+      "energy": 100,
+      "happiness": 98,
+      "health": 98,
+      "hunger": 52,
+      "stress": 0,
+      "knowledge": 50,
+      "reputation": 68,
+      "social": 46
+    },
+    "xp": 76,
+    "job": {
+      "kind": "aprendiz",
+      "active": true,
+      "title": "",
+      "level": 0,
+      "salaryCents": 100000,
+      "scale": "meio",
+      "offset": 0,
+      "offDays": [],
+      "shift": "vespertino",
+      "mode": "presencial",
+      "benefits": {},
+      "env": 1,
+      "growth": 1,
+      "startAbs": -29,
+      "monthsHere": 0,
+      "yearMonths": 0,
+      "streak": 8,
+      "absences": 0,
+      "warnings": 0,
+      "benefitsCut": false,
+      "raiseAbs": -99,
+      "refusedAbs": -99,
+      "promotedAbs": -99,
+      "vacation": null,
+      "vacationYear": 0,
+      "prod": 81,
+      "satisfaction": 71,
+      "stability": 81,
+      "burnout": 0,
+      "team": 55,
+      "number": null,
+      "everFired": false,
+      "was61": false
+    },
+    "wallets": {
+      "va": 0,
+      "vr": 0
+    },
+    "paidOnce": [],
+    "delayedMonth": null,
+    "self": {
+      "clients": 40,
+      "stock": 2,
+      "level": 0,
+      "earnedCents": 0
+    },
+    "market": {
+      "vacancies": [
+        {
+          "number": 31,
+          "job": {
+            "kind": "clt",
+            "active": true,
+            "title": "",
+            "level": 0,
+            "salaryCents": 142000,
+            "scale": "5x2",
+            "offset": 0,
+            "offDays": [],
+            "shift": "comercial",
+            "mode": "presencial",
+            "benefits": {
+              "vt": true,
+              "comissao": true
+            },
+            "env": 3,
+            "growth": 2,
+            "startAbs": 1,
+            "monthsHere": 0,
+            "yearMonths": 0,
+            "streak": 0,
+            "absences": 0,
+            "warnings": 0,
+            "benefitsCut": false,
+            "raiseAbs": -99,
+            "refusedAbs": -99,
+            "promotedAbs": -99,
+            "vacation": null,
+            "vacationYear": 0,
+            "prod": 60,
+            "satisfaction": 60,
+            "stability": 60,
+            "burnout": 10,
+            "team": 50,
+            "number": 31,
+            "everFired": false,
+            "was61": false
+          },
+          "minKnowledge": 0,
+          "minXp": 0
+        },
+        {
+          "number": 32,
+          "job": {
+            "kind": "clt",
+            "active": true,
+            "title": "",
+            "level": 0,
+            "salaryCents": 120000,
+            "scale": "meio",
+            "offset": 5,
+            "offDays": [],
+            "shift": "vespertino",
+            "mode": "home",
+            "benefits": {
+              "va": 27000,
+              "saude": true,
+              "academia": true,
+              "home": 9000,
+              "comissao": true,
+              "bonus": true
+            },
+            "env": 2,
+            "growth": 0,
+            "startAbs": 1,
+            "monthsHere": 0,
+            "yearMonths": 0,
+            "streak": 0,
+            "absences": 0,
+            "warnings": 0,
+            "benefitsCut": false,
+            "raiseAbs": -99,
+            "refusedAbs": -99,
+            "promotedAbs": -99,
+            "vacation": null,
+            "vacationYear": 0,
+            "prod": 60,
+            "satisfaction": 60,
+            "stability": 60,
+            "burnout": 10,
+            "team": 50,
+            "number": 32,
+            "everFired": false,
+            "was61": false
+          },
+          "minKnowledge": 0,
+          "minXp": 0
+        },
+        {
+          "number": 33,
+          "job": {
+            "kind": "clt",
+            "active": true,
+            "title": "",
+            "level": 0,
+            "salaryCents": 156000,
+            "scale": "5x2",
+            "offset": 4,
+            "offDays": [],
+            "shift": "matutino",
+            "mode": "presencial",
+            "benefits": {
+              "va": 27000,
+              "vr": 40000,
+              "vt": true
+            },
+            "env": 2,
+            "growth": 1,
+            "startAbs": 1,
+            "monthsHere": 0,
+            "yearMonths": 0,
+            "streak": 0,
+            "absences": 0,
+            "warnings": 0,
+            "benefitsCut": false,
+            "raiseAbs": -99,
+            "refusedAbs": -99,
+            "promotedAbs": -99,
+            "vacation": null,
+            "vacationYear": 0,
+            "prod": 60,
+            "satisfaction": 60,
+            "stability": 60,
+            "burnout": 10,
+            "team": 50,
+            "number": 33,
+            "everFired": false,
+            "was61": false
+          },
+          "minKnowledge": 2,
+          "minXp": 0
+        },
+        {
+          "number": 34,
+          "job": {
+            "kind": "clt",
+            "active": true,
+            "title": "",
+            "level": 1,
+            "salaryCents": 179000,
+            "scale": "5x2",
+            "offset": 3,
+            "offDays": [],
+            "shift": "matutino",
+            "mode": "home",
+            "benefits": {
+              "va": 25000,
+              "saude": true,
+              "comissao": true,
+              "bonus": true
+            },
+            "env": 1,
+            "growth": 2,
+            "startAbs": 1,
+            "monthsHere": 0,
+            "yearMonths": 0,
+            "streak": 0,
+            "absences": 0,
+            "warnings": 0,
+            "benefitsCut": false,
+            "raiseAbs": -99,
+            "refusedAbs": -99,
+            "promotedAbs": -99,
+            "vacation": null,
+            "vacationYear": 0,
+            "prod": 60,
+            "satisfaction": 60,
+            "stability": 60,
+            "burnout": 10,
+            "team": 50,
+            "number": 34,
+            "everFired": false,
+            "was61": false
+          },
+          "minKnowledge": 4,
+          "minXp": 77
+        },
+        {
+          "number": 35,
+          "job": {
+            "kind": "clt",
+            "active": true,
+            "title": "",
+            "level": 1,
+            "salaryCents": 196000,
+            "scale": "flex",
+            "offset": 3,
+            "offDays": [],
+            "shift": "flexivel",
+            "mode": "presencial",
+            "benefits": {
+              "va": 44000,
+              "vr": 42000,
+              "vt": true,
+              "bonus": true
+            },
+            "env": 2,
+            "growth": 1,
+            "startAbs": 1,
+            "monthsHere": 0,
+            "yearMonths": 0,
+            "streak": 0,
+            "absences": 0,
+            "warnings": 0,
+            "benefitsCut": false,
+            "raiseAbs": -99,
+            "refusedAbs": -99,
+            "promotedAbs": -99,
+            "vacation": null,
+            "vacationYear": 0,
+            "prod": 60,
+            "satisfaction": 60,
+            "stability": 60,
+            "burnout": 10,
+            "team": 50,
+            "number": 35,
+            "everFired": false,
+            "was61": false
+          },
+          "minKnowledge": 7,
+          "minXp": 77
+        },
+        {
+          "number": 36,
+          "job": {
+            "kind": "clt",
+            "active": true,
+            "title": "",
+            "level": 0,
+            "salaryCents": 135000,
+            "scale": "5x2alt",
+            "offset": 4,
+            "offDays": [],
+            "shift": "comercial",
+            "mode": "home",
+            "benefits": {
+              "vr": 47000,
+              "plr": true
+            },
+            "env": 2,
+            "growth": 0,
+            "startAbs": 1,
+            "monthsHere": 0,
+            "yearMonths": 0,
+            "streak": 0,
+            "absences": 0,
+            "warnings": 0,
+            "benefitsCut": false,
+            "raiseAbs": -99,
+            "refusedAbs": -99,
+            "promotedAbs": -99,
+            "vacation": null,
+            "vacationYear": 0,
+            "prod": 60,
+            "satisfaction": 60,
+            "stability": 60,
+            "burnout": 10,
+            "team": 50,
+            "number": 36,
+            "everFired": false,
+            "was61": false
+          },
+          "minKnowledge": 0,
+          "minXp": 0
+        }
+      ],
+      "number": 36,
+      "applications": [],
+      "interview": null,
+      "helpMonth": 0
+    },
+    "moneyCents": 56700,
+    "reserveCents": 0,
+    "card": {
+      "limitCents": 40000,
+      "charges": [],
+      "everMaxed": false
+    },
+    "bills": [
+      {
+        "id": "aluguel-1",
+        "kind": "aluguel",
+        "name": "Aluguel (sua parte)",
+        "cents": 43200,
+        "baseCents": 43200,
+        "month": 1,
+        "day": 10,
+        "paid": true,
+        "late": false
+      },
+      {
+        "id": "agua-1",
+        "kind": "agua",
+        "name": "Água",
+        "cents": 2700,
+        "baseCents": 2700,
+        "month": 1,
+        "day": 12,
+        "paid": false,
+        "late": false
+      },
+      {
+        "id": "energia-1",
+        "kind": "energia",
+        "name": "Energia elétrica",
+        "cents": 4900,
+        "baseCents": 4900,
+        "month": 1,
+        "day": 15,
+        "paid": false,
+        "late": false
+      },
+      {
+        "id": "internet-1",
+        "kind": "internet",
+        "name": "Internet",
+        "cents": 4000,
+        "baseCents": 4000,
+        "month": 1,
+        "day": 18,
+        "paid": false,
+        "late": false
+      },
+      {
+        "id": "celular-1",
+        "kind": "celular",
+        "name": "Celular",
+        "cents": 3600,
+        "baseCents": 3600,
+        "month": 1,
+        "day": 20,
+        "paid": false,
+        "late": false
+      },
+      {
+        "id": "academia-1",
+        "kind": "academia",
+        "name": "Academia",
+        "cents": 9000,
+        "baseCents": 9000,
+        "month": 1,
+        "day": 8,
+        "paid": true,
+        "late": false
+      },
+      {
+        "id": "transporte-1",
+        "kind": "transporte",
+        "name": "Transporte mensal",
+        "cents": 19800,
+        "baseCents": 19800,
+        "month": 1,
+        "day": 3,
+        "paid": true,
+        "late": false
+      },
+      {
+        "id": "fatura-0",
+        "kind": "fatura",
+        "name": "Fatura do mês passado",
+        "cents": 12000,
+        "baseCents": 12000,
+        "month": 1,
+        "day": 5,
+        "paid": true,
+        "late": false
+      }
+    ],
+    "debts": [],
+    "ledger": [
+      {
+        "month": 1,
+        "day": 3,
+        "period": 0,
+        "desc": "Transporte mensal",
+        "category": "contas",
+        "cents": -19800,
+        "method": "débito",
+        "balance": 40200
+      },
+      {
+        "month": 1,
+        "day": 3,
+        "period": 2,
+        "desc": "Open bar da Bia",
+        "category": "lazer",
+        "cents": -9000,
+        "method": "débito",
+        "balance": 31200
+      },
+      {
+        "month": 1,
+        "day": 4,
+        "period": 0,
+        "desc": "Cozinhar",
+        "category": "alimentacao",
+        "cents": -1500,
+        "method": "débito",
+        "balance": 29700
+      },
+      {
+        "month": 1,
+        "day": 5,
+        "period": 0,
+        "desc": "Salário",
+        "category": "salario",
+        "cents": 100000,
+        "method": "conta",
+        "balance": 129700
+      },
+      {
+        "month": 1,
+        "day": 5,
+        "period": 0,
+        "desc": "Fatura do mês passado",
+        "category": "contas",
+        "cents": -12000,
+        "method": "débito",
+        "balance": 117700
+      },
+      {
+        "month": 1,
+        "day": 5,
+        "period": 0,
+        "desc": "Cozinhar",
+        "category": "alimentacao",
+        "cents": -1500,
+        "method": "débito",
+        "balance": 116200
+      },
+      {
+        "month": 1,
+        "day": 5,
+        "period": 1,
+        "desc": "Cashback misterioso",
+        "category": "extra",
+        "cents": 2200,
+        "method": "conta",
+        "balance": 118400
+      },
+      {
+        "month": 1,
+        "day": 6,
+        "period": 0,
+        "desc": "Cozinhar",
+        "category": "alimentacao",
+        "cents": -1500,
+        "method": "débito",
+        "balance": 116900
+      },
+      {
+        "month": 1,
+        "day": 7,
+        "period": 1,
+        "desc": "Cozinhar",
+        "category": "alimentacao",
+        "cents": -1500,
+        "method": "débito",
+        "balance": 115400
+      },
+      {
+        "month": 1,
+        "day": 7,
+        "period": 2,
+        "desc": "Bingo da paróquia",
+        "category": "outros",
+        "cents": -1000,
+        "method": "débito",
+        "balance": 114400
+      },
+      {
+        "month": 1,
+        "day": 8,
+        "period": 0,
+        "desc": "Academia",
+        "category": "contas",
+        "cents": -9000,
+        "method": "débito",
+        "balance": 105400
+      },
+      {
+        "month": 1,
+        "day": 8,
+        "period": 1,
+        "desc": "Cozinhar",
+        "category": "alimentacao",
+        "cents": -1500,
+        "method": "débito",
+        "balance": 103900
+      },
+      {
+        "month": 1,
+        "day": 9,
+        "period": 2,
+        "desc": "Cozinhar",
+        "category": "alimentacao",
+        "cents": -1500,
+        "method": "débito",
+        "balance": 102400
+      },
+      {
+        "month": 1,
+        "day": 10,
+        "period": 0,
+        "desc": "Aluguel (sua parte)",
+        "category": "contas",
+        "cents": -43200,
+        "method": "débito",
+        "balance": 59200
+      },
+      {
+        "month": 1,
+        "day": 10,
+        "period": 2,
+        "desc": "A internet caiu na prova",
+        "category": "faculdade",
+        "cents": -1000,
+        "method": "débito",
+        "balance": 58200
+      },
+      {
+        "month": 1,
+        "day": 11,
+        "period": 0,
+        "desc": "Cozinhar",
+        "category": "alimentacao",
+        "cents": -1500,
+        "method": "débito",
+        "balance": 56700
+      }
+    ],
+    "salaryMonths": [
+      1
+    ],
+    "autoPay": false,
+    "portions": 0,
+    "items": [
+      "airfryer"
+    ],
+    "deliveries": [],
+    "purchases": [],
+    "npcs": {
+      "mae": {
+        "affinity": 70,
+        "history": [],
+        "lastTalk": 0,
+        "lastFavor": -99,
+        "lastInvite": -99
+      },
+      "rafa": {
+        "affinity": 60,
+        "history": [],
+        "lastTalk": 0,
+        "lastFavor": -99,
+        "lastInvite": -99
+      },
+      "bia": {
+        "affinity": 68,
+        "history": [
+          {
+            "month": 1,
+            "day": 3,
+            "amount": 8,
+            "text": "Open bar da Bia"
+          }
+        ],
+        "lastTalk": 0,
+        "lastFavor": -99,
+        "lastInvite": -99
+      },
+      "duda": {
+        "affinity": 45,
+        "history": [],
+        "lastTalk": 0,
+        "lastFavor": -99,
+        "lastInvite": -99
+      },
+      "kaue": {
+        "affinity": 45,
+        "history": [],
+        "lastTalk": 0,
+        "lastFavor": -99,
+        "lastInvite": -99
+      },
+      "luna": {
+        "affinity": 30,
+        "history": [],
+        "lastTalk": 0,
+        "lastFavor": -99,
+        "lastInvite": -99
+      },
+      "theo": {
+        "affinity": 25,
+        "history": [],
+        "lastTalk": 0,
+        "lastFavor": -99,
+        "lastInvite": -99
+      },
+      "chefe": {
+        "affinity": 50,
+        "history": [],
+        "lastTalk": 0,
+        "lastFavor": -99,
+        "lastInvite": -99
+      }
+    },
+    "flags": [],
+    "scheduled": [],
+    "pending": [],
+    "eventDays": {
+      "tra_greve": 1,
+      "trab_impressora": 2,
+      "ami_openbar": 3,
+      "fin_mesmo_dia": 5,
+      "fin_cashback": 5,
+      "sor_bingo": 7,
+      "trab_etiqueta": 8,
+      "fac_esqueceu": 9,
+      "fac_internet": 10,
+      "n_vaga_interna": 11
+    },
+    "eventsToday": 0,
+    "chat": {
+      "inbox": [
+        {
+          "id": "rafa_100",
+          "month": 1,
+          "day": 2
+        },
+        {
+          "id": "g_pizza",
+          "month": 1,
+          "day": 3
+        },
+        {
+          "id": "rafa_jogo",
+          "month": 1,
+          "day": 4
+        }
+      ],
+      "done": []
+    },
+    "feed": [
+      {
+        "who": "Rafa",
+        "text": "Print de uma conversa que ninguém pediu",
+        "likes": 47,
+        "month": 1,
+        "day": 12
+      },
+      {
+        "who": "Duda",
+        "text": "Print de uma conversa que ninguém pediu",
+        "likes": 86,
+        "month": 1,
+        "day": 11
+      },
+      {
+        "who": "Duda",
+        "text": "Bom dia para quem dormiu 4 horas",
+        "likes": 49,
+        "month": 1,
+        "day": 10
+      },
+      {
+        "who": "Luna",
+        "text": "Bom dia para quem dormiu 4 horas",
+        "likes": 54,
+        "month": 1,
+        "day": 9
+      },
+      {
+        "who": "Duda",
+        "text": "Print de uma conversa que ninguém pediu",
+        "likes": 77,
+        "month": 1,
+        "day": 4
+      },
+      {
+        "who": "Theo",
+        "text": "Foto do almoço com filtro de cinema",
+        "likes": 76,
+        "month": 1,
+        "day": 3
+      },
+      {
+        "who": "Rafa",
+        "text": "Print de uma conversa que ninguém pediu",
+        "likes": 59,
+        "month": 1,
+        "day": 2
+      }
+    ],
+    "gigs": [
+      "g8",
+      "g7",
+      "g5"
+    ],
+    "posted": false,
+    "limits": {
+      "day": {},
+      "week": {
+        "caminhar": 4,
+        "cozinhar": 3,
+        "trabalhar": 3,
+        "dormir": 3,
+        "videogame": 1
+      },
+      "last": {
+        "caminhar": 11,
+        "trabalhar": 11,
+        "dormir": 10,
+        "cozinhar": 11,
+        "videogame": 9
+      }
+    },
+    "today": {
+      "attrs": {
+        "energy": 100,
+        "happiness": 98,
+        "health": 98,
+        "hunger": 52,
+        "stress": 0,
+        "knowledge": 50,
+        "reputation": 68,
+        "social": 46
+      },
+      "moneyCents": 56700,
+      "incomeCents": 102200,
+      "spentCents": 105500,
+      "notes": []
+    },
+    "summary": null,
+    "history": [
+      {
+        "day": 1,
+        "balance": 60000,
+        "attrs": {
+          "energy": 100,
+          "happiness": 85,
+          "health": 98,
+          "hunger": 66,
+          "stress": 0,
+          "knowledge": 3,
+          "reputation": 55,
+          "social": 49
+        }
+      },
+      {
+        "day": 2,
+        "balance": 60000,
+        "attrs": {
+          "energy": 100,
+          "happiness": 97,
+          "health": 98,
+          "hunger": 62,
+          "stress": 0,
+          "knowledge": 6,
+          "reputation": 62,
+          "social": 48
+        }
+      },
+      {
+        "day": 3,
+        "balance": 31200,
+        "attrs": {
+          "energy": 100,
+          "happiness": 98,
+          "health": 95,
+          "hunger": 58,
+          "stress": 0,
+          "knowledge": 9,
+          "reputation": 63,
+          "social": 54
+        }
+      },
+      {
+        "day": 4,
+        "balance": 29700,
+        "attrs": {
+          "energy": 100,
+          "happiness": 98,
+          "health": 98,
+          "hunger": 54,
+          "stress": 0,
+          "knowledge": 12,
+          "reputation": 64,
+          "social": 53
+        }
+      },
+      {
+        "day": 5,
+        "balance": 118400,
+        "attrs": {
+          "energy": 100,
+          "happiness": 98,
+          "health": 98,
+          "hunger": 50,
+          "stress": 0,
+          "knowledge": 15,
+          "reputation": 65,
+          "social": 52
+        }
+      },
+      {
+        "day": 6,
+        "balance": 116900,
+        "attrs": {
+          "energy": 100,
+          "happiness": 98,
+          "health": 98,
+          "hunger": 46,
+          "stress": 0,
+          "knowledge": 15,
+          "reputation": 65,
+          "social": 51
+        }
+      },
+      {
+        "day": 7,
+        "balance": 114400,
+        "attrs": {
+          "energy": 100,
+          "happiness": 98,
+          "health": 98,
+          "hunger": 42,
+          "stress": 0,
+          "knowledge": 15,
+          "reputation": 65,
+          "social": 50
+        }
+      },
+      {
+        "day": 8,
+        "balance": 103900,
+        "attrs": {
+          "energy": 100,
+          "happiness": 98,
+          "health": 98,
+          "hunger": 33,
+          "stress": 0,
+          "knowledge": 18,
+          "reputation": 66,
+          "social": 49
+        }
+      },
+      {
+        "day": 9,
+        "balance": 102400,
+        "attrs": {
+          "energy": 100,
+          "happiness": 98,
+          "health": 98,
+          "hunger": 20,
+          "stress": 0,
+          "knowledge": 24,
+          "reputation": 66,
+          "social": 48
+        }
+      },
+      {
+        "day": 10,
+        "balance": 58200,
+        "attrs": {
+          "energy": 100,
+          "happiness": 98,
+          "health": 98,
+          "hunger": 66,
+          "stress": 0,
+          "knowledge": 30,
+          "reputation": 67,
+          "social": 47
+        }
+      },
+      {
+        "day": 11,
+        "balance": 56700,
+        "attrs": {
+          "energy": 100,
+          "happiness": 98,
+          "health": 98,
+          "hunger": 52,
+          "stress": 0,
+          "knowledge": 50,
+          "reputation": 68,
+          "social": 46
+        }
+      }
+    ],
+    "months": [],
+    "life": {
+      "cooked": 9,
+      "roles": 1
+    },
+    "notifications": [
+      {
+        "text": "Vence hoje: Água",
+        "app": "banco",
+        "day": 12
+      }
+    ],
+    "objectives": [],
+    "stats": {
+      "incomeCents": 102200,
+      "spentCents": 105500,
+      "byCategory": {
+        "contas": 40800,
+        "lazer": 9000,
+        "alimentacao": 10500,
+        "outros": 1000,
+        "moradia": 43200,
+        "faculdade": 1000
+      },
+      "workedDays": 8,
+      "absences": 0,
+      "studySessions": 0,
+      "lateBills": 0,
+      "counters": {
+        "cooked": 9,
+        "roles": 1
+      },
+      "exams": {
+        "p1": 6.7
+      },
+      "decisions": [
+        {
+          "day": 1,
+          "title": "Greve de ônibus",
+          "choice": "Ir a pé",
+          "result": "Você chegou suado(a) e antes do chefe.",
+          "impact": 24
+        },
+        {
+          "day": 2,
+          "title": "A impressora te escolheu",
+          "choice": "Encarar a fera",
+          "result": "Funcionou! Você agora é a pessoa da impressora. Para sempre.",
+          "impact": 11
+        },
+        {
+          "day": 3,
+          "title": "Open bar da Bia",
+          "choice": "Fazer valer o ingresso",
+          "result": "Você bebeu R$ 91. Lucro.",
+          "impact": 64
+        },
+        {
+          "day": 5,
+          "title": "O salário caiu. A fatura também.",
+          "choice": "Aceitar o ciclo da vida",
+          "result": "Foi bonito enquanto durou.",
+          "impact": 6
+        },
+        {
+          "day": 5,
+          "title": "Cashback misterioso",
+          "choice": "Aceitar sem perguntas",
+          "result": "O capitalismo piscou primeiro.",
+          "impact": 6
+        },
+        {
+          "day": 7,
+          "title": "Bingo da paróquia",
+          "choice": "Comprar duas cartelas",
+          "result": "BINGOOOO! Uma senhora te olhou com ódio.",
+          "impact": 3
+        },
+        {
+          "day": 8,
+          "title": "Tudo com o nome trocado",
+          "choice": "Corrigir um por um",
+          "result": "O mundo voltou a fazer sentido.",
+          "impact": 6
+        },
+        {
+          "day": 9,
+          "title": "Você esqueceu uma atividade",
+          "choice": "Fazer correndo",
+          "result": "Enviado às 23h58 com a dignidade em 2%.",
+          "impact": 28
+        },
+        {
+          "day": 10,
+          "title": "A internet caiu na prova",
+          "choice": "Rotear pelo celular",
+          "result": "4G salvou vidas. A sua, inclusive.",
+          "impact": 12
+        },
+        {
+          "day": 11,
+          "title": "Curso com certificado",
+          "choice": "Fazer no fim do expediente",
+          "result": "O certificado já está na parede. E no perfil.",
+          "impact": 26
+        },
+        {
+          "day": 12,
+          "title": "Prova P1",
+          "choice": "Encarou",
+          "result": "Nota 6,7. Passou! Pode postar.",
+          "impact": 16
+        }
+      ],
+      "startAttrs": {
+        "energy": 100,
+        "happiness": 80,
+        "health": 100,
+        "hunger": 20,
+        "stress": 10,
+        "knowledge": 0,
+        "reputation": 50,
+        "social": 50
+      },
+      "startMoneyCents": 60000,
+      "startNetCents": 60000,
+      "salaryCents": 100000,
+      "spentAfterSalaryCents": 17500
+    },
+    "refusedStreak": 0,
+    "unlocked": [
+      "primeiro_dia",
+      "zen"
+    ],
+    "finished": false,
+    "routine": {
+      "night": "descansar",
+      "eat": true,
+      "pay": true,
+      "work": "normal",
+      "ask": true
+    },
+    "tutorialDone": true,
+    "travel": "onibus",
+    "startedInDebt": false,
+    "sleep": null,
+    "workedNight": false
+  }
+}

@@ -5,6 +5,11 @@
   "extrasUnemployed": 6,
   "familyHelpCents": 30000,
   "familyHelpBelowCents": 15000,
+  "challengeSalaries": {
+    "clt": 200000,
+    "estagio": 140000,
+    "aprendiz": 100000
+  },
   "salaryDay": 5,
   "closingDay": 20,
   "invoiceDay": 25,

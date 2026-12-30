@@ -10,13 +10,19 @@ import { random } from '../js/rng.js';
 const REPEAT = Number(process.argv[2] ?? 2);
 const clt = (salary, scale = '5x2', shift = 'comercial', mode = 'presencial', benefits = { va: true, vt: true }) => ({ kind: 'clt', salaryCents: salary * 100, scale, shift, mode, benefits });
 
-/** Vidas profissionais comparadas: todas as situações, escalas, turnos, modalidades e a ponta das faixas salariais. */
-const LIVES = {
-  'Desempregado': { kind: 'desempregado' }, 'Estágio': { kind: 'estagio', salaryCents: 140000, scale: 'meio', shift: 'vespertino', mode: 'presencial', benefits: { vt: true } }, 'Jovem aprendiz': { kind: 'aprendiz', salaryCents: 100000, scale: 'meio', shift: 'matutino', mode: 'presencial', benefits: { vt: true } },
+const small = (kind, salaryCents, shift) => ({ kind, salaryCents, scale: 'meio', shift, mode: 'presencial', benefits: { vt: true } });
+
+/** Desafio: as sete situações, com o salário travado da configuração, em escalas e modalidades diferentes. */
+const CHALLENGE = {
+  'Desempregado': { kind: 'desempregado' }, 'Estágio 1.400': small('estagio', 140000, 'vespertino'), 'Jovem aprendiz 1.000': small('aprendiz', 100000, 'matutino'),
   'Freelancer': { kind: 'freelancer' }, 'Autônomo': { kind: 'autonomo' }, 'Empreendedor': { kind: 'empreendedor' },
-  'CLT 1.600 6x1': clt(1600, '6x1'), 'CLT 2.000 5x2': clt(2000), 'CLT 2.500 folga alternada': clt(2500, '5x2alt'), 'CLT 2.500 12x36 noturno': clt(2500, '12x36', 'noturno'), 'CLT 2.500 vespertino': clt(2500, '5x2', 'vespertino'),
-  'CLT 3.000 home office': clt(3000, '5x2', 'comercial', 'home'), 'CLT 4.000 híbrido': clt(4000, '5x2', 'comercial', 'hibrido'), 'CLT 5.000 flexível': clt(5000, 'flex', 'flexivel'), 'CLT 7.000 6x1': clt(7000, '6x1'),
+  'CLT 2.000 5x2': clt(2000), 'CLT 2.000 6x1': clt(2000, '6x1'), 'CLT 2.000 12x36 noturno': clt(2000, '12x36', 'noturno'), 'CLT 2.000 home office': clt(2000, '5x2', 'comercial', 'home'), 'CLT 2.000 sem benefícios': clt(2000, '5x2', 'comercial', 'presencial', {}),
 };
+/** Vida Adulta: a faixa salarial inteira, que continua liberada nesse modo. */
+const ADULT = {
+  'CLT 1.600 6x1': clt(1600, '6x1'), 'CLT 2.500 folga alternada': clt(2500, '5x2alt'), 'CLT 2.500 vespertino': clt(2500, '5x2', 'vespertino'), 'CLT 4.000 híbrido': clt(4000, '5x2', 'comercial', 'hibrido'), 'CLT 5.000 flexível': clt(5000, 'flex', 'flexivel'), 'CLT 7.000 6x1': clt(7000, '6x1'),
+};
+const LIVES = { ...CHALLENGE, ...ADULT };
 const STRATEGIES = {
   prudente: { cheap: true, day: ['caminhar', 'jantar_mae', 'visitar_mae', 'serie'], night: ['aula', 'serie', 'dormir'], extra: true, behave: ['normal'] },
   equilibrado: { day: ['caminhar', 'visitar_mae', 'jantar_mae', 'cinema'], night: ['aula', 'treinar', 'uma_so', 'serie', 'estudar'], extra: true, behave: ['normal', 'ajudar', 'maximo'] },
@@ -112,19 +118,25 @@ for (const difficulty of DIFF) for (const [life, job] of Object.entries(LIVES)) 
   const seed = `${difficulty}-${life}-${name}-${i}`;
   n++;
   try {
-    const game = play({ mode: 'desafio', difficulty, job, housing, personality, seed }, strat);
+    const mode = life in CHALLENGE ? 'desafio' : 'vida';
+    const game = play({ mode, difficulty, job, housing, personality, seed }, strat);
     const s = game.state, r = game.retrospective();
-    rows.push({ difficulty, life, name, housing, win: r.victory, net: netWorth(s), gain: netWorth(s) - s.stats.startNetCents, income: r.incomeCents, ending: r.id, unlocked: s.unlocked, happy: s.attrs.happiness, stress: s.attrs.stress, fired: s.job.everFired, hired: s.life.hired ?? 0, score: scoreOf(s), events: s.stats.decisions.length, warnings: s.life.warnings ?? 0 });
+    rows.push({ mode, difficulty, life, name, housing, win: r.victory, net: netWorth(s), debt: s.debts.reduce((t, d) => t + d.cents, 0) + s.bills.filter((b) => !b.paid).reduce((t, b) => t + b.cents, 0), gain: netWorth(s) - s.stats.startNetCents, income: r.incomeCents, ending: r.id, unlocked: s.unlocked, happy: s.attrs.happiness, stress: s.attrs.stress, fired: s.job.everFired, hired: s.life.hired ?? 0, score: scoreOf(s), events: s.stats.decisions.length, warnings: s.life.warnings ?? 0 });
   } catch (e) { failures.push(`${seed}: ${e.message}`); }
 }
 const out = [`Partidas de um mês: ${n} | erros: ${failures.length} | tempo: ${((Date.now() - started) / 1000).toFixed(0)} s`, ''];
 out.push('| Estratégia | Fácil | Normal | Difícil | Caótico | Sobra média | Felicidade | Estresse | Pontos |', '|---|---:|---:|---:|---:|---:|---:|---:|---:|');
 for (const name of Object.keys(STRATEGIES)) { const l = rows.filter((r) => r.name === name); out.push(`| ${name} | ${DIFF.map((d) => pct(l.filter((r) => r.difficulty === d))).join(' | ')} | ${brl(avg(l, (r) => r.net))} | ${Math.round(avg(l, (r) => r.happy))} | ${Math.round(avg(l, (r) => r.stress))} | ${Math.round(avg(l, (r) => r.score.total))} |`); }
 const careful = ['prudente', 'equilibrado', 'acumulador'];
-out.push('', 'Por vida profissional, com as estratégias prudente, equilibrado e acumulador:', '', '| Vida profissional | Fácil | Normal | Difícil | Caótico | Renda média | Sobra média | Pontos | Estresse |', '|---|---:|---:|---:|---:|---:|---:|---:|---:|');
-for (const life of Object.keys(LIVES)) { const l = rows.filter((r) => r.life === life && careful.includes(r.name)); out.push(`| ${life} | ${DIFF.map((d) => pct(l.filter((r) => r.difficulty === d))).join(' | ')} | ${brl(avg(l, (r) => r.income))} | ${brl(avg(l, (r) => r.net))} | ${Math.round(avg(l, (r) => r.score.total))} | ${Math.round(avg(l, (r) => r.stress))} |`); }
+const lifeTable = (title, lives) => {
+  out.push('', `${title}, com as estratégias prudente, equilibrado e acumulador:`, '', '| Vida profissional | Fácil | Normal | Difícil | Caótico | Renda média | Sobra média | Dívida média | Pontos | Estresse |', '|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|');
+  for (const life of Object.keys(lives)) { const l = rows.filter((r) => r.life === life && careful.includes(r.name)); out.push(`| ${life} | ${DIFF.map((d) => pct(l.filter((r) => r.difficulty === d))).join(' | ')} | ${brl(avg(l, (r) => r.income))} | ${brl(avg(l, (r) => r.net))} | ${brl(avg(l, (r) => r.debt))} | ${Math.round(avg(l, (r) => r.score.total))} | ${Math.round(avg(l, (r) => r.stress))} |`); }
+};
+lifeTable('Desafio, por situação profissional', CHALLENGE);
+lifeTable('Vida Adulta, primeiro mês', ADULT);
+const ranks = (l) => ['S', 'A', 'B', 'C', 'D'].map((k) => `${k} ${Math.round((l.filter((r) => r.score.rank === k).length / l.length) * 100)}%`).join(', ');
 const tally = (l) => Object.entries(l.reduce((m, x) => ((m[x] = (m[x] ?? 0) + 1), m), {})).sort((a, b) => b[1] - a[1]);
-out.push('', `Notas: ${['S', 'A', 'B', 'C', 'D'].map((k) => `${k} ${Math.round((rows.filter((r) => r.score.rank === k).length / rows.length) * 100)}%`).join(', ')}`);
+out.push('', `Notas do Desafio (planejando, com as três estratégias acima): ${ranks(rows.filter((r) => r.mode === 'desafio' && careful.includes(r.name)))}`, `Notas do Desafio (sem planejar: encostado, festeiro e aleatório): ${ranks(rows.filter((r) => r.mode === 'desafio' && !careful.includes(r.name)))}`);
 out.push(`Finais: ${tally(rows.map((r) => r.ending)).map(([k, v]) => `${k} ${v}`).join(', ')}`);
 out.push(`Demissões: ${rows.filter((r) => r.fired).length} (encostado ${rows.filter((r) => r.fired && r.name === 'encostado').length}, festeiro ${rows.filter((r) => r.fired && r.name === 'festeiro').length}) | desempregados que conseguiram vaga: ${pct(rows.filter((r) => r.life === 'Desempregado' && careful.includes(r.name)).map((r) => ({ win: r.hired })))}`);
 out.push(`Maior sobra em um mês: ${brl(Math.max(...rows.map((r) => r.net)))} | eventos por partida: ${avg(rows, (r) => r.events).toFixed(1)}`);
