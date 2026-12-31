@@ -67,22 +67,22 @@ test('com ex: nome, tratamento, visual e afinidade escolhidos valem em tudo', ()
 
 test('quem não quer romance não recebe evento nem paquera', () => {
   const g = newGame({ social: { love: 'sem_interesse' } });
-  g.state.npcs.luna.affinity = 100;
+  g.state.npcs.rafa.affinity = 100;
   for (const day of [1, 6, 14, 20]) for (const period of [0, 1, 2]) {
     Object.assign(g.state, { day, period });
     assert.ok(!eligibleEvents(g.state, data).some((e) => e.category === 'relacionamentos'), `${day}/${period}`);
   }
-  assert.match(g.person('luna').desc, /amizade/);
+  assert.ok(!g.npcActions('rafa').some((a) => ['flirt', 'ficar', 'namorar'].includes(a.id)));
 });
 
 test('parceria: convite pode ser aceito, sair de graça ou ser remarcado, com custo real', () => {
   const base = () => { const g = newGame({ social: { love: 'casado' }, personality: 'economico', job: { kind: 'desempregado' }, seed: 'par' }); g.state.pending = [{ id: 'par_convite' }]; g.state.period = 1; g.state.eventsToday = 9; return g; };
-  const paid = base(); const money = paid.state.moneyCents; const love = paid.state.npcs.luna.affinity;
+  const paid = base(); const money = paid.state.moneyCents; const love = paid.state.npcs[paid.state.social.with].affinity;
   const res = paid.choose(0);
   assert.equal(res.ok, true);
   assert.equal(paid.state.moneyCents, money - 4500);
   assert.equal(paid.state.period, 2);
-  assert.equal(paid.state.npcs.luna.affinity, love + 10);
+  assert.equal(paid.state.npcs[paid.state.social.with].affinity, love + 10);
   const free = base(); assert.equal(free.choose(1).ok, true); assert.equal(free.state.moneyCents, money); assert.equal(free.state.period, 2);
   const later = base(); assert.equal(later.choose(2).ok, true); assert.equal(later.state.period, 1); assert.deepEqual(later.state.scheduled, [{ event: 'par_remarcado', on: 3 }]);
   later.state.eventsToday = 99;
@@ -107,7 +107,7 @@ test('a história muda o relacionamento', () => {
   g.state.pending = [{ id: 'comp_conversa' }]; g.choose(1);
   assert.equal(g.state.social.love, 'solteiro');
   const h = newGame({ social: { love: 'ficando' } });
-  h.state.npcs.luna.affinity = 80; h.state.pending = [{ id: 'rel_namoro' }]; h.choose(0);
+  h.state.npcs[h.state.social.with].affinity = 80; h.state.pending = [{ id: 'rel_namoro' }]; h.choose(0);
   assert.equal(h.state.social.love, 'namorando');
   assert.ok(h.state.unlocked.includes('namoro'));
 });

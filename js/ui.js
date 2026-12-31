@@ -686,8 +686,8 @@ export class UI {
     const bx = ((t / 14) % 620) - 150; const r = (c, x, y, w, h) => { ctx.fillStyle = c; ctx.fillRect(Math.round(bx) + x, y, w, h); };
     r('#1b1033', 0, 142, 96, 38); r('#ffc93c', 1, 143, 94, 32); r('#2ec27e', 1, 164, 94, 5); for (let i = 0; i < 5; i++) r('#bfe8ff', 6 + i * 16, 148, 12, 12); r('#fff8e7', 84, 146, 10, 6); r('#ef476f', 92, 166, 3, 4); for (const w of [14, 70]) { r('#1b1033', w, 172, 12, 12); r('#b9b3cc', w + 4, 176, 4, 4); }
     // Gente na calçada
-    const npcs = this.data.npcs;
-    [[0, 60, 1], [1, 130, 1], [5, 236, 0], [3, 288, 1]].forEach(([n, x, walk]) => { const gx = walk ? ((x + t / 45) % 360) - 20 : x; drawPerson(ctx, gx, 158, npcs[n].look, { t: t + x * 9, walk, dist: (t / 45 + x) / 17, dir: walk ? 2 : 0, pose: walk ? null : 'celular', mood: 'feliz' }); });
+    const looks = [null, null, null, null, null, { skin: 3, hair: 4, hairColor: 0, outfit: 5, acc: 1, body: 0 }];
+    [[0, 60, 1], [1, 130, 1], [5, 236, 0], [3, 288, 1]].forEach(([n, x, walk]) => { const gx = walk ? ((x + t / 45) % 360) - 20 : x; drawPerson(ctx, gx, 158, (looks[n] ?? this.data.npcs[n].look), { t: t + x * 9, walk, dist: (t / 45 + x) / 17, dir: walk ? 2 : 0, pose: walk ? null : 'celular', mood: 'feliz' }); });
     drawDog(ctx, ((112 + t / 45) % 360) - 20, 159, t);
   }
 }

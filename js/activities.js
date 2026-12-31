@@ -15,6 +15,7 @@ export const periodsOf = (state, data, act) => (act.periods === 'job' ? Math.max
 
 /** Atividades que não têm nada a ver com a vida atual do personagem nem aparecem na lista. */
 export function isRelevant(state, act) {
+  if (act.par && !state.social.with) return false;
   if (act.self && !(isSelf(state) && act.self.includes(state.job.kind))) return false;
   if ((act.job || act.boss) && !hasBoss(state)) return false;
   if (act.unemployed && state.job.active) return false;

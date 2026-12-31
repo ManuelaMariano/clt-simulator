@@ -3,7 +3,7 @@ import { updateAttributes, updateJob } from './gameState.js';
 import { canPay, pay, receive, spendWallet } from './economy.js';
 import { absoluteDay } from './calendar.js';
 import { ATTRIBUTES } from './gameState.js';
-import { settleLove } from './people.js';
+import { PAR, pinPar, settleLove, whoIs } from './people.js';
 import { feelEffects, tuneEffects } from './moods.js';
 
 export const hasItem = (state, id) => state.items.includes(id);
@@ -12,6 +12,7 @@ export const perkSum = (state, data, key) => data.items.filter((i) => hasItem(st
 /** Cálculo puro. É o mesmo usado na prévia, por isso a prévia nunca mente. */
 export function resolveEffects(state, data, effects, tags = []) {
   const out = { ...effects };
+  if (out.affinity && PAR in out.affinity) { const { [PAR]: n, ...rest } = out.affinity; const id = whoIs(state, PAR); out.affinity = id ? { ...rest, [id]: (rest[id] ?? 0) + n } : rest; }
   const has = (t) => tags.includes(t);
   const mul = (key, factor, when = () => true) => { if (out[key] !== undefined && when(out[key])) out[key] = Math.round(out[key] * factor); };
   const up = (n) => n > 0, down = (n) => n < 0;
@@ -61,7 +62,8 @@ export function noteMoney(state, { title, choice, cents, applied = {}, gain = nu
 export function applyEffects(state, data, fx, { desc, category = 'outros', method = 'auto' }) {
   const money = fx.moneyCents ?? 0;
   if (money < 0 && !fx.forced && !canPay(state, -money, method)) return { ok: false, reason: 'Você não tem saldo nem limite para isso.' };
-  const before = { love: state.social.love, affinity: state.npcs.luna.affinity };
+  desc = pinPar(state, desc);
+  const before = { love: state.social.love, with: state.social.with, affinity: state.npcs[state.social.with]?.affinity ?? 0 };
   let paid = null;
   if (money < 0) paid = pay(state, -money, { desc, category, method, forced: !!fx.forced }, data.config);
   if (money > 0) receive(state, money, desc, 'extra');
@@ -75,7 +77,7 @@ export function applyEffects(state, data, fx, { desc, category = 'outros', metho
   if (state.job.active && fx.salaryPct && state.job.salaryCents) { state.job.salaryCents = Math.round((state.job.salaryCents * (1 + fx.salaryPct / 100)) / 1000) * 1000; state.job.raiseAbs = absoluteDay(state.month, state.day); }
   if (state.job.active && fx.workMode) state.job.mode = fx.workMode;
   for (const flag of fx.flags ?? []) if (!state.flags.includes(flag)) state.flags.push(flag);
-  settleLove(state, fx.love);
+  settleLove(state, data, fx.love);
   if (fx.clearFlags) state.flags = state.flags.filter((f) => !fx.clearFlags.includes(f));
   for (const s of fx.schedule ?? []) state.scheduled.push({ event: s.event, on: absoluteDay(state.month, state.day) + s.in });
   for (const [key, n] of Object.entries(fx.counters ?? {})) { if (key === 'portions') state.portions += n; else count(state, key, n); }

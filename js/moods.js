@@ -191,10 +191,10 @@ export function feelEffects(s, fx, before) {
   for (const id of [fx.mood ?? []].flat()) startMood(s, id);
   const { love } = s.social;
   const couple = ['namorando', 'casado', 'ficando', 'complicado'].includes(before.love);
-  const gain = fx.affinity?.luna ?? 0;
+  const gain = fx.affinity?.[before.with] ?? 0;
   if (fx.love === 'solteiro' && couple) startMood(s, 'coracao_partido');
   else if (love !== 'sem_interesse' && gain <= -10 && (couple || before.affinity >= 45)) startMood(s, 'coracao_partido');
-  else if (love !== 'sem_interesse' && gain >= 7 && (couple || love !== before.love || s.npcs.luna.affinity >= 45)) startMood(s, 'apaixonado');
+  else if (love !== 'sem_interesse' && gain >= 7 && (couple || love !== before.love || s.npcs[before.with]?.affinity >= 45)) startMood(s, 'apaixonado');
   if (fx.counters?.roles) startMood(s, lasting(s, 'pos_role') || lasting(s, 'bateria_social') ? 'bateria_social' : 'pos_role');
 }
 export function feelProud(s, unlocked) { if (unlocked.some((id) => PROUD.has(id))) startMood(s, 'realizado'); }

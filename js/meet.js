@@ -6,7 +6,7 @@
 import { absoluteDay } from './calendar.js';
 import { random } from './rng.js';
 import { addNpcHistory } from './effects.js';
-import { isKnown, personOf } from './people.js';
+import { choosePar, isKnown, personOf } from './people.js';
 
 const ENERGY = 5;
 /** Dias entre um encontro espontâneo e outro, e a chance depois de uma atividade. */
@@ -53,6 +53,16 @@ export function meetEvent(state, data, head) {
   const shift = (state.day + head.meet.length) % 3;
   const openers = meet.openers.map((o, i) => ({ text: o.text, risk: true, outcomes: [{ weight: ODDS[i], ...good([24, 18, 14][i], o.yes) }, { weight: 10 - ODDS[i], effects: { happiness: -2, energy: -2 }, result: `${meet.no} Dá para tentar de novo amanhã.` }] }));
   return { ...base, title: 'Puxar papo', description: meet.scene, choices: [...openers.slice(shift), ...openers.slice(0, shift), { text: 'Fingir que ia fazer outra coisa', effects: {}, result: 'Você olhou o celular com muita seriedade e saiu andando.' }] };
+}
+
+/** O aplicativo de encontros apresenta alguém que você ainda não conhecia, e a paquera começa. */
+export function matchSomeone(state, data) {
+  const list = data.npcs.filter((n) => n.meet && !isKnown(state, n.id));
+  if (!list.length) return;
+  const { id } = list[Math.floor(random(state) * list.length)];
+  settleMeet(state, id);
+  addNpcHistory(state, id, 25, 'Deram match no aplicativo');
+  choosePar(state, data, id);
 }
 
 /** Guarda quem você acabou de conhecer. */

@@ -9,7 +9,7 @@ import { expectedGrade } from './gameState.js';
 import { marketBadge, renderTrampoJa } from './trampoja.js';
 import { OBJECTIVES } from './objectives.js';
 import { canReturn, priceOf } from './inventory.js';
-import { mood } from './relationships.js';
+import { bondOf, loveChance, mood } from './relationships.js';
 import { resolveEffects } from './effects.js';
 import { namesOf } from './people.js';
 import { editPerson } from './peopleEditor.js';
@@ -193,7 +193,8 @@ export class Phone {
       const rel = s.npcs[npc.id];
       return [el('div', { class: 'contact' }, avatar(npc.look, 66), el('div', { class: 'grow' }, el('h3', {}, npc.name), el('small', {}, say(npc.desc)), el('div', { class: 'meter heart' }, el('i', { style: `width:${rel.affinity}%` })), el('small', {}, `${mood(rel.affinity)} · afinidade ${rel.affinity}`))),
         this.view.text ? el('div', { class: 'bubbles' }, el('p', { class: 'in' }, this.view.text), this.view.effects ? effectChips(this.view.effects) : null) : null,
-        ui.game.npcActions(npc.id).map((a) => el('div', { class: 'npc-act', data: { act: a.id } }, this.act(a.label, () => ui.game.interact(npc.id, a.id), { ...a, cls: 'small wide', quiet: true, sfx: 'phone', skipsWork: a.id === 'invite', then: (res) => { this.view = { npc: npc.id, text: res.text, effects: res.effects }; ui.renderPhone(); } }), a.id === 'invite' && a.ok ? this.invite(npc.id, names) : null)),
+        bondOf(s, npc.id) ? el('p', { class: 'bond' }, icon('heart', 14), ' Vocês: ', el('strong', {}, bondOf(s, npc.id))) : null,
+        ui.game.npcActions(npc.id).map((a) => el('div', { class: 'npc-act', data: { act: a.id } }, this.act(a.label, () => ui.game.interact(npc.id, a.id), { ...a, cls: 'small wide', quiet: true, sfx: 'phone', skipsWork: a.id === 'invite', confirm: a.id === 'amizade' && s.social.love !== 'solteiro' ? `Terminar com ${npc.name} e ficar só na amizade? Convites e planos a dois serão desmarcados.` : null, then: (res) => { this.view = { npc: npc.id, text: res.text, effects: res.effects }; ui.renderPhone(); } }), a.id === 'invite' && a.ok ? this.invite(npc.id, names) : a.ok && loveChance(s, npc.id, a.id) ? el('small', { class: 'muted' }, `Chance de dar certo: ${Math.round(loveChance(s, npc.id, a.id) * 100)}%`) : null)),
         button('Mudar nome e aparência', () => editPerson(ui, npc.id), { cls: 'small ghost wide', ico: 'gear' }),
         el('h3', {}, 'Histórico'), rel.history.length ? el('ul', { class: 'plain' }, rel.history.slice(0, 6).map((h) => el('li', {}, `Dia ${h.day}: ${say(h.text)} `, el('b', { class: h.amount < 0 ? 'neg' : 'pos' }, `${h.amount > 0 ? '+' : ''}${h.amount}`)))) : el('p', { class: 'muted' }, 'Vocês ainda não têm história neste mês.')];
     }
@@ -204,7 +205,7 @@ export class Phone {
       s.chat.inbox.length ? s.chat.inbox.map((m) => { const chat = data.chats.find((c) => c.id === m.id); const npc = ui.game.person(chat.from); return el('button', { type: 'button', class: 'row chat-row unread', onClick: () => this.open('zap', { chat: chat.id }) }, npc ? avatar(npc.look) : icon('chat', 36), el('div', { class: 'grow' }, el('strong', {}, names[chat.from] ?? GROUPS[chat.from]), el('small', {}, say(chat.messages.at(-1)))), el('b', { class: 'badge' }, chat.messages.length)); }) : el('p', { class: 'muted center' }, 'Nenhuma mensagem nova. O silêncio é um luxo.'),
       el('h3', {}, 'Contatos'),
       el('p', { class: 'muted' }, 'Toque em alguém para conversar ou chamar para sair. Não precisa esperar mensagem.'),
-      ui.game.contacts().map((n) => el('button', { type: 'button', class: 'row chat-row', data: { npc: n.id }, onClick: () => this.open('zap', { npc: n.id }) }, avatar(n.look), el('div', { class: 'grow' }, el('strong', {}, n.name), el('small', {}, mood(s.npcs[n.id].affinity))), el('span', { class: 'aff' }, icon('heart', 14), String(s.npcs[n.id].affinity)))),
+      ui.game.contacts().map((n) => el('button', { type: 'button', class: 'row chat-row', data: { npc: n.id }, onClick: () => this.open('zap', { npc: n.id }) }, avatar(n.look), el('div', { class: 'grow' }, el('strong', {}, n.name), el('small', {}, s.social.with === n.id ? `${bondOf(s, n.id)} · ${mood(s.npcs[n.id].affinity)}` : mood(s.npcs[n.id].affinity))), el('span', { class: 'aff' }, icon('heart', 14), String(s.npcs[n.id].affinity)))),
     ];
   }
 

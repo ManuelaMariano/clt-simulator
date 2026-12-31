@@ -210,7 +210,7 @@ test('eventos: 60 ou mais, ids únicos, referências válidas e sempre com saíd
   const flat = [...data.events.flatMap((e) => e.choices.flatMap((c) => (c.risk ? c.outcomes : [c]))), ...data.chats.flatMap((c) => c.replies)];
   for (const { effects } of flat) {
     for (const s of effects.schedule ?? []) assert.ok(data.events.some((e) => e.id === s.event), s.event);
-    for (const id of Object.keys(effects.affinity ?? {})) assert.ok(data.npcs.some((n) => n.id === id), id);
+    for (const id of Object.keys(effects.affinity ?? {})) assert.ok(id === 'par' || data.npcs.some((n) => n.id === id), id);
     if (effects.item) assert.ok(data.items.some((i) => i.id === effects.item));
   }
   for (const event of data.events) {
@@ -240,7 +240,7 @@ test('eventos respeitam condições e intervalo de repetição', () => {
   g.state.eventDays.trab_comigo = 1;
   assert.ok(!eligibleEvents(g.state, data).some((e) => e.id === 'trab_comigo'));
   assert.equal(meetsConditions(g.state, data, { weekend: true }), false);
-  assert.equal(meetsConditions(g.state, data, { npc: { luna: [70, 100] } }), false);
+  assert.equal(meetsConditions(g.state, data, { npc: { bia: [90, 100] } }), false);
 });
 
 test('consequência futura chega no dia marcado', () => {
@@ -315,7 +315,7 @@ test('todos os finais são alcançáveis', () => {
     mae: (s) => { s.debts.push({ id: 'x', desc: 'x', cents: 900000, dailyRate: 0 }); }, serasa: (s) => { s.stats.lateBills = 4; }, endividado: (s) => { s.debts.push({ id: 'x', desc: 'x', cents: s.moneyCents + 10000, dailyRate: 0 }); }, equilibrio: () => {},
     ceo: (s) => { s.attrs.stress = 80; s.attrs.reputation = 90; s.attrs.knowledge = 80; }, rico: (s) => { s.moneyCents = 900000; s.attrs.happiness = 20; }, roles: (s) => { s.attrs.stress = 80; s.stats.counters.roles = 9; }, adulto: (s) => { s.attrs.stress = 80; }, sobrevivente: (s) => { s.stats.lateBills = 1; },
     memorias: (s) => { s.debts.push({ id: 'x', desc: 'x', cents: 900000, dailyRate: 0 }); s.attrs.happiness = 90; s.stats.counters.roles = 9; }, consumista: (s) => { s.moneyCents = 5000; s.stats.impulseCents = 60000; }, eremita: (s) => { s.moneyCents = 400000; s.attrs.social = 10; s.stats.invites.refused = 5; },
-    romance: (s) => { s.stats.counters.romance = 4; s.npcs.luna.affinity = 90; }, firma: (s) => { s.attrs.stress = 80; s.stats.counters.extraHours = 5; }, paz: (s) => { s.attrs.energy = 20; s.moneyCents = 9000; s.attrs.stress = 10; },
+    romance: (s) => { s.stats.counters.romance = 4; s.social.with = 'bia'; s.npcs.bia.affinity = 90; }, firma: (s) => { s.attrs.stress = 80; s.stats.counters.extraHours = 5; }, paz: (s) => { s.attrs.energy = 20; s.moneyCents = 9000; s.attrs.stress = 10; },
   };
   assert.deepEqual(Object.keys(cases).sort(), Object.keys(ENDINGS).sort());
   for (const [id, fn] of Object.entries(cases)) { const s = clone(base); fn(s); assert.equal(endingOf(s), id); }

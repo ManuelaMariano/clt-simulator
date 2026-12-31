@@ -1,5 +1,20 @@
 # Mudanças
 
+## 3.2.0 (31/12/2026)
+
+### Novo
+- **Você decide o que cada pessoa vai ser:** amizade, paquera, ficante ou namoro. Vale para os amigos e para quem você conhece pela cidade.
+- No contato do ZapZap, aparecem o que vocês são e os botões Paquerar, Chamar para ficar, Pedir em namoro e Ser só amizade, com a chance de dar certo.
+- O match do aplicativo apresenta alguém que você ainda não conhecia.
+- Quem escolhe começar uma partida com alguém pode dizer se é mulher, homem ou pessoa não binária. A pessoa muda a cada partida.
+
+### Mudou
+- **O jogo não tem mais um par fixo.** Eventos, convites e finais de amor citam quem você escolheu.
+- Quem lia na praça virou mais uma pessoa para conhecer. Agora são 16.
+
+### Compatibilidade
+- Saves passam para a versão 6 sozinhos. Em partidas antigas, a Luna continua do jeito que estava.
+
 ## 3.1.0 (31/12/2026)
 
 ### Novo

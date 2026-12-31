@@ -8,7 +8,7 @@ import { random, weightedPick } from './rng.js';
 import { applyEffects, resolveEffects } from './effects.js';
 import { formatMoney } from './economy.js';
 import { meetsConditions } from './events.js';
-import { FRIENDS, isKnown, PARTNER } from './people.js';
+import { FRIENDS, PAR, isKnown, pinPar, whoIs } from './people.js';
 
 const fail = (reason) => ({ ok: false, reason });
 /** Quantos convites podem estar esperando resposta ou marcados ao mesmo tempo. */
@@ -66,9 +66,9 @@ export function rollInvite(state, data) {
   const t = today(state);
   if (inv.inbox.length + inv.plans.length >= MAX_OPEN || t - inv.last < GAP || t <= 1 || random(state) > CHANCE) return null;
   const pool = data.invites.filter((d) => (inv.seen[d.id] === undefined || t - inv.seen[d.id] >= 30)
-    && (!state.npcs[d.from] || (isKnown(state, d.from) && state.npcs[d.from].affinity >= d.minAffinity)) && meetsConditions(state, data, d.conditions))
+    && (!(d.from === PAR || state.npcs[d.from]) || (isKnown(state, d.from) && hostOf(state, d).affinity >= d.minAffinity)) && meetsConditions(state, data, d.conditions))
     .map((d) => ({ d, slots: slotsFor(state, data, d, t + d.ahead[0], t + d.ahead[1]) })).filter((x) => x.slots.length);
-  const pick = weightedPick(state, pool, (x) => x.d.weight * (x.d.from === PARTNER && state.social.together ? 1.5 : 1)); // quem namora continua recebendo mais convites do par, mesmo com muita gente nova
+  const pick = weightedPick(state, pool, (x) => x.d.weight * (isPar(state, x.d) && state.social.love !== 'solteiro' ? 1.5 : 1)); // quem namora continua recebendo mais convites do par, mesmo com muita gente nova
   if (!pick) return null;
   // Quem te conhece tenta um horário livre. Às vezes só existe horário ruim, como na vida real
   const free = pick.slots.filter((x) => !slotProblem(state, data, x.on, x.period));
@@ -82,8 +82,11 @@ export function rollInvite(state, data) {
   return item;
 }
 
-const affinityOf = (state, def) => (state.npcs[def.from]?.affinity ?? 60);
-const hostAffinity = (state, def, n) => (state.npcs[def.from] ? { affinity: { [def.from]: n } } : {});
+/** Quem convidou, quando é uma pessoa e não um grupo. */
+const hostOf = (state, def) => state.npcs[whoIs(state, def.from)];
+const isPar = (state, def) => !!state.social.with && whoIs(state, def.from) === state.social.with;
+const affinityOf = (state, def) => (hostOf(state, def)?.affinity ?? 60);
+const hostAffinity = (state, def, n) => (hostOf(state, def) ? { affinity: { [whoIs(state, def.from)]: n } } : {});
 /** Dizer não tem preço social. Quem está carente sente falta do rolê; quem segura um gasto grande sente orgulho. */
 function refusal(state, def, item) {
   const fx = { social: -2, invite: 'no', ...hostAffinity(state, def, -3) };
@@ -95,7 +98,7 @@ const scale = (fx, factor) => Object.fromEntries(Object.entries(fx).map(([k, v])
 const WILD = { bebida: { mood: 'ressaca', extra: { energy: -8, health: -3 } }, comida: { extra: { health: -3 } }, compra: { extra: { counters: { impulse: 1 } } }, romance: { extra: { counters: { romance: 1 } } } };
 
 /** Efeitos de cada jeito de ir. `guest` é quem você levou junto. */
-function goEffects(def, item, how) {
+function goEffects(state, def, item, how) {
   const cost = costOf(def, item);
   const base = item.cheap ? scale(def.effects, CHEAP) : def.effects;
   const out = { ...base, affinity: { ...base.affinity }, counters: { roles: 1 }, periods: 1 };
@@ -110,7 +113,7 @@ function goEffects(def, item, how) {
   }
   if (how === 'tight') { cents = Math.round((cost * 0.5) / 100) * 100; out.happiness = Math.round(out.happiness * 0.65); out.social = Math.round((out.social ?? 0) * 0.8); }
   if (item.guest) { out.affinity[item.guest] = (out.affinity[item.guest] ?? 0) + 6; out.happiness += 3; out.social += 2; }
-  if (def.from === PARTNER) out.counters.romance = 1;
+  if (isPar(state, def)) out.counters.romance = 1;
   if (cents) out.moneyCents = -cents;
   return out;
 }
@@ -121,7 +124,7 @@ export function inviteOptions(state, data, id) {
   if (!item) return null;
   const def = inviteOf(data, id);
   const clash = slotProblem(state, data, item.on, item.period);
-  const preview = resolveEffects(state, data, goEffects(def, item, 'full'), ['social']);
+  const preview = resolveEffects(state, data, goEffects(state, def, item, 'full'), ['social']);
   const option = (key, text, reason = '', more = {}) => ({ key, text, ok: !reason, reason, ...more });
   const list = [option('yes', 'Combinado, eu vou', clash)];
   if (def.cheap && !item.cheap) list.push(option('cheap', `Sugerir: ${def.cheap.title.toLowerCase()} (${def.cheap.cents ? formatMoney(def.cheap.cents) : 'de graça'})`, item.tried ? 'Você já tentou negociar.' : ''));
@@ -169,7 +172,7 @@ export function guestOptions(state, data, id) {
   const plan = state.invites.plans.find((p) => p.id === id);
   const def = plan && inviteOf(data, id);
   if (!plan || !def.guests || plan.guest) return [];
-  return [...FRIENDS, PARTNER, ...Object.keys(state.met)].filter((n) => n !== def.from && isKnown(state, n) && !(def.from === 'grupo' && ['rafa', 'bia'].includes(n)))
+  return [...FRIENDS, ...Object.keys(state.met)].filter((n) => n !== whoIs(state, def.from) && isKnown(state, n) && !(def.from === 'grupo' && ['rafa', 'bia'].includes(n)))
     .map((n) => {
       const reason = plan.asked.includes(n) ? 'Já respondeu que não pode.' : state.npcs[n].affinity < GUEST_AFFINITY ? `Falta intimidade: ${state.npcs[n].affinity} de ${GUEST_AFFINITY}.` : n === 'rafa' && state.flags.includes('brigaRafa') ? 'Vocês estão brigados.' : '';
       return { id: n, ok: !reason, reason };
@@ -205,14 +208,14 @@ export function expireInvites(state, data) {
     drop(state, item.id);
     state.stats.invites.missed += 1;
     applyEffects(state, data, { social: -2, mood: 'frustrado', ...hostAffinity(state, def, -3) }, { desc: `Não respondeu: ${def.title}` });
-    notes.push(`Convite sem resposta: ${def.title}`);
+    notes.push(pinPar(state, `Convite sem resposta: ${def.title}`));
   }
   for (const plan of state.invites.plans.filter((p) => slot(p.on, p.period) < t && !state.pending.some((x) => x.invite === p.id))) {
     const def = inviteOf(data, plan.id);
     state.invites.plans = state.invites.plans.filter((p) => p !== plan);
     state.stats.invites.missed += 1;
     applyEffects(state, data, { social: -4, happiness: -3, mood: 'frustrado', ...hostAffinity(state, def, -8) }, { desc: `Furou: ${def.title}` });
-    notes.push(`Você furou: ${def.title}`);
+    notes.push(pinPar(state, `Você furou: ${def.title}`));
   }
   return notes;
 }
@@ -227,10 +230,10 @@ export function inviteEvent(state, data, head) {
   const plan = state.invites.plans.find((p) => p.id === head.invite);
   const def = inviteOf(data, plan.id);
   const cost = costOf(def, plan);
-  const price = (how) => { const c = -(resolveEffects(state, data, goEffects(def, plan, how), ['social']).moneyCents ?? 0); return c ? ` (${formatMoney(c)})` : ''; };
-  const choices = [{ text: `Ir e aproveitar${price('full')}`, effects: goEffects(def, plan, 'full'), result: plan.cheap ? def.cheap.text : def.texts.full }];
-  if (!plan.cheap && def.texts.wild && cost >= 2000) choices.push({ text: `Ir e se jogar${price('wild')}`, effects: goEffects(def, plan, 'wild'), result: def.texts.wild });
-  if (!plan.cheap && def.texts.tight && cost >= 2000) choices.push({ text: `Ir e segurar os gastos${price('tight')}`, effects: goEffects(def, plan, 'tight'), result: def.texts.tight });
+  const price = (how) => { const c = -(resolveEffects(state, data, goEffects(state, def, plan, how), ['social']).moneyCents ?? 0); return c ? ` (${formatMoney(c)})` : ''; };
+  const choices = [{ text: `Ir e aproveitar${price('full')}`, effects: goEffects(state, def, plan, 'full'), result: plan.cheap ? def.cheap.text : def.texts.full }];
+  if (!plan.cheap && def.texts.wild && cost >= 2000) choices.push({ text: `Ir e se jogar${price('wild')}`, effects: goEffects(state, def, plan, 'wild'), result: def.texts.wild });
+  if (!plan.cheap && def.texts.tight && cost >= 2000) choices.push({ text: `Ir e segurar os gastos${price('tight')}`, effects: goEffects(state, def, plan, 'tight'), result: def.texts.tight });
   choices.push({ text: 'Desmarcar em cima da hora', cancel: true, effects: { energy: 5, social: -4, happiness: -3, mood: 'frustrado', ...hostAffinity(state, def, -7) }, result: 'Você mandou "gente, imprevisto". Todo mundo sabe o que é um imprevisto.' });
   const guest = plan.guest ? ` {${plan.guest}} vai com você.` : '';
   return { id: plan.id, plan, title: `Chegou a hora: ${inviteTitle(data, plan)}`, category: 'amizades', tone: 'positive', theme: 'role', description: `Você combinou de ir. O lugar é ${plan.cheap ? 'o do plano econômico' : def.place}.${guest} Como você vai?`, choices };

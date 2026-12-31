@@ -230,12 +230,26 @@ Os 15 finais, na ordem em que são conferidos:
 
 ### Gente nova
 
-- São 15 desconhecidos em nove lugares. Nome, gênero e visual saem da seed.
+- São 16 desconhecidos em nove lugares. Nome, gênero e visual saem da seed.
 - **Puxar papo:** uma vez por dia, com pelo menos 5 de energia. Não gasta período nem dinheiro.
 - Há três jeitos de começar, com 90%, 70% e 50% de chance de engatar. A ordem na tela varia.
 - **Se engatar:** a pessoa entra no ZapZap, e você ganha felicidade e vida social. **Se não:** perde um pouco de felicidade e pode tentar no dia seguinte.
 - Depois de uma atividade, há 20% de chance de alguém puxar papo com você, com três dias de intervalo.
 - O escritório não tem ninguém para conhecer à noite.
+
+### Amizade, ficar ou namorar
+
+O jogador escolhe pelo contato no ZapZap. Só mãe, chefe e ex ficam de fora, e quem marcou "sem interesse" não vê essas opções.
+
+| Ação | Precisa de | Chance com o mínimo |
+| --- | --- | ---: |
+| Paquerar | Afinidade 30, uma vez por dia | 65% |
+| Chamar para ficar | Já ter paquerado e afinidade 45 | 70% |
+| Pedir em namoro | Paquera ou ficante e afinidade 65 | 75% |
+| Ser só amizade | Nada | sempre |
+
+- Quem está ficando ou namorando precisa voltar à amizade antes de paquerar outra pessoa.
+- Terminar um namoro tira 15 de afinidade, deixa de coração partido e desmarca os planos a dois.
 
 ### Gênero do personagem
 

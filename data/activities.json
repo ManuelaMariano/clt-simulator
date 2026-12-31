@@ -33,6 +33,6 @@
   {"id":"caminhar","name":"Caminhar na praça","place":"praca","periods":1,"costCents":0,"effects":{"happiness":7,"health":6,"stress":-11,"energy":-5},"desc":"De graça, com sol e com caramelo.","limitDay":1,"when":[0,1],"tags":["treino","lazer"]},
   {"id":"comunitario","name":"Almoço comunitário","place":"praca","periods":1,"costCents":0,"effects":{"hunger":-38,"social":2},"desc":"De graça e feito com carinho. Leva um tempinho na fila.","limitDay":1,"when":[0,1],"tags":["comida"]},
   {"id":"pastel","name":"Comer um pastel","place":"praca","periods":0,"costCents":1400,"effects":{"hunger":-32,"happiness":7},"desc":"De vento, com caldo de cana.","limitDay":1,"when":[0,1],"cat":"alimentacao","wallet":"vr","tags":["comida"]},
-  {"id":"luna","name":"Conversar com {luna:o}","place":"praca","periods":1,"costCents":0,"effects":{"happiness":9,"social":5,"stress":-5,"affinity":{"luna":9}},"desc":"{luna:Ele} sempre está lendo no mesmo banco.","limitDay":1,"when":[1,2],"cooldown":1,"tags":["social","lazer"]},
+  {"id":"luna","name":"Sentar no banco com {par:o}","place":"praca","par":true,"periods":1,"costCents":0,"effects":{"happiness":9,"social":5,"stress":-5,"affinity":{"par":9}},"desc":"Um banco, dois fones e nenhuma pressa.","limitDay":1,"when":[1,2],"cooldown":1,"tags":["social","lazer"]},
   {"id":"nada","name":"Não fazer nada","place":"sala","periods":1,"costCents":0,"effects":{"energy":10,"stress":-3},"desc":"O teto da sala tem 14 manchas. Você contou.","tags":["casa","descanso"]}
 ]

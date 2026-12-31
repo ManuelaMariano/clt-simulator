@@ -4,7 +4,7 @@
  * e todo texto do jogo cita pessoas por marcadores: {rafa}, {rafa:o}, {rafa:do}, {rafa:ele}, {rafa:g|ele|ela|elu}.
  */
 import { hasBoss } from './calendar.js';
-import { LOOKS, optionsFor, randomLook } from './look.js';
+import { LOOKS, fitLook, optionsFor, randomLook } from './look.js';
 import { hashSeed, random } from './rng.js';
 
 export const LOVE = {
@@ -12,14 +12,23 @@ export const LOVE = {
 };
 export const GENDERS = { mulher: 'Mulher', homem: 'Homem', nb: 'Pessoa não binária', nd: 'Prefiro não dizer' };
 export const TREATS = { ela: 'Ela / dela', ele: 'Ele / dele', elu: 'Elu / delu' };
-/** Quem é a parceria atual (ou a paquera) e quem é o ex. */
-export const PARTNER = 'luna';
+/**
+ * O par não é uma pessoa fixa: `state.social.with` guarda quem o jogador escolheu, ou null.
+ * Com o jogador solteiro, é a paquera; nos outros casos, é com quem ele fica, namora ou casou.
+ * Nos dados, essa pessoa se chama `par`: {par}, "from": "par", "affinity": { "par": 5 }.
+ */
+export const PAR = 'par';
+export const whoIs = (state, id) => (id === PAR ? state.social.with ?? null : id);
+/** Troca {par} pelo id de agora, para textos que ficam guardados depois que o par muda. */
+export const pinPar = (state, text) => (typeof text === 'string' && state.social.with ? text.replace(/\{par(?=[:}])/g, `{${state.social.with}`) : text);
+/** Família, chefe e ex ficam de fora. Com o resto, quem decide é o jogador. */
+export const canDate = (id) => !['mae', 'chefe', EX].includes(id);
 export const EX = 'theo';
 /** Quem já existe na sua vida no dia 1. As outras pessoas de data/npcs.json só entram quando você as conhece. */
-const CAST = ['mae', 'rafa', 'bia', 'duda', 'kaue', 'luna', 'theo', 'chefe'];
+const CAST = ['mae', 'rafa', 'bia', 'duda', 'kaue', 'theo', 'chefe'];
 export const FRIENDS = ['rafa', 'bia', 'duda', 'kaue'];
-/** Afinidade de partida da parceria, conforme o relacionamento. */
-export const LOVE_AFFINITY = { solteiro: 30, ficando: 55, namorando: 75, casado: 80, complicado: 45, sem_interesse: 40 };
+/** Afinidade de quem já começa a partida com você. */
+const LOVE_AFFINITY = { ficando: 55, namorando: 75, casado: 80, complicado: 45 };
 const COUPLE = ['namorando', 'casado'];
 export const hasPartner = (love) => ['namorando', 'ficando', 'casado', 'complicado'].includes(love);
 export const AFFINITY_RANGE = [0, 85];
@@ -63,15 +72,25 @@ export function validPerson(p) {
 }
 
 /** Vida social de uma partida nova. Sem escolhas, ninguém ganha um ex nem um romance de presente. */
-export function startSocial(data, wish = {}) {
+export function startSocial(data, wish = {}, seed = '') {
   const love = Object.hasOwn(LOVE, wish.love ?? '') ? wish.love : 'solteiro';
   const people = {};
   for (const npc of data.npcs) { const p = cleanPerson(wish.people?.[npc.id], npc); if (Object.keys(p).length) people[npc.id] = p; }
   const pickAffinity = (v, fallback) => (Number.isInteger(v) ? Math.min(AFFINITY_RANGE[1], Math.max(AFFINITY_RANGE[0], v)) : fallback);
-  const social = { love, ex: wish.ex === true, together: COUPLE.includes(love) };
-  const affinity = { [PARTNER]: hasPartner(love) ? pickAffinity(wish.affinity?.[PARTNER], LOVE_AFFINITY[love]) : LOVE_AFFINITY[love] };
+  const social = { love, ex: wish.ex === true, together: COUPLE.includes(love), with: null };
+  const affinity = {}, met = {};
+  if (hasPartner(love)) {
+    // Quem já começa com alguém: uma pessoa da cidade, diferente a cada partida. O dia 0 marca que vocês já se conheciam
+    const all = Object.entries(strangers({ seed }, data));
+    const fits = all.filter(([, p]) => p.gender === wish.partner);
+    const list = fits.length ? fits : all;
+    const [id, person] = list[hashSeed(`${seed}:par`) % list.length];
+    if (!fits.length && Object.hasOwn(TREAT_OF, wish.partner ?? '')) people[id] = { ...cleanPerson({ gender: wish.partner, treat: TREAT_OF[wish.partner], name: NAMES[wish.partner][hashSeed(seed) % NAMES[wish.partner].length], look: fitLook(person.look, wish.partner) }, person), ...people[id] };
+    social.with = id; met[id] = 0;
+    affinity[id] = pickAffinity(wish.affinity?.[PAR], LOVE_AFFINITY[love]);
+  }
   if (social.ex) affinity[EX] = pickAffinity(wish.affinity?.[EX], data.npcs.find((n) => n.id === EX).affinity);
-  return { social, people, affinity, flags: COUPLE.includes(love) ? ['namoro'] : [] };
+  return { social, people, affinity, met, flags: COUPLE.includes(love) ? ['namoro'] : [] };
 }
 
 let rolled = { seed: null };
@@ -103,17 +122,18 @@ export function originalOf(state, data, id) {
 
 /** A pessoa como ela é nesta partida: dados do jogo + situação amorosa + escolhas do jogador. */
 export function personOf(state, data, id) {
+  id = whoIs(state, id);
   const base = originalOf(state, data, id);
   if (!base) return null;
-  const by = base.by?.[state.social?.love] ?? {};
+  const by = (id === state.social?.with && data.config.couple[state.social.love]) || {};
   const mine = state.people?.[id] ?? {};
   return { ...base, ...by, ...mine, lines: { ...base.lines, ...by.lines }, look: { ...base.look, ...mine.look } };
 }
 
 /** Quem existe na vida desta partida. O ex só entra se houver ex; o chefe, se houver chefe. */
-export const isKnown = (state, id) => (id === EX ? state.social.ex : id === 'chefe' ? hasBoss(state) : CAST.includes(id) || state.met?.[id] !== undefined);
+export const isKnown = (state, id) => (id === PAR ? !!state.social.with : id === EX ? state.social.ex : id === 'chefe' ? hasBoss(state) : CAST.includes(id) || state.met?.[id] !== undefined);
 export const contactsOf = (state, data) => data.npcs.filter((n) => isKnown(state, n.id)).map((n) => personOf(state, data, n.id));
-export const namesOf = (state, data) => Object.fromEntries(data.npcs.map((n) => [n.id, personOf(state, data, n.id).name]));
+export const namesOf = (state, data) => Object.fromEntries([...data.npcs.map((n) => n.id), ...(state.social.with ? [PAR] : [])].map((id) => [id, personOf(state, data, id).name]));
 
 const TOKEN = /\{([a-z]+)(?::([A-Za-z]+)((?:\|[^|{}]*){3})?)?\}/g;
 const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
@@ -123,7 +143,7 @@ export function say(state, data, text) {
   if (typeof text !== 'string' || !text.includes('{')) return text;
   return text.replace(TOKEN, (whole, id, form, options) => {
     const p = personOf(state, data, id);
-    if (!p) return whole;
+    if (!p) return id === PAR ? 'alguém' : whole;
     const pick = (ele, ela, elu) => ({ ele, ela, elu })[p.treat];
     switch (form) {
       case undefined: return p.name;
@@ -139,7 +159,24 @@ export function say(state, data, text) {
 }
 
 /** Muda o relacionamento quando a história pede. É o motor que chama. */
-export function settleLove(state, love) {
-  if (love && Object.hasOwn(LOVE, love)) { state.social.love = love; if (!COUPLE.includes(love)) state.flags = state.flags.filter((f) => f !== 'namoro'); return; }
-  if (state.flags.includes('namoro') && !COUPLE.includes(state.social.love)) state.social.love = 'namorando';
+export function settleLove(state, data, love) {
+  if (love && Object.hasOwn(LOVE, love)) {
+    state.social.love = love;
+    if (!COUPLE.includes(love)) { state.flags = state.flags.filter((f) => f !== 'namoro'); state.social.together = false; }
+    if (!hasPartner(love)) choosePar(state, data, null);
+  } else if (state.social.with && state.flags.includes('namoro') && !COUPLE.includes(state.social.love)) state.social.love = 'namorando';
+}
+
+/** Troca a pessoa do seu coração e retira o que a anterior tinha marcado com você. */
+export function choosePar(state, data, id) {
+  if (state.social.with === id) return;
+  state.social.with = id;
+  const mine = (list, one) => data[list].find((x) => x.id === one)?.from === PAR;
+  const about = (one) => data.events.find((e) => e.id === one)?.conditions.par;
+  state.invites.inbox = state.invites.inbox.filter((i) => !mine('invites', i.id));
+  state.invites.plans = state.invites.plans.filter((p) => !mine('invites', p.id));
+  state.chat.inbox = state.chat.inbox.filter((c) => !mine('chats', c.id));
+  state.scheduled = state.scheduled.filter((x) => !about(x.event));
+  // O primeiro da fila é o que está sendo resolvido agora
+  state.pending = state.pending.filter((p, i) => !i || !(p.invite ? mine('invites', p.invite) : about(p.id)));
 }

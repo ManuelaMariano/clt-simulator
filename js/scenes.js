@@ -140,11 +140,11 @@ export const PLACES = {
     objects: [
       obj('Fonte', 4, 4, 2.2, 2.2, 24, (g, s, t) => { g.box(4, 4, 0, 2.2, 2.2, 6, '#b9b3cc'); g.top(4.2, 4.2, 6.2, 1.8, 1.8, '#5ed0fa'); g.box(4.9, 4.9, 6, 0.4, 0.4, 10, '#d8d3ea'); const [x, y] = project(5.1, 5.1, 18); g.ctx.fillStyle = '#e6f8ff'; for (let i = 0; i < 6; i++) { const k = (t / 90 + i * 3) % 12; g.ctx.fillRect(x - 1 + (i - 2.5) * k * 0.35, y - 5 + k * k * 0.13, 2, 2); } }, ['caminhar']),
       obj('Barraca de pastel', 0.5, 0.6, 2.6, 1.8, 40, (g) => { g.box(0.5, 0.6, 0, 2.6, 1.8, 15, '#ef476f'); g.box(0.5, 0.6, 15, 0.12, 0.12, 20, '#fff'); g.box(2.98, 0.6, 15, 0.12, 0.12, 20, '#fff'); for (let i = 0; i < 6; i++) g.box(0.3 + i * 0.5, 0.4, 34 , 0.5, 2.3, 4, i % 2 ? '#fff8e7' : '#ffc93c'); g.box(1, 1.2, 15, 0.8, 0.6, 3, '#ffc93c'); g.faceY(2.41, 0.9, 2.7, 5, 11, '#fff8e7'); }, ['pastel', 'comunitario']),
-      obj('Banco {luna:do}', 6.8, 2.2, 2.4, 0.9, 16, (g) => { g.box(6.9, 2.4, 0, 0.2, 0.6, 7, '#6c6485'); g.box(8.9, 2.4, 0, 0.2, 0.6, 7, '#6c6485'); g.box(6.8, 2.2, 7, 2.4, 0.9, 2, '#a06a3f'); g.box(6.8, 2.1, 9, 2.4, 0.15, 9, '#a06a3f'); }, ['luna']),
+      obj('Banco da praça', 6.8, 2.2, 2.4, 0.9, 16, (g) => { g.box(6.9, 2.4, 0, 0.2, 0.6, 7, '#6c6485'); g.box(8.9, 2.4, 0, 0.2, 0.6, 7, '#6c6485'); g.box(6.8, 2.2, 7, 2.4, 0.9, 2, '#a06a3f'); g.box(6.8, 2.1, 9, 2.4, 0.15, 9, '#a06a3f'); }, ['luna']),
       obj('Bicicletário', 7.2, 6.8, 2, 1.4, 18, (g, s) => { g.box(7.2, 6.8, 0, 2, 0.1, 6, '#b9b3cc'); if (!has(s, 'bicicleta')) return; const [x, y] = project(8.2, 7.6, 5); const c = g.ctx; c.fillStyle = '#1b1033'; for (const d of [-10, 6]) { c.fillRect(x + d, y - 4, 8, 1); c.fillRect(x + d, y + 3, 8, 1); c.fillRect(x + d - 1, y - 3, 1, 6); c.fillRect(x + d + 8, y - 3, 1, 6); } c.fillStyle = '#ef476f'; c.fillRect(x - 6, y - 7, 14, 2); c.fillRect(x - 6, y - 7, 2, 7); c.fillRect(x + 8, y - 11, 2, 11); c.fillStyle = '#1b1033'; c.fillRect(x - 9, y - 10, 6, 2); c.fillRect(x + 6, y - 12, 6, 2); }),
       obj('Árvore', 1.2, 7.6, 1, 1, 56, (g) => P.tree(g, 1.7, 8.2)),
       obj('Árvore', 8.4, 0.4, 1, 1, 56, (g) => P.tree(g, 8.9, 0.9)),
-    ], people: [seat('luna', 8.6, 2.65, { dir: 7, pose: 'ler', z: 9, when: (s) => s.period >= 1 }), seat('cachorro', 2.1, 6.6, { dir: 7, pose: 'conversar' }), seat('xadrez', 7.4, 5.2, { dir: 7, pose: 'folhear' })], dog: [3.2, 6.6] },
+    ], people: [seat('par', 8.6, 2.65, { dir: 7, pose: 'ler', z: 9, when: (s) => s.period >= 1 && !!s.social.with }), seat('luna', 8.3, 4.3, { dir: 7, pose: 'folhear' }), seat('cachorro', 2.1, 6.6, { dir: 7, pose: 'conversar' }), seat('xadrez', 7.4, 5.2, { dir: 7, pose: 'folhear' })], dog: [3.2, 6.6] },
 };
 
 /** Áreas que só parecem ocupadas: aqui está o que de fato bloqueia o caminho. */
@@ -169,7 +169,7 @@ export function solidsOf(state, placeId) {
 function peopleOf(state, placeId) {
   const scene = PLACES[placeId];
   const view = { ...state, period: Math.min(2, state.period) };
-  return scene.when && !scene.when(view) ? [] : (scene.people ?? []).filter((p) => !p.when || p.when(view));
+  return scene.when && !scene.when(view) ? [] : (scene.people ?? []).filter((p) => (!p.when || p.when(view)) && !(placeId === 'praca' && view.period >= 1 && p.npc === state.social.with)); // o par já está no banco
 }
 export const walkTo = (state, placeId, from, to) => findPath(solidsOf(state, placeId), from, to);
 export const spawnOf = (state, placeId) => nearestFree(solidsOf(state, placeId), ...PLACES[placeId].spawn);

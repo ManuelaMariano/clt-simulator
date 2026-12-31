@@ -70,8 +70,8 @@ export const RULES = {
   romantico: (s) => c(s, 'romance') >= 4,
   func_falido: (s) => ended(s) && hasBoss(s) && s.job.prod >= 75 && !s.stats.absences && s.moneyCents + s.reserveCents < 15000,
   historia: (s) => c(s, 'roles') >= 12,
-  primeiro_oi: (s) => Object.keys(s.met).length >= 1,
-  rodinha: (s) => Object.keys(s.met).length >= 5,
+  primeiro_oi: (s) => Object.values(s.met).filter(Boolean).length >= 1,
+  rodinha: (s) => Object.values(s.met).filter(Boolean).length >= 5,
   sentiu_tudo: (s) => s.moods.seen.length >= 16,
 };
 

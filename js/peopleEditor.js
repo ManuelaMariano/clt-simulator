@@ -2,7 +2,7 @@
 import { avatar, el, button } from './dom.js';
 import { icon } from './art.js';
 import { LOOKS, fitLook, optionsFor } from './look.js';
-import { GENDERS, LOVE, NAME_MAX, TREATS, cleanName, originalOf } from './people.js';
+import { GENDERS, LOVE, NAME_MAX, hasPartner, TREATS, cleanName, originalOf } from './people.js';
 
 export const LOOK_LABELS = { skin: 'Tom de pele', hair: 'Cabelo', hairColor: 'Cor do cabelo', face: 'Rosto', body: 'Corpo', outfit: 'Roupa', acc: 'Acessório' };
 /** Próxima opção de uma parte do visual, dentro do que combina com o gênero. */
@@ -49,12 +49,13 @@ export async function editPerson(ui, id) {
 }
 
 /** Estado inicial da seção da criação: ninguém começa com ex nem com romance sem pedir. */
-export const socialPick = () => ({ love: 'solteiro', ex: false });
+export const socialPick = () => ({ love: 'solteiro', ex: false, partner: null });
 
 /** Seção "Seu coração" da criação. Nome e aparência das pessoas ficam para o ZapZap, durante a partida. `cards` é o seletor padrão da tela. */
 export function socialSection(pick, cards) {
   return el('section', { class: 'social-section' }, el('h2', {}, 'Seu coração'),
-    cards(pick.love, (id) => { pick.love = id; }, Object.entries(LOVE).map(([id, name]) => [id, name, { solteiro: 'Pode rolar alguém na história, se você quiser.', namorando: 'Com convites, planos e boletos a dois.', ficando: 'Ninguém definiu nada ainda.', casado: 'Rotina, carinho e louça na pia.', complicado: 'Nem você sabe explicar.', sem_interesse: 'Nenhuma paquera aparece. Amizades continuam.' }[id]]), 'love'),
+    cards(pick.love, (id) => { pick.love = id; }, Object.entries(LOVE).map(([id, name]) => [id, name, { solteiro: 'Conheça gente e decida: amizade, ficar ou namorar.', namorando: 'Com convites, planos e boletos a dois.', ficando: 'Ninguém definiu nada ainda.', casado: 'Rotina, carinho e louça na pia.', complicado: 'Nem você sabe explicar.', sem_interesse: 'Nenhuma paquera aparece. Amizades continuam.' }[id]]), 'love'),
+    hasPartner(pick.love) ? [el('h3', {}, 'Com quem?'), cards(pick.partner ?? 'tanto', (id) => { pick.partner = id === 'tanto' ? null : id; }, [['tanto', 'Surpresa', 'O jogo sorteia alguém da cidade.'], ['mulher', 'Uma mulher'], ['homem', 'Um homem'], ['nb', 'Uma pessoa não binária']], 'partner')] : null,
     el('h3', {}, 'Você tem ex?'), cards(pick.ex ? 'sim' : 'nao', (id) => { pick.ex = id === 'sim'; }, [['nao', 'Não', 'Nenhum contato, mensagem ou evento de ex.'], ['sim', 'Sim', 'Pode mandar "oi sumido(a)" às 2h da manhã.']], 'ex'),
-    el('p', { class: 'muted' }, icon('chat', 14), ' Você começa com alguns amigos e conhece gente nova pela cidade, diferente a cada partida. No ZapZap, dá para mudar o nome e a aparência de cada pessoa.'));
+    el('p', { class: 'muted' }, icon('chat', 14), ' Você começa com alguns amigos e conhece gente nova pela cidade, diferente a cada partida. Com quem ficar ou namorar, você decide durante o jogo. No ZapZap, dá para mudar o nome e a aparência de cada pessoa.'));
 }

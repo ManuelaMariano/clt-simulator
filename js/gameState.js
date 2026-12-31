@@ -3,7 +3,7 @@ import { hashSeed, random } from './rng.js';
 import { isFlexible, isSelf, shiftPeriods } from './calendar.js';
 import { GENDERS, startSocial } from './people.js';
 
-export const SAVE_VERSION = 5;
+export const SAVE_VERSION = 6;
 export const MODES = ['desafio', 'vida', 'realidade'];
 export const ATTRIBUTES = ['energy', 'happiness', 'health', 'hunger', 'stress', 'knowledge', 'reputation', 'social'];
 export const ATTR_NAMES = {
@@ -214,7 +214,7 @@ export function createState(data, options) {
   const diff = config.difficulties[options.difficulty];
   const seed = String(options.seed || Math.floor(Math.random() * 1e9));
   // O campo antigo "estou em um relacionamento" continua valendo para quem o enviar
-  const life = startSocial(data, options.social ?? (custom?.relationship ? { love: 'namorando', affinity: { luna: 80 } } : {}));
+  const life = startSocial(data, options.social ?? (custom?.relationship ? { love: 'namorando', affinity: { par: 80 } } : {}), seed);
   const start = job.salaryCents ? Math.round((job.salaryCents * kind.startFactor) / 1000) * 1000 : kind.startCents;
   const state = {
     version: SAVE_VERSION, mode, custom, seed, rng: hashSeed(seed), createdAt: options.now ?? new Date().toISOString(),
@@ -233,7 +233,7 @@ export function createState(data, options) {
     portions: options.housing === 'pais' ? 4 : 2,
     items: [], deliveries: [], purchases: [],
     npcs: Object.fromEntries(data.npcs.map((n) => [n.id, { affinity: life.affinity[n.id] ?? n.affinity, history: [], lastTalk: 0, lastFavor: -99, lastInvite: -99 }])),
-    social: life.social, people: life.people, met: {},
+    social: life.social, people: life.people, met: life.met,
     flags: life.flags, scheduled: [], pending: [], eventDays: {}, eventsToday: 0,
     chat: { inbox: [], done: [] }, feed: [], gigs: [], posted: false,
     limits: { day: {}, week: {}, last: {} }, today: null, summary: null, history: [], months: [], life: {}, notifications: [], objectives: [],

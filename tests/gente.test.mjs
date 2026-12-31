@@ -130,8 +130,9 @@ test('partidas reais da versão 4 migram sem perder nada e jogam até o fim', ()
   for (const f of files) {
     const old = JSON.parse(fs.readFileSync(new URL(f, dir), 'utf8')); const store = memory(); store.setItem('sobrou-mes:slot:1', JSON.stringify(old));
     const res = new SaveSystem(data, store).load(1); assert.equal(res.ok, true, `${f}: ${res.reason}`); assert.equal(res.migrated, true); assert.equal(store.getItem(migrationKey(1, 4)), JSON.stringify(old));
-    const s = res.state; assert.equal(s.version, SAVE_VERSION); assert.equal(s.gender, 'nd'); assert.deepEqual(s.met, {});
-    for (const k of Object.keys(old)) if (!['version', 'npcs'].includes(k)) assert.deepEqual(s[k], old[k], `${f}: ${k}`);
+    const s = res.state; assert.equal(s.version, SAVE_VERSION); assert.equal(s.gender, 'nd'); assert.deepEqual(s.met, { luna: 0 }); assert.equal(personOf(s, data, 'luna').name, old.people.luna?.name ?? 'Luna');
+    for (const k of Object.keys(old)) if (!['version', 'npcs', 'social', 'people'].includes(k)) assert.deepEqual(s[k], old[k], `${f}: ${k}`);
+    assert.equal(s.social.love, old.social.love); for (const [id, p] of Object.entries(old.people)) assert.deepEqual(s.people[id], { ...(id === 'luna' ? s.people.luna : {}), ...p });
     for (const k of Object.keys(old.npcs)) assert.deepEqual(s.npcs[k], old.npcs[k]);
     const g = new Game(data, s); goToDay(g, 31); assert.equal(g.state.finished, true, f); assert.deepEqual(validateState(json(g.state), data), [], f);
   }

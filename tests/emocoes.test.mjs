@@ -264,7 +264,7 @@ test('partidas reais da versão 3 migram sem perder nada e jogam até o fim', ()
     const res = new SaveSystem(data, store).load(1); assert.equal(res.ok, true, `${f}: ${res.reason}`); assert.equal(res.migrated, true);
     assert.equal(store.getItem(migrationKey(1, 3)), JSON.stringify(old), 'cópia do original guardada');
     const s = res.state; assert.equal(s.version, SAVE_VERSION);
-    for (const k of Object.keys(old)) if (!['version', 'stats', 'tutorial'].includes(k)) assert.deepEqual(k === 'npcs' ? sameNpcs(s, old) : s[k], old[k], `${f}: ${k}`);
+    for (const k of Object.keys(old)) if (!['version', 'stats', 'tutorial'].includes(k)) assert.deepEqual(k === 'npcs' ? sameNpcs(s, old) : k === 'social' ? { love: s.social.love, ex: s.social.ex, together: s.social.together } : k === 'people' ? { ...s.people, luna: undefined } : s[k], k === 'people' ? { ...old.people, luna: undefined } : old[k], `${f}: ${k}`);
     for (const k of Object.keys(old.stats)) assert.deepEqual(s.stats[k], old.stats[k], `${f}: stats.${k}`);
     const g = new Game(data, s); if (g.state.market.interview) continue;
     goToDay(g, 31); assert.equal(g.state.finished, true, f); assert.equal(g.state.month, old.month); assert.deepEqual(validateState(JSON.parse(JSON.stringify(g.state)), data), [], f); assert.ok(retrospective(g.state).title);

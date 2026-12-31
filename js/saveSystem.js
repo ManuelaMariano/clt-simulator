@@ -1,7 +1,7 @@
 /** Saves em LocalStorage: três slots, cópia de segurança, versão, importação e exportação. */
 import { ATTRIBUTES, JOB_STATS, MODES, SAVE_VERSION, buildJob, clamp, startHelp, startInvites, startMoods } from './gameState.js';
 import { DURATION, MOOD_IDS, slotOf } from './moods.js';
-import { GENDERS, LOVE, validPerson } from './people.js';
+import { GENDERS, LOVE, canDate, hasPartner, isKnown, validPerson } from './people.js';
 import { LOOKS } from './look.js';
 import { absoluteDay } from './calendar.js';
 import { importProblem } from './saveShape.js';
@@ -120,8 +120,22 @@ function migrateV4(old, data) {
   return s;
 }
 
+/** Como era a personagem fixa da praça até a versão 5. Quem já jogava continua com ela, do jeito que conheceu. */
+const OLD_LUNA = { name: 'Luna', treat: 'ela', gender: 'mulher', look: { skin: 3, hair: 4, hairColor: 0, outfit: 5, acc: 1, body: 0, face: 0 } };
+/** Versão 5 para 6: o par deixa de ser uma pessoa fixa. */
+function migrateV5(old) {
+  const s = structuredClone(old);
+  s.version = 6;
+  s.met = { luna: 0, ...s.met };
+  s.people = { ...s.people, luna: { ...OLD_LUNA, ...s.people.luna } };
+  const { love } = s.social;
+  // Solteiro que já tinha se aproximado dela continua na paquera
+  s.social = { ...s.social, with: hasPartner(love) || (love === 'solteiro' && s.npcs.luna.affinity >= 40) ? 'luna' : null };
+  return s;
+}
+
 /** MIGRATIONS[n] leva um save da versão n para a n + 1. */
-const MIGRATIONS = { 1: migrateV1, 2: migrateV2, 3: migrateV3, 4: migrateV4 };
+const MIGRATIONS = { 1: migrateV1, 2: migrateV2, 3: migrateV3, 4: migrateV4, 5: migrateV5 };
 
 const isInt = Number.isSafeInteger;
 const isObj = (o) => o !== null && typeof o === 'object' && !Array.isArray(o);
@@ -174,7 +188,8 @@ const jobs = data.jobs;
   need(isObj(state.moods) && isObj(state.moods.until) && Object.entries(state.moods.until).every(([id, v]) => Object.hasOwn(DURATION, id) && isInt(v) && v >= 0 && v <= slotOf(state) + DURATION[id])
     && listOf(state.moods.seen, (id) => MOOD_IDS.includes(id)), 'Emoções inválidas.');
   need(isObj(state.npcs) && data.npcs.every((n) => isObj(state.npcs[n.id]) && isInt(state.npcs[n.id].affinity) && Array.isArray(state.npcs[n.id].history)), 'Relacionamentos inválidos.');
-  need(isObj(state.social) && Object.hasOwn(LOVE, state.social.love ?? '') && typeof state.social.ex === 'boolean' && typeof state.social.together === 'boolean', 'Vida social inválida.');
+  need(isObj(state.social) && Object.hasOwn(LOVE, state.social.love ?? '') && typeof state.social.ex === 'boolean' && typeof state.social.together === 'boolean'
+    && (state.social.with === null ? !hasPartner(state.social.love) : typeof state.social.with === 'string' && data.npcs.some((n) => n.id === state.social.with) && canDate(state.social.with) && isObj(state.met) && isKnown(state, state.social.with) && state.social.love !== 'sem_interesse'), 'Vida social inválida.');
   need(Object.hasOwn(GENDERS, state.gender ?? '') && isObj(state.met) && Object.entries(state.met).every(([id, on]) => isStranger(id) && isInt(on)), 'Pessoas conhecidas inválidas.');
   need(isObj(state.people) && Object.entries(state.people).every(([id, p]) => data.npcs.some((n) => n.id === id) && validPerson(p)), 'Personalização inválida.');
   need(isObj(state.tutorial) && ['novo', 'andamento', 'pulado', 'concluido'].includes(state.tutorial.status) && isInt(state.tutorial.step) && state.tutorial.step >= 0, 'Tutorial inválido.');

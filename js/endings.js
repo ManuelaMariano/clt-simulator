@@ -2,6 +2,7 @@
 import { netWorth } from './economy.js';
 import { scoreOf } from './objectives.js';
 import { isKnown } from './people.js';
+import { bondOf } from './relationships.js';
 
 export const ENDINGS = {
   mae: ['Voltei pra casa da minha mãe', 'O quarto continua igual, com o mesmo pôster e a mesma colcha. Ela fez bolo.'],
@@ -36,7 +37,7 @@ export function endingOf(state) {
   if (net < base * 0.1 && (stats.impulseCents ?? 0) >= 50000) return 'consumista';
   if (net < 0) return 'endividado';
   if (net >= base * 0.4 && a.social < 30 && refused + missed > accepted) return 'eremita';
-  if ((stats.counters.romance ?? 0) >= 4 && state.npcs.luna.affinity >= 85) return 'romance';
+  if ((stats.counters.romance ?? 0) >= 4 && state.npcs[state.social.with]?.affinity >= 85) return 'romance';
   const grades = Object.values(stats.exams);
   const passing = !state.study.active || (grades.length > 0 && grades.reduce((x, y) => x + y, 0) / grades.length >= 6);
   if (passing && !stats.lateBills && !unpaid.length && a.energy >= 45 && a.happiness >= 65 && a.health >= 65 && a.social >= 40 && a.stress <= 40) return 'equilibrio';
@@ -92,7 +93,7 @@ export function retrospective(state) {
     billsPaid: bills.filter((b) => b.paid).length, billsTotal: bills.length, lateBills: s.lateBills,
     leisureCents: s.byCategory.lazer ?? 0, impulseCents: s.impulseCents, invites: { ...s.invites },
     bonds: Object.entries(state.npcs).filter(([n]) => isKnown(state, n)).map(([n, r]) => ({ id: n, from: s.startAffinity[n] ?? r.affinity, to: r.affinity })).filter((b) => b.to !== b.from).sort((x, y) => (y.to - y.from) - (x.to - x.from)),
-    mood, moodDays: s.moodDays[mood] ?? 0, newPeople: Object.keys(state.met).length, moodsSeen: state.moods.seen.length, money: moneyMoments(s.money),
+    mood, moodDays: s.moodDays[mood] ?? 0, par: state.social.with, bond: state.social.with ? bondOf(state, state.social.with) : '', newPeople: Object.values(state.met).filter(Boolean).length, moodsSeen: state.moods.seen.length, money: moneyMoments(s.money),
     score, rankTitle: TITLES[score.rank],
     categories: Object.entries(s.byCategory).filter(([, v]) => v > 0).sort((x, y) => y[1] - x[1]),
     roles: s.counters.roles ?? 0, workedDays: s.workedDays, studyHours: s.studySessions * 3, absences: s.absences, exams: { ...s.exams },

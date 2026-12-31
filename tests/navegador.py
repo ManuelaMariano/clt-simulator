@@ -212,9 +212,9 @@ def parte_social(browser):
     page.locator('label', has_text='todos os gêneros').locator('input').click(); every = seen('Rosto'); ok('dá para liberar todas as opções', {'Barba', 'Batom'} <= every); page.locator('label', has_text='todos os gêneros').locator('input').click()
     ok('ao voltar, o visual combina de novo', page.locator('.creator-body .cycle', has_text='Rosto').first.locator('b').inner_text() in her)
     ok('a criação já fala no feminino', '(a)' not in page.locator('.creator-body').inner_text())
-    page.click('[data-id=love-casado]'); page.click('[data-id=ex-sim]'); shot(page, 'vida-social')
+    ok('só pergunta com quem se já há alguém', page.locator('[data-id=partner-tanto]').count() == 0); page.click('[data-id=love-casado]'); page.click('[data-id=partner-homem]'); page.click('[data-id=ex-sim]'); shot(page, 'vida-social')
     page.locator('summary', has_text='seed').click(); page.fill('input[placeholder^="Deixe"]', 'x1'); page.click('text=Começar o mês'); page.wait_for_selector('.coach')
-    s = state(page); ok('escolhas sociais chegam à partida', s['social'] == {'love': 'casado', 'ex': True, 'together': True} and s['people'] == {} and s['gender'] == 'mulher')
+    s = state(page); ok('escolhas sociais chegam à partida', {k: s['social'][k] for k in ('love', 'ex', 'together')} == {'love': 'casado', 'ex': True, 'together': True} and s['social']['with'] in s['met'] and s['gender'] == 'mulher')
     for step in ['', '', 'tempo', '', '']: page.click(DO[step] if step else '.coach .primary'); page.wait_for_timeout(200)
     page.click(DO['lugar']); page.wait_for_timeout(150); page.click('.coach >> text=Voltar'); page.wait_for_timeout(200)
     ok('voltar desfaz o passo no treino', page.locator('.tour').get_attribute('data-step') == 'lugar' and 'Quarto' in page.locator('.place-name').inner_text())
@@ -254,10 +254,15 @@ def parte_social(browser):
         if card.count(): card.first.click(); page.wait_for_selector('dialog[open] .choice, dialog[open] .options button'); shot(page, 'puxar-papo'); settle(page)
         if not state(page)['met']: next_day()
     s = state(page); ok('dá para conhecer alguém num lugar', len(s['met']) >= 1); page.click('[data-app=zap]'); ok('a pessoa nova entra no ZapZap', all(page.locator(f'[data-npc={i}]').count() == 1 for i in s['met'])); page.click('.home-btn')
+    # Terminar pede confirmação, e depois dá para paquerar outra pessoa
+    par = state(page)['social']['with']; page.click('[data-app=zap]'); page.click(f'[data-npc={par}]'); ok('o contato mostra o que vocês são', 'Casamento' in page.locator('.bond').inner_text()); shot(page, 'par')
+    page.click('[data-act=amizade] .btn'); page.wait_for_selector('dialog[open] >> text=Terminar com'); page.click('dialog[open] >> text=Voltar'); page.wait_for_timeout(200); ok('dá para desistir de terminar', state(page)['social']['with'] == par)
+    page.click('[data-act=amizade] .btn'); page.click('dialog[open] .primary'); page.wait_for_timeout(250); settle(page); ok('terminar vira amizade', state(page)['social']['with'] is None and state(page)['social']['love'] == 'solteiro' and 'Amizade' in page.locator('.bond').inner_text())
+    page.click('.home-btn'); page.click('[data-app=zap]'); page.click('[data-npc=bia]'); chance = page.locator('[data-act=flirt]').inner_text(); page.click('[data-act=flirt] .btn'); page.wait_for_timeout(200); ok('paquerar mostra a chance e responde', 'Chance de dar certo' in chance and 'lastFlirt' in state(page)['npcs']['bia'] and page.locator('.bubbles').count() == 1); shot(page, 'paquera'); page.click('.home-btn')
     page.click('text=Pausa'); page.click('dialog[open] >> text=Como jogar'); before = state(page); page.fill('[data-id=faq]', 'ONDE págo meus boletos'); ok('ajuda encontra sem acento', page.locator('.faq summary').first.inner_text() == 'Onde pago meus boletos?'); shot(page, 'ajuda')
     page.locator('.faq details').first.locator('.btn').click(); page.wait_for_timeout(150); ok('atalho da ajuda abre a tela sem mudar a partida', page.locator('.phone-body.banco').count() == 1 and state(page) == before)
     page.click('text=Pausa'); page.click('text=Sair para o menu'); page.wait_for_selector('.menu-nav'); new_game(page, 'outra'); page.click('text=Pular tutorial'); page.wait_for_timeout(200); settle(page); page.click('.home-btn'); page.click('[data-app=zap]'); body = page.locator('.phone-body').inner_text()
-    ok('outra partida mantém os próprios nomes e não tem ex', 'Rafa' in body and 'Jô' not in body and 'Theo' not in body and state(page, 1)['people']['rafa']['name'] == 'Jô' and state(page, 2)['people'] == {})
+    ok('outra partida mantém os próprios nomes e não tem ex', 'Rafa' in body and 'Jô' not in body and 'Theo' not in body and state(page, 1)['people']['rafa']['name'] == 'Jô' and state(page, 2)['people'] == {} and state(page, 2)['social']['with'] is None)
     ctx.close()
 
 def parte_animacao(browser):
@@ -290,14 +295,14 @@ def parte_seguranca(browser):
 def parte_antigas(browser):
     # Partidas de versões antigas, direto do navegador
     root = os.path.dirname(os.path.abspath(__file__))
-    for version, name in [(v, n) for v in (1, 2, 3, 4) for n in sorted(os.listdir(os.path.join(root, f'saves-v{v}')))]:
+    for version, name in [(v, n) for v in (1, 2, 3, 4, 5) for n in sorted(os.listdir(os.path.join(root, f'saves-v{v}')))]:
         folder = os.path.join(root, f'saves-v{version}')
         ctx = browser.new_context(viewport={'width': 1366, 'height': 900}, reduced_motion='reduce'); page = ctx.new_page(); watch(page); old = json.load(open(os.path.join(folder, name))); old = old.get('state', old)
         page.goto(URL); page.evaluate('(t) => { localStorage.setItem("sobrou-mes:slot:1", t); }', json.dumps(old)); page.reload(); page.wait_for_selector('.menu-nav'); page.click('[data-play=continue]'); page.wait_for_selector('.hud, .end-hero')
         page.wait_for_timeout(150); backup = page.evaluate("localStorage.getItem('sobrou-mes:slot:1:v%d')" % version); settle(page) if page.locator('.hud').count() else None
         over = page.locator('.end-hero').count() == 1  # partida encerrada: só mostra o resultado e não regrava
-        if state(page)['version'] != 5 and not over: page.locator('.map .place:not(.on)').first.click(); page.wait_for_timeout(150)  # abrir não regrava: a primeira jogada, sim
-        ok(f'save da versão {version} abre: {name[:-5]}', backup and json.loads(backup) == old and (over or state(page)['version'] == 5) and state(page)['name'] == old['name']); ctx.close()
+        if state(page)['version'] != 6 and not over: page.locator('.map .place:not(.on)').first.click(); page.wait_for_timeout(150)  # abrir não regrava: a primeira jogada, sim
+        ok(f'save da versão {version} abre: {name[:-5]}', backup and json.loads(backup) == old and (over or state(page)['version'] == 6) and state(page)['name'] == old['name']); ctx.close()
 
 def parte_telas(browser):
     # Teclado e telas pequenas

@@ -21,10 +21,11 @@ A pergunta não é qual é a sua profissão, e sim em que condições você trab
 - **TrampoJá:** vagas que se renovam, entrevistas, propostas, negociação, promoções e bicos.
 - **9 jeitos de encarar o expediente**, do "dar o máximo" ao "enrolar no banheiro".
 - **203 eventos** que respeitam a sua situação: sem emprego, sem mensagem do chefe.
-- **12 cenários**, celular com 10 aplicativos, 8 personagens, 15 pessoas para conhecer, 62 conquistas e 15 finais.
+- **12 cenários**, celular com 10 aplicativos, 8 personagens, 16 pessoas para conhecer, 62 conquistas e 15 finais.
 - **Tutorial que se joga:** 25 passos em modo treino, sem gastar nada da sua partida. Dá para pular, continuar depois e refazer.
 - **Personagem do seu jeito:** gênero, visual correspondente e textos que acompanham.
 - **Gente nova em cada lugar:** puxe papo, faça amizade e receba convites. As pessoas mudam a cada partida.
+- **Você decide:** amizade, ficar ou namorar, com quem quiser.
 - **Vida social:** romance opcional, ex só para quem quiser e nome e visual dos contatos editáveis no ZapZap.
 - **Avisos e ajuda:** contas perto de vencer aparecem na tela com um botão até o boleto, e a central "Como jogar" tem busca e atalhos.
 - **Personagens animados:** oito direções, expressões e uma pose para cada atividade.
@@ -35,6 +36,8 @@ A pergunta não é qual é a sua profissão, e sim em que condições você trab
 | ![Janela da emoção Com fome](docs/capturas/emocao.png) | ![Treino de como ler uma emoção](docs/capturas/tutorial.png) | ![Pergunta de entrevista](docs/capturas/entrevista.png) | ![Final, nota e retrospectiva](docs/capturas/final.png) |
 
 ![Praça com pessoas para conhecer](docs/capturas/gente-nova.png)
+
+![Contato no ZapZap com as opções de amizade e paquera](docs/capturas/zapzap.png)
 
 ![Personagem antes e depois do redesenho, parado, andando e em atividades](docs/capturas/personagem.png)
 
@@ -101,7 +104,7 @@ Regras em [docs/MECANICAS.md](docs/MECANICAS.md), mudanças em [CHANGELOG.md](CH
 ## Testes
 
 ```bash
-npm test               # 168 testes das regras
+npm test               # 179 testes das regras
 npm run simular -- 2   # 968 partidas de 30 dias
 npm install && npm run build   # gera o clt-simulator-jogar.html de novo
 ```

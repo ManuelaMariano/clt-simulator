@@ -4,7 +4,7 @@ import { random } from './rng.js';
 import { updateAttributes } from './gameState.js';
 import { addNpcHistory, applyEffects, resolveEffects } from './effects.js';
 import { canPay, formatMoney } from './economy.js';
-import { EX, isKnown, personOf } from './people.js';
+import { EX, canDate, choosePar, hasPartner, isKnown, personOf } from './people.js';
 
 const TALKS_PER_DAY = 3;
 const INVITE_COST = 4000;
@@ -55,6 +55,61 @@ function inviteBlock(state, data, npc) {
   return '';
 }
 
+const FLIRT_AFFINITY = 30, STAY_AFFINITY = 45, DATE_AFFINITY = 65;
+const ASK_GAP = 3;
+const LOVE_CHANCE = { flirt: (a) => 0.45 + a / 150, ficar: (a) => 0.35 + a / 130, namorar: (a) => 0.25 + a / 130 };
+export const loveChance = (state, id, action) => (LOVE_CHANCE[action] ? Math.min(0.95, LOVE_CHANCE[action](state.npcs[id].affinity)) : null);
+
+/** O que vocês são. Só vale para quem pode virar par. */
+export function bondOf(state, id) {
+  if (!canDate(id)) return '';
+  if (state.social.with !== id) return 'Amizade';
+  return { solteiro: 'Paquera', ficando: 'Ficando', namorando: 'Namorando', casado: 'Casamento', complicado: 'É complicado' }[state.social.love] ?? 'Amizade';
+}
+
+/** Paquerar, ficar, namorar ou voltar à amizade. A decisão é sempre do jogador, e a outra pessoa também pode dizer não. */
+function loveActions(state, id, check) {
+  const { love, with: par } = state.social;
+  if (!canDate(id) || love === 'sem_interesse') return [];
+  const { affinity, lastFlirt = -99, lastAsk = -99 } = state.npcs[id];
+  const today = dayNow(state);
+  const near = (min) => (affinity < min ? `Falta intimidade: ${affinity} de ${min}.` : '');
+  const wait = today - lastAsk < ASK_GAP ? `Vocês falaram disso há pouco. Tente em ${dias(ASK_GAP - (today - lastAsk))}.` : '';
+  if (par && par !== id && love !== 'solteiro') return [check('flirt', 'Paquerar', `Você está com {${par}}. Para mudar isso, abra o contato e toque em "Ser só amizade".`)];
+  const list = [];
+  if (par !== id) return [check('flirt', 'Paquerar', near(FLIRT_AFFINITY) || (lastFlirt === today ? 'Uma cantada por dia já é bastante.' : ''))];
+  if (love === 'solteiro') list.push(check('flirt', 'Paquerar', lastFlirt === today ? 'Uma cantada por dia já é bastante.' : ''), check('ficar', 'Chamar para ficar', near(STAY_AFFINITY) || wait));
+  if (['solteiro', 'ficando', 'complicado'].includes(love)) list.push(check('namorar', 'Pedir em namoro', near(DATE_AFFINITY) || wait));
+  return [...list, check('amizade', 'Ser só amizade', '')];
+}
+
+function love(state, data, id, action) {
+  const rel = state.npcs[id];
+  const done = (effects, text, desc) => {
+    const res = applyEffects(state, data, resolveEffects(state, data, effects), { desc });
+    return { ok: true, periods: 0, text, effects: res.applied };
+  };
+  if (action === 'amizade') {
+    const { love: was } = state.social;
+    if (was === 'solteiro') { choosePar(state, data, null); addNpcHistory(state, id, 0, 'Ficou só na amizade'); return { ok: true, periods: 0, text: `Você e {${id}} seguem na amizade. Sem climão.`, effects: {} }; }
+    return done({ love: 'solteiro', affinity: { [id]: was === 'ficando' ? -5 : -15 }, stress: was === 'complicado' ? -8 : 4 }, was === 'ficando' ? `{${id}}: "De boa. A gente sempre riu mais como amizade mesmo."` : `Foi uma conversa longa. {${id}} pediu um tempo, e vocês combinaram de continuar amigos.`, 'Viraram só amizade');
+  }
+  const yes = random(state) < loveChance(state, id, action);
+  if (action === 'flirt') {
+    rel.lastFlirt = dayNow(state);
+    if (!yes) return done({ affinity: { [id]: -3 }, happiness: -2 }, `{${id}} respondeu com uma figurinha de joinha. Doeu.`, 'Uma cantada que não colou');
+    choosePar(state, data, id);
+    return done({ affinity: { [id]: 6 }, happiness: 5 }, `{${id}}: "Para, que eu acredito." Não era para parar.`, 'Rolou um clima');
+  }
+  rel.lastAsk = dayNow(state);
+  if (action === 'ficar') {
+    if (!yes) return done({ affinity: { [id]: -4 }, happiness: -4 }, `{${id}}: "Hoje não. Mas gostei que você perguntou."`, 'Ainda não ficaram');
+    return done({ love: 'ficando', affinity: { [id]: 8 }, happiness: 12, social: 3, counters: { romance: 1 } }, `Aconteceu! Você e {${id}} estão ficando. Ninguém definiu nada, e está ótimo.`, 'Começaram a ficar');
+  }
+  if (!yes) return done({ affinity: { [id]: -6 }, happiness: -7 }, `{${id}}: "Eu gosto de você. Só não quero correr."`, 'Um pedido de namoro sem resposta');
+  return done({ flags: ['namoro'], affinity: { [id]: 12 }, happiness: 20, social: 4, stress: -6, counters: { romance: 1 } }, `{${id}} disse sim antes de você terminar a frase. É namoro!`, 'Começaram a namorar');
+}
+
 export function npcActions(state, data, npc) {
   const rel = state.npcs[npc.id];
   const today = dayNow(state);
@@ -67,6 +122,7 @@ export function npcActions(state, data, npc) {
     check('invite', 'Chamar para sair', over ? 'Melhor não.' : inviteBlock(state, data, npc)),
     check('favor', npc.lines.favor.text, over ? 'Você está melhor assim.' : rel.affinity < 75 ? `Exige muita amizade: ${rel.affinity} de 75.` : today - rel.lastFavor < 30 ? `Um favor por mês. Libera em ${dias(30 - (today - rel.lastFavor))}.` : ''),
     ...(rel.affinity < 35 && !over ? [check('sorry', 'Pedir desculpas', today - (rel.lastSorry ?? -99) < 4 ? `Dê um tempo. Tente em ${dias(4 - (today - rel.lastSorry))}.` : '')] : []),
+    ...loveActions(state, npc.id, check),
   ];
 }
 
@@ -99,6 +155,7 @@ export function interact(state, data, npcId, actionId) {
     addNpcHistory(state, npcId, -8, 'Fez um favor para você');
     return { ok: true, periods: 0, text: npc.lines.favor.answer, effects: { ...res.applied, moneyCents: res.moneyCents } };
   }
+  if (['flirt', 'ficar', 'namorar', 'amizade'].includes(actionId)) return love(state, data, npcId, actionId);
   rel.lastInvite = today;
   if (random(state) > inviteChance(rel.affinity)) {
     addNpcHistory(state, npcId, -1, 'Não pôde sair com você');

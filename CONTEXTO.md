@@ -68,6 +68,8 @@ O simulador regrava `docs/simulacao.md`. O `clt-simulator-jogar.html` só muda d
 
 Quem o jogador ainda não conhece não pode aparecer em contato, mensagem ou convite: confira com `isKnown`. Nome e visual dessas pessoas saem da seed e não vão para o save. Em textos para o jogador, escreva `cansado(a)`: a tela troca pela forma certa.
 
+O par não é uma pessoa fixa. Em eventos, mensagens e convites de amor, use `{par:o}` ou `"par"` no lugar do id e ponha `"par": true` nas condições. Quem é o par fica em `state.social.with`.
+
 ## Estado atual
 
-Versão 3.1.0, com save na versão 5, completa e testada. Os pontos em aberto estão no fim de [docs/TESTES.md](docs/TESTES.md).
+Versão 3.2.0, com save na versão 6, completa e testada. Os pontos em aberto estão no fim de [docs/TESTES.md](docs/TESTES.md).

@@ -94,7 +94,11 @@ function step(game, strat, bot) {
   if (strat.posts && !game.state.posted) game.post('meme');
   if (strat.saves) while (game.state.moneyCents - committedThisMonth(game.state) > 20000 && game.reserve(5000).ok);
   if (strat.shops) for (const item of [...data.items].filter((i) => !i.life && !game.state.items.includes(i.id) && !game.state.deliveries.some((d) => d.item === i.id)).sort((a, b) => a.priceCents - b.priceCents).slice(0, 1)) if (!game.buy(item.id, 'credit', 10).ok) game.buy(item.id, 'debit');
-  if (strat.love) for (const a of ['talk', 'flirt', 'date']) if (game.npcActions('luna').some((x) => x.id === a && x.ok)) game.interact('luna', a);
+  if (strat.love) {
+    const { social, npcs } = game.state;
+    const id = social.with ?? game.contacts().filter((n) => n.meet).sort((a, b) => npcs[b.id].affinity - npcs[a.id].affinity)[0]?.id ?? 'bia';
+    for (const a of ['talk', 'flirt', 'namorar', 'ficar', 'invite']) if (game.npcActions(id).some((x) => x.id === a && x.ok)) { game.interact(id, a); if (a === 'invite') return true; }
+  }
   // Quem topa convite também puxa papo com quem encontra pelo caminho
   if (strat.invites && strat.invites !== 'none') for (const x of game.strangers()) if (x.ok && game.meet(x.person.id).ok) return true;
   const now = game.state;
@@ -149,7 +153,7 @@ function runShard({ part, parts }) {
     const personality = Object.keys(data.config.personalities)[at % 6];
     const seed = `${difficulty}-${life}-${name}-${i}`;
     try {
-      const social = at % 4 === 0 ? { ex: true } : at % 4 === 1 ? { love: 'namorando', affinity: { luna: 60 } } : {};
+      const social = at % 4 === 0 ? { ex: true } : at % 4 === 1 ? { love: 'namorando', affinity: { par: 60 } } : {};
       const game = play({ mode: 'desafio', difficulty, job, housing, personality, seed, social }, strat);
       const s = game.state, r = game.retrospective();
       rows.push({ difficulty, life, name, win: r.victory, net: netWorth(s), left: r.leftCents, debt: r.debtCents, income: r.incomeCents, leisure: r.leisureCents, ending: r.id, unlocked: s.unlocked, happy: s.attrs.happiness, social: s.attrs.social, stress: s.attrs.stress, fired: s.job.everFired, hired: s.life.hired ?? 0, score: r.score, events: Object.values(s.eventDays).length, decisions: s.stats.decisions.length, invites: r.invites, seen: s.moods.seen, moodDays: s.stats.moodDays });

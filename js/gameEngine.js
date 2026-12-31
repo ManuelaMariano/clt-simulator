@@ -10,7 +10,7 @@ import * as inv from './inventory.js';
 import * as invites from './invites.js';
 import { interact, invitePreview, npcActions } from './relationships.js';
 import * as meeting from './meet.js';
-import { cleanPerson, contactsOf, isKnown, originalOf, personOf, say } from './people.js';
+import { cleanPerson, contactsOf, isKnown, originalOf, personOf, pinPar, say } from './people.js';
 import { checkAchievements } from './achievements.js';
 import { monthRecord, retrospective } from './endings.js';
 import { pickObjectives } from './objectives.js';
@@ -65,7 +65,7 @@ export class Game {
   contacts() { return contactsOf(this.state, this.data); }
   /** Texto pronto para a tela, com os nomes desta partida. */
   say(text) { return say(this.state, this.data, text); }
-  npcActions(id) { return npcActions(this.state, this.data, this.person(id)).map((a) => ({ ...a, label: this.say(a.label) })); }
+  npcActions(id) { return npcActions(this.state, this.data, this.person(id)).map((a) => ({ ...a, label: this.say(a.label), reason: this.say(a.reason) })); }
   invitePreview(id) { return invitePreview(this.state, this.data, id); }
 
   /** Evento aguardando decisão, já com as opções prontas para a tela. */
@@ -122,6 +122,9 @@ export class Game {
   choose(index) {
     const res = this.#transaction((s) => {
       const head = s.pending[0];
+      // Os textos citam o par de agora, mesmo que a escolha mude quem ele é
+      const now = { social: { with: s.social.with } };
+      const pin = (t) => pinPar(now, t);
       if (!head) return fail('Não há nada para decidir.');
       let result;
       let title;
@@ -158,8 +161,10 @@ export class Game {
         result = resolveChoice(s, this.data, event, index);
         if (!result.ok) return result;
         s.pending.shift();
+        if (result.raw.match) meeting.matchSomeone(s, this.data);
         career.settleEffects(s, this.data, result.raw);
       }
+      title = pin(title); result = { ...result, choice: pin(result.choice), result: pin(result.result) };
       const impact = Math.abs(result.effects.moneyCents ?? 0) / 400 + ATTRIBUTES.reduce((t, k) => t + Math.abs(result.effects[k] ?? 0), 0);
       noteMoney(s, { title, choice: result.choice, cents: result.effects.moneyCents ?? 0, applied: result.effects, saved: result.saved });
       s.stats.decisions.push({ day: s.day, title, choice: result.choice, result: result.result, impact: Math.round(impact) });
