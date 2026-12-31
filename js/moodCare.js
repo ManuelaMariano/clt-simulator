@@ -7,6 +7,7 @@ import { hasBoss } from './calendar.js';
 import { checkGig } from './career.js';
 import { formatMoney, openBills } from './economy.js';
 import { EX, contactsOf } from './people.js';
+import { strangersAt } from './meet.js';
 import { npcActions } from './relationships.js';
 import { placeName } from './scenes.js';
 
@@ -28,6 +29,12 @@ const SHORTCUTS = {
     const [item] = game.state.invites.inbox;
     if (item) return { label: 'Responder um convite', sub: 'ZapZap', ok: true, go: { app: 'zap', view: { invite: item.id } } };
     return contact(game, 'invite', (name) => `Chamar ${name} para sair`);
+  },
+  conhecer: ({ state: s, data }) => {
+    const done = s.limits.day.conhecer;
+    const spots = ['praca', 'academia', 'faculdade', 'supermercado', 'barzinho', 'ponto', 'shopping', 'balada', 'escritorio'];
+    const place = spots.find((p) => strangersAt(s, data, p).length);
+    return place ? { label: 'Conhecer alguém', sub: `${placeName(s, place)}, na hora`, ok: !done, reason: 'Você já se apresentou para alguém hoje.', go: { place } } : null;
   },
   pagar: ({ state: s }) => {
     const [bill] = openBills(s);

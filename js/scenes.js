@@ -2,7 +2,7 @@
 import { Iso, VIEW, drawDog, drawIcon, drawPerson, project, shade } from './art.js';
 import { blocked, drawOrder, findPath, nearestFree } from './paths.js';
 import { hasBoss } from './calendar.js';
-import { personOf, say } from './people.js';
+import { isKnown, personOf, say } from './people.js';
 
 const N = VIEW.size;
 const WALL = 62;
@@ -48,7 +48,6 @@ export function drawSkyline(ctx, period, t, width = 320, base = 128, offset = 0)
 const part = (x, y, w, d, draw) => ({ x, y, w, d, draw });
 /** Cadeira com encosto em um dos lados: 'n' (longe da câmera), 's' (perto) ou 'o' (esquerda). */
 const chair = (x, y, c, side) => [part(x, y, 1, side === 's' ? 0.8 : 1, (g) => P.seat(g, x, y, c)), side === 's' ? part(x, y + 0.8, 1, 0.2, (g) => P.back(g, x, y + 0.8, 1, 0.2, c)) : side === 'n' ? part(x, y - 0.02, 1, 0.02, (g) => P.back(g, x, y, 1, 0.2, c)) : part(x - 0.02, y, 0.02, 1, (g) => P.back(g, x, y, 0.2, 1, c))];
-const person = (look, x, y, o = {}) => ({ look, x, y, ...o });
 const obj = (name, x, y, w, d, h, draw, acts = []) => ({ name, x, y, w, d, h, draw, acts });
 const seat = (npc, x, y, o) => ({ npc, x, y, ...o });
 const has = (s, id) => s.items.includes(id);
@@ -87,47 +86,47 @@ export const PLACES = {
       obj('Estoque', 0.3, 0.4, 3.4, 1.1, 42, (g) => P.shelf(g, 0.3, 0.4, 3.4, 1.1, 42, '#8a94b8', ['#d8a566', '#c98d5a', '#ef6f6c', '#e0b27a']), ['repor']),
       obj('Café da firma', 8.2, 0.4, 1.4, 1.2, 34, (g, s, t) => { g.box(8.2, 0.4, 0, 1.4, 1.2, 16, '#8a5a2b'); g.box(8.5, 0.6, 16, 0.8, 0.7, 13, '#2b2f3f'); g.faceY(1.31, 8.7, 9.1, 18, 23, '#6b4226'); if (Math.floor(t / 500) % 2) g.faceY(1.32, 8.6, 8.7, 26, 27, '#ef476f'); }),
       obj('Mesa do chefe', 1, 6.2, 1.4, 2.4, 28, (g) => { g.box(1, 6.2, 0, 1.4, 2.4, 17, '#6b4226'); g.box(1.3, 7.2, 17, 0.5, 0.8, 9, '#2b2f3f'); g.faceX(1.81, 7.3, 7.9, 19, 25, '#5ed0fa'); }),
-    ], people: [seat('duda', 8.4, 3.2, { dir: 7, pose: 'conversar', when: hasBoss }), seat('chefe', 0.6, 7.4, { dir: 1, when: hasBoss }), person({ skin: 4, hair: 0, hairColor: 5, outfit: 6, acc: 2, body: 1 }, 8.4, 3.2, { dir: 7, pose: 'celular', when: (s) => !hasBoss(s) })], when: (s) => s.period < 2 },
+    ], people: [seat('duda', 8.4, 3.2, { dir: 7, pose: 'conversar', when: hasBoss }), seat('chefe', 0.6, 7.4, { dir: 1, when: hasBoss }), seat('copa', 7.5, 1.5, { dir: 0, pose: 'conversar' })], when: (s) => s.period < 2 },
   faculdade: { name: 'Faculdade', icon: 'faculdade', spawn: [8.9, 6.6], floor: ['#c9b79a', '#bfab8c'], walls: ['#c25a4a', '#d56a58'],
     back: (g, s, t) => { g.faceY(0, 2, 8, 18, 50, '#8a5a2b'); g.faceY(0, 2.2, 7.8, 20, 48, '#1f6b4c'); const w = Math.floor(t / 1200) % 4; for (let i = 0; i <= w; i++) g.faceY(0, 2.7, 4.4 + ((i * 7) % 3), 42 - i * 6, 43 - i * 6, '#eaf7ee'); g.faceY(0, 5.9, 7.2, 27, 28, '#ffc93c'); P.frame(g, 6.6, 8.2, 28, 48, '#5b3a9e', '#ffc93c'); },
     parts: [[3, 3.6], [5, 3.6], [7, 3.6], [3, 5.8], [5, 5.8], [7, 5.8]].flatMap(([x, y]) => chair(x + 0.05, y + 0.95, '#3a86ff', 's')),
     objects: [
       obj('Carteiras', 3, 3.6, 5, 3.6, 20, (g) => { for (const [x, y] of [[3, 3.6], [5, 3.6], [7, 3.6], [3, 5.8], [5, 5.8], [7, 5.8]]) { P.table(g, x, y, 1.1, 0.8, 13, '#e0b27a'); g.top(x + 0.2, y + 0.15, 13.3, 0.5, 0.4, '#fff'); } }, ['aula']),
       obj('Biblioteca', 0.3, 0.6, 1.2, 5, 48, (g) => { g.box(0.3, 0.6, 0, 1.2, 5, 48, '#8a5a2b'); for (let r = 0; r < 3; r++) { g.faceX(1.51, 0.8, 5.4, 3 + r * 15, 15 + r * 15, '#4e2f1a'); for (let i = 0; i < 12; i++) g.faceX(1.52, 0.9 + i * 0.37, 1.18 + i * 0.37, 3 + r * 15, 11 + r * 15 + ((i * 5 + r) % 4), ['#ef476f', '#3a86ff', '#ffc93c', '#2ec27e', '#9b5de5'][(i * 3 + r) % 5]); } }, ['biblioteca']),
-    ], people: [seat('kaue', 5.55, 7.15, { dir: 3, pose: 'escrever', z: 8 }), person({ skin: 5, hair: 5, hairColor: 0, outfit: 3, acc: 1, body: 1 }, 1.6, 1.2 + 6.6, { dir: 1, pose: 'folhear' })] },
+    ], people: [seat('kaue', 5.55, 7.15, { dir: 3, pose: 'escrever', z: 8 }), seat('biblio', 1.6, 7.8, { dir: 1, pose: 'folhear' }), seat('veterano', 7.55, 4.95, { dir: 3, pose: 'ler', z: 8 })] },
   academia: { name: 'Academia', icon: 'academia', spawn: [6.6, 7.4], floor: ['#3c3f57', '#34374d'], walls: ['#1fb6c9', '#26cbe0'],
     back: (g, s) => { g.faceY(0, 1, 6, 12, 48, '#dff7fb'); g.faceY(0, 1.3, 1.6, 14, 46, '#fff'); g.faceY(0, 2, 2.2, 14, 46, '#fff'); g.faceX(0, 2, 6, 34, 46, '#1b1033'); g.faceX(0.01, 2.4, 5.6, 38, 42, '#ffc93c'); P.windowY(g, 7, 9, s); },
     objects: [
       obj('Halteres', 0.6, 0.4, 5, 1.1, 22, (g) => { g.box(0.6, 0.4, 0, 5, 1.1, 8, '#6c6485'); for (let i = 0; i < 6; i++) { const c = ['#ef476f', '#ffc93c', '#2ec27e', '#3a86ff', '#9b5de5', '#ff8a3d'][i]; g.box(0.8 + i * 0.8, 0.5, 8, 0.25, 0.8, 7, c); g.box(1.12 + i * 0.8, 0.5, 8, 0.25, 0.8, 7, c); } }, ['treinar']),
       obj('Esteira', 6.4, 2.4, 1.4, 3.2, 30, (g, s, t) => { g.box(6.4, 2.4, 0, 1.4, 3.2, 5, '#2b2f3f'); for (let i = 0; i < 5; i++) g.top(6.55, 2.6 + ((i * 0.6 + t / 400) % 2.9), 5.2, 1.1, 0.12, '#6c6485'); g.box(6.4, 2.4, 5, 0.15, 0.15, 22, '#8a94b8'); g.box(7.65, 2.4, 5, 0.15, 0.15, 22, '#8a94b8'); g.box(6.4, 2.3, 24, 1.4, 0.3, 6, '#1b1033'); g.faceY(2.61, 6.7, 7.5, 25, 29, '#2ec27e'); }, ['treinar']),
       obj('Supino', 2, 4.6, 1.6, 3, 26, (g) => { g.box(2.4, 4.8, 0, 0.8, 2.8, 9, '#ef476f'); g.box(1.9, 4.6, 0, 0.2, 0.2, 22, '#8a94b8'); g.box(3.5, 4.6, 0, 0.2, 0.2, 22, '#8a94b8'); g.box(1.3, 4.65, 21, 3, 0.12, 2, '#d8d3ea'); g.box(1.2, 4.3, 16, 0.3, 0.8, 12, '#1b1033'); g.box(4.1, 4.3, 16, 0.3, 0.8, 12, '#1b1033'); }, ['treinar']),
-    ], people: [person({ skin: 4, hair: 7, hairColor: 0, outfit: 1, acc: 0, body: 2 }, 4.8, 3.2, { dir: 0, pose: 'pesos' })] },
+    ], people: [seat('halter', 4.8, 3.2, { dir: 0, pose: 'pesos' }), seat('esteira', 8.7, 4.6, { dir: 7, pose: 'celular' })] },
   supermercado: { name: 'Supermercado', icon: 'cart', spawn: [6.6, 7.8], floor: ['#fdfaf0', '#e9e4d3'], walls: ['#ef6f6c', '#f7837f'],
     back: (g) => { g.faceY(0, 1, 9, 40, 56, '#ffc93c'); g.faceY(0, 1.3, 3.4, 44, 52, '#ef476f'); g.faceY(0, 4, 8.6, 46, 50, '#1b1033'); g.faceX(0, 2, 8, 42, 54, '#fff8e7'); g.faceX(0.01, 2.4, 5, 45, 51, '#2ec27e'); },
     objects: [
       obj('Prateleiras', 1, 0.5, 7, 1.1, 40, (g) => P.shelf(g, 1, 0.5, 7, 1.1, 40, '#aab4d4', ['#ef476f', '#ffc93c', '#2ec27e', '#3a86ff', '#ff8a3d', '#9b5de5']), ['mercado']),
       obj('Feirinha', 1.4, 4, 4.4, 1.6, 20, (g) => { g.box(1.4, 4, 0, 4.4, 1.6, 12, '#a06a3f'); const c = ['#ef476f', '#2ec27e', '#ff8a3d', '#ffc93c']; for (let i = 0; i < 4; i++) { g.box(1.5 + i * 1.08, 4.1, 12, 1, 1.4, 2, '#6b4226'); for (let k = 0; k < 6; k++) g.box(1.6 + i * 1.08 + (k % 3) * 0.28, 4.25 + Math.floor(k / 3) * 0.6, 14, 0.24, 0.45, 3, c[i]); } }, ['mercado']),
       obj('Caixa', 7.2, 3.8, 1.3, 3, 26, (g) => { g.box(7.2, 3.8, 0, 1.3, 3, 14, '#3a86ff'); g.top(7.35, 4.8, 14.3, 1, 1.8, '#1b1033'); g.box(7.5, 4, 14, 0.7, 0.4, 9, '#2b2f3f'); g.faceY(4.41, 7.6, 8.1, 17, 22, '#2ec27e'); }),
-    ], people: [person({ skin: 2, hair: 8, hairColor: 1, outfit: 6, acc: 0, body: 1 }, 9.1, 5.2, { dir: 5, pose: 'conversar' })] },
+    ], people: [seat('caixa', 9.1, 5.2, { dir: 5, pose: 'conversar' }), seat('oferta', 3.4, 7.2, { dir: 0, pose: 'cesta' })] },
   shopping: { name: 'Shopping', icon: 'loja', spawn: [6.2, 7.6], floor: ['#f7eefc', '#e3d2f2'], walls: ['#ffd8e4', '#ffe6ee'],
     back: (g, s, t) => { g.faceY(0, 0.8, 5, 0, 46, '#5b3a9e'); g.faceY(0, 1.1, 4.7, 4, 36, '#c9ecff'); g.faceY(0, 1.1, 4.7, 38, 44, '#ffc93c'); for (const [x, c] of [[1.6, '#ef476f'], [2.8, '#2ec27e'], [3.9, '#ff8a3d']]) { g.faceY(0.01, x, x + 0.7, 14, 28, c); g.faceY(0.01, x + 0.25, x + 0.45, 28, 32, '#d1915d'); } g.faceX(0, 1.4, 6, 0, 48, '#1b1033'); g.faceX(0.01, 1.8, 5.6, 28, 44, ['#ef476f', '#3a86ff'][Math.floor(t / 1500) % 2]); g.faceX(0.02, 2.4, 5, 34, 38, '#fff8e7'); g.faceX(0.02, 2.8, 4.6, 0, 22, '#5b3a9e'); },
     objects: [
       obj('Loja de roupas', 1.2, 0.6, 3.6, 1, 26, (g) => { g.box(1.2, 1.2, 0, 0.12, 0.12, 22, '#6c6485'); g.box(4.6, 1.2, 0, 0.12, 0.12, 22, '#6c6485'); g.box(1.2, 1.2, 21, 3.5, 0.12, 2, '#6c6485'); ['#9b5de5', '#ffc93c', '#2ec27e', '#ef476f', '#3a86ff', '#ff8a3d'].forEach((c, i) => g.box(1.5 + i * 0.52, 1, 8, 0.2, 0.55, 13, c)); }, ['compras']),
       obj('Cinema', 0.5, 6.4, 1.2, 2.2, 26, (g) => { g.box(0.5, 6.4, 0, 1.2, 2.2, 15, '#ef476f'); g.faceX(1.71, 6.6, 8.4, 4, 11, '#ffc93c'); g.box(0.7, 6.8, 15, 0.7, 0.8, 8, '#fff8e7'); g.box(0.7, 6.8, 23, 0.7, 0.8, 3, '#ffe27a'); }, ['cinema']),
       obj('Banco do shopping', 6.4, 3.4, 2.6, 1, 12, (g) => { g.box(6.4, 3.4, 0, 2.6, 1, 8, '#c98d5a'); P.plant(g, 8.4, 1.4, 1.2); P.plant(g, 5.7, 1.4, 1.2); }),
-    ], people: [seat('bia', 7.8, 5.4, { dir: 7, pose: 'sacolas' }), person({ skin: 0, hair: 3, hairColor: 3, outfit: 4, acc: 5, body: 4 }, 3.6, 4.4, { dir: 0, pose: 'celular' })] },
+    ], people: [seat('bia', 7.8, 5.4, { dir: 7, pose: 'sacolas' }), seat('vitrine', 3.6, 4.4, { dir: 0, pose: 'celular' })] },
   barzinho: { name: 'Barzinho', icon: 'food', outdoor: true, spawn: [7.4, 7.6], floor: ['#d9cdb8', '#8f8674'], back: (g, s, t) => { g.faceY(0, 0, 6.6, 0, 58, '#ffc93c'); g.faceY(0, 0, 6.6, 46, 58, '#ef476f'); for (let i = 0; i < 7; i++) g.faceY(0, i, i + 0.5, 40, 46, i % 2 ? '#fff8e7' : '#ef476f'); g.faceY(0.01, 1.4, 5.2, 49, 55, '#fff8e7'); g.faceY(0.02, 1.8, 4.8, 51, 53, '#1b1033'); g.faceY(0.01, 0.6, 6, 14, 38, '#6b4226'); for (let i = 0; i < 12; i++) g.faceY(0.02, 0.9 + i * 0.42, 1.1 + i * 0.42, 28, 36, ['#2ec27e', '#8a5a2b', '#5ed0fa'][i % 3]); },
     parts: [...chair(3.3, 3.2, '#ffc93c', 'n'), ...chair(1.6, 4.9, '#ffc93c', 'o')],
     objects: [
       obj('Balcão', 0.4, 0.7, 5.8, 1, 18, (g) => { g.box(0.4, 0.7, 0, 5.8, 1, 16, '#8a5a2b'); g.box(0.4, 0.7, 16, 5.8, 1, 2, '#e0b27a'); g.box(4.8, 0.9, 18, 1, 0.6, 9, '#d8e4f5'); g.faceY(1.51, 4.95, 5.65, 20, 25, '#ff8a3d'); }, ['uma_so']),
       obj('Mesa na calçada', 2.8, 4.4, 2, 2, 24, (g) => { P.table(g, 2.8, 4.4, 2, 2, 15, '#ffc93c'); g.box(3.3, 4.9, 15, 0.35, 0.35, 11, '#8a5a2b'); g.box(3.9, 5.2, 15, 0.3, 0.3, 5, '#ffe27a'); g.box(3.3, 5.7, 15, 0.3, 0.3, 5, '#ffe27a'); g.box(4, 4.6, 15, 0.6, 0.45, 2, '#ff8a3d'); }, ['role']),
-    ], people: [seat('rafa', 2.1, 5.4, { dir: 1, pose: 'brindar', z: 8 }), seat('bia', 5.7, 4.8, { dir: 5, pose: 'conversar' })] },
+    ], people: [seat('rafa', 2.1, 5.4, { dir: 1, pose: 'brindar', z: 8 }), seat('bia', 5.7, 4.8, { dir: 5, pose: 'conversar' }), seat('karaoke', 8.2, 4, { dir: 0, pose: 'conversar' })] },
   balada: { name: 'Balada', icon: 'party', spawn: [7, 7.4], floor: ['#3b1e6e', '#2a1452'], walls: ['#1f0f40', '#271350'],
     back: (g, s, t) => { const k = Math.floor(t / 350); const c = ['#ef476f', '#ffc93c', '#2ec27e', '#3a86ff', '#9b5de5', '#5ed0fa']; for (let i = 2; i < 8; i++) for (let j = 2; j < 8; j++) g.top(i, j, 0, 0.94, 0.94, c[(i * 3 + j * 5 + k) % 6]); g.faceY(0, 2, 8, 20, 48, '#0f0726'); for (let i = 0; i < 12; i++) { const h = 6 + ((i * 7 + k * 5) % 20); g.faceY(0.01, 2.3 + i * 0.46, 2.6 + i * 0.46, 22, 22 + h, c[i % 6]); } },
     objects: [
       obj('DJ', 3.6, 0.5, 2.8, 1.2, 40, (g, s, t) => { drawPerson(g.ctx, ...project(5, 0.75, 6), { skin: 3, hair: 6, hairColor: 6, outfit: 7, acc: 3, body: 0 }, { t, pose: 'dancar', dir: 7, mood: 'feliz', shadow: false }); g.box(3.6, 0.9, 0, 2.8, 1, 18, '#5b3a9e'); g.faceY(1.91, 3.8, 6.2, 4, 14, '#ef476f'); g.box(3.9, 1, 18, 0.8, 0.7, 2, '#1b1033'); g.box(5.3, 1, 18, 0.8, 0.7, 2, '#1b1033'); }, ['balada']),
       obj('Caixa de som', 0.6, 0.6, 1.4, 1.2, 38, (g, s, t) => { const b = Math.floor(t / 180) % 2; g.box(0.6, 0.6, 0, 1.4, 1.2, 38, '#1b1033'); g.faceY(1.81, 0.8 - b * 0.05, 1.8 + b * 0.05, 5, 17, '#6c6485'); g.faceY(1.82, 1.1, 1.5, 9, 13, '#ef476f'); g.faceY(1.81, 0.95, 1.65, 22, 31, '#6c6485'); }, ['balada']),
-    ], people: [seat('bia', 3.4, 5.2, { dir: 0, pose: 'dancar' }), person({ skin: 5, hair: 4, hairColor: 7, outfit: 4, acc: 4, body: 1 }, 6.2, 3.8, { dir: 7, pose: 'dancar' }), person({ skin: 0, hair: 1, hairColor: 6, outfit: 3, acc: 5, body: 4 }, 2.6, 3.2, { dir: 1, pose: 'dancar' })], neon: true },
+    ], people: [seat('bia', 3.4, 5.2, { dir: 0, pose: 'dancar' }), seat('pista', 6.2, 3.8, { dir: 7, pose: 'dancar' }), seat('fila', 1.6, 6.4, { dir: 1, pose: 'celular' })], neon: true },
   ponto: { name: 'Ponto de ônibus', icon: 'bus', outdoor: true, spawn: [5, 5.4], floor: ['#c4bdaf', '#b5ad9e'],
     back: (g, s, t) => { for (let i = 0; i < N; i++) for (let j = 7; j < N; j++) g.top(i, j, 0, 1, 1, '#4a4a5e'); g.top(0, 6.85, 0, N, 0.25, '#efe9da'); for (let i = 0; i < 5; i++) g.top(i * 2 + 0.3, 8.4, 0, 1, 0.2, '#ffc93c'); },
     objects: [
@@ -135,7 +134,7 @@ export const PLACES = {
       obj('Seu carro', 0.4, 4.6, 3, 1.5, 22, (g, s) => { const c = has(s, 'carro') ? '#ef476f' : null; if (c) { g.box(0.4, 4.6, 3, 3, 1.5, 9, c); g.box(1, 4.7, 12, 1.7, 1.3, 8, shade(c, 0.9)); g.faceY(6.01, 1.1, 1.8, 13, 19, '#bfe8ff'); g.faceY(6.01, 1.9, 2.6, 13, 19, '#bfe8ff'); for (const x of [0.8, 2.5]) g.faceY(6.12, x, x + 0.6, 0, 7, '#1b1033'); g.faceX(3.41, 4.7, 5, 7, 10, '#ffe27a'); } else if (has(s, 'moto')) { g.box(0.8, 5, 4, 1.7, 0.4, 5, '#3a86ff'); g.box(0.9, 5, 9, 0.8, 0.4, 3, '#1b1033'); g.box(2.3, 4.8, 9, 0.12, 0.8, 6, '#b9b3cc'); for (const x of [0.6, 2.2]) g.faceY(5.42, x, x + 0.6, 0, 7, '#1b1033'); } }),
       obj('Placa', 8, 1.6, 0.6, 0.6, 44, (g) => { g.box(8.2, 1.8, 0, 0.15, 0.15, 34, '#6c6485'); g.box(7.8, 1.75, 30, 1, 0.2, 14, '#2459b3'); g.faceY(1.96, 8, 8.6, 34, 40, '#fff8e7'); }),
       obj('Ônibus', 2.5, 7.4, 5, 1.6, 36, (g, s, t) => { const k = (t / 1000) % 16; if (k > 9) return; const x = k < 3 ? 16 - k * 4.2 : k < 6 ? 3.4 : 3.4 - (k - 6) * 5; if (x > 9.9 || x < -4.9) return; const ctx = g.ctx; const a = Math.max(-0.0, x), b = Math.min(N, x + 5); if (b <= a) return; g.box(a, 7.5, 4, b - a, 1.6, 28, '#ffc93c'); g.faceY(9.11, a, b, 8, 12, '#2ec27e'); for (let i = 0; i < 5; i++) { const q = x + 0.3 + i * 0.95; if (q >= a && q + 0.7 <= b) g.faceY(9.12, q, q + 0.7, 17, 28, s.period === 2 ? '#ffe9a8' : '#bfe8ff'); } for (const w of [0.8, 3.7]) { const q = x + w; if (q > a && q + 0.6 < b) { const [px, py] = project(q + 0.3, 9.12, 3); ctx.fillStyle = '#1b1033'; ctx.fillRect(px - 4, py - 4, 8, 8); ctx.fillStyle = '#b9b3cc'; ctx.fillRect(px - 1, py - 1, 3, 3); } } }),
-    ], people: [person({ skin: 1, hair: 2, hairColor: 5, outfit: 4, acc: 1, body: 1 }, 3.5, 1.6, { dir: 7, pose: 'sentar', z: 9 }), person({ skin: 5, hair: 0, hairColor: 0, outfit: 3, acc: 3, body: 2 }, 7.2, 3.8, { dir: 7, pose: 'celular' })] },
+    ], people: [seat('onibus', 3.5, 1.6, { dir: 7, pose: 'sentar', z: 9 }), seat('vizinho', 7.2, 3.8, { dir: 7, pose: 'celular' })] },
   praca: { name: 'Praça', icon: 'sun', outdoor: true, spawn: [5, 7.4], floor: ['#69c26d', '#5fb563'],
     back: (g, s, t) => { for (let i = 0; i < N; i++) { g.top(i, 4.4, 0, 1, 1.5, i % 2 ? '#e5dcc6' : '#d8ceb5'); g.top(4.4, i, 0, 1.5, 1, i % 2 ? '#d8ceb5' : '#e5dcc6'); } for (let i = 0; i < 18; i++) g.top((i * 3.7) % 4, 6.2 + ((i * 1.3) % 3.4), 0, 0.14, 0.14, ['#ffc93c', '#ff9aa8', '#fff'][i % 3]); },
     objects: [
@@ -145,7 +144,7 @@ export const PLACES = {
       obj('Bicicletário', 7.2, 6.8, 2, 1.4, 18, (g, s) => { g.box(7.2, 6.8, 0, 2, 0.1, 6, '#b9b3cc'); if (!has(s, 'bicicleta')) return; const [x, y] = project(8.2, 7.6, 5); const c = g.ctx; c.fillStyle = '#1b1033'; for (const d of [-10, 6]) { c.fillRect(x + d, y - 4, 8, 1); c.fillRect(x + d, y + 3, 8, 1); c.fillRect(x + d - 1, y - 3, 1, 6); c.fillRect(x + d + 8, y - 3, 1, 6); } c.fillStyle = '#ef476f'; c.fillRect(x - 6, y - 7, 14, 2); c.fillRect(x - 6, y - 7, 2, 7); c.fillRect(x + 8, y - 11, 2, 11); c.fillStyle = '#1b1033'; c.fillRect(x - 9, y - 10, 6, 2); c.fillRect(x + 6, y - 12, 6, 2); }),
       obj('Árvore', 1.2, 7.6, 1, 1, 56, (g) => P.tree(g, 1.7, 8.2)),
       obj('Árvore', 8.4, 0.4, 1, 1, 56, (g) => P.tree(g, 8.9, 0.9)),
-    ], people: [seat('luna', 8.6, 2.65, { dir: 7, pose: 'ler', z: 9, when: (s) => s.period >= 1 })], dog: [3.2, 6.6] },
+    ], people: [seat('luna', 8.6, 2.65, { dir: 7, pose: 'ler', z: 9, when: (s) => s.period >= 1 }), seat('cachorro', 2.1, 6.6, { dir: 7, pose: 'conversar' }), seat('xadrez', 7.4, 5.2, { dir: 7, pose: 'folhear' })], dog: [3.2, 6.6] },
 };
 
 /** Áreas que só parecem ocupadas: aqui está o que de fato bloqueia o caminho. */
@@ -233,9 +232,12 @@ export function drawScene(ctx, placeId, state, data, avatar, t, mood, still = fa
   scene.back?.(g, view, time);
 
   const items = [...scene.objects, ...(scene.parts ?? [])].map((o) => ({ x: o.x, y: o.y, w: o.w, d: o.d, draw: () => o.draw(g, view, time) }));
+  /** Balão de conversa sobre quem você ainda não conhece. */
+  const greet = [];
   for (const p of peopleOf(s, placeId)) {
-    const look = p.look ?? personOf(s, data, p.npc).look;
+    const { look } = personOf(s, data, p.npc);
     items.push({ x: p.x, y: p.y, draw: () => drawPerson(ctx, ...project(p.x, p.y, 0), look, { t: time + p.x * 777, dir: p.dir, pose: p.pose, seat: p.z, shadow: !p.z, mood: p.pose === 'dancar' ? 'feliz' : 'normal' }) });
+    if (!isKnown(s, p.npc)) { const [px, py] = project(p.x, p.y, 0); greet.push([px, py - (p.z ? 34 : 40)]); }
   }
   if (scene.dog) items.push({ x: scene.dog[0], y: scene.dog[1], draw: () => drawDog(ctx, ...project(...scene.dog).map((v, i) => v - (i ? 0 : 8)), time) });
   let head = null;
@@ -249,7 +251,7 @@ export function drawScene(ctx, placeId, state, data, avatar, t, mood, still = fa
   drawOrder(items).forEach((o) => o.draw());
 
   // Luz: manhã clara, tarde dourada, noite azulada com pontos de luz
-  const sign = () => { if (!head) return; if (avatar.pose === 'dormir') { ctx.fillStyle = '#fff8e7'; for (let i = 0; i < 2; i++) { const k = ((time / 900 + i * 0.5) % 1) * 12, x = Math.round(head[0] + 8 + k * 0.6), y = Math.round(head[1] + 2 - k); ctx.fillRect(x, y, 4, 1); ctx.fillRect(x + 2, y + 1, 1, 1); ctx.fillRect(x + 1, y + 2, 1, 1); ctx.fillRect(x, y + 3, 4, 1); } } else if (SIGNS[mood] && !avatar.pose && (still || time % 7000 < 3200)) drawSign(ctx, head, SIGNS[mood]); };
+  const sign = () => { if (still || time % 5200 < 3000) for (const at of greet) drawSign(ctx, at, 'chat'); if (!head) return; if (avatar.pose === 'dormir') { ctx.fillStyle = '#fff8e7'; for (let i = 0; i < 2; i++) { const k = ((time / 900 + i * 0.5) % 1) * 12, x = Math.round(head[0] + 8 + k * 0.6), y = Math.round(head[1] + 2 - k); ctx.fillRect(x, y, 4, 1); ctx.fillRect(x + 2, y + 1, 1, 1); ctx.fillRect(x + 1, y + 2, 1, 1); ctx.fillRect(x, y + 3, 4, 1); } } else if (SIGNS[mood] && !avatar.pose && (still || time % 7000 < 3200)) drawSign(ctx, head, SIGNS[mood]); };
   if (scene.neon) { ctx.fillStyle = `rgba(${[[239, 71, 111], [58, 134, 255], [155, 93, 229]][Math.floor(time / 700) % 3]},.13)`; ctx.fillRect(0, 0, VIEW.w, VIEW.h); sign(); return; }
   if (view.period === 0) { ctx.fillStyle = 'rgba(255,240,190,.07)'; ctx.fillRect(0, 0, VIEW.w, VIEW.h); }
   if (view.period === 1) { ctx.fillStyle = 'rgba(255,130,50,.15)'; ctx.fillRect(0, 0, VIEW.w, VIEW.h); }

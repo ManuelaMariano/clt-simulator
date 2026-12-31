@@ -31,6 +31,7 @@ const SHAPE = {
   debts: list({ cents: int, dailyRate: num, desc: text, id: text, loan: bool }),
   deliveries: list({ item: id, purchase: maybe(text), arrives: int }), purchases: list({ id: text, item: id, totalCents: int, method: id }),
   feed: list({ day: int, likes: int, month: int, text, who: text, me: bool }),
+  gender: id, met: map(int),
   flags: list(id), gigs: list(id), items: list(id), unlocked: list(id), objectives: list(id), paidOnce: list(text), salaryMonths: list(int),
   help: { apps: list(id), bank: bool, last: int, seen: map(int) },
   history: list({ attrs, balance: int, day: int }),
@@ -44,7 +45,7 @@ const SHAPE = {
   moods: { until: map(int), seen: list(id, 100) },
   notifications: list({ app: id, bill: maybe(text), invite: maybe(id), day: int, text }),
   npcs: map({ affinity: int, history: list({ amount: int, day: int, month: int, text }), lastFavor: int, lastInvite: int, lastTalk: int }),
-  pending: list({ exam: bool, id, invite: id, salaryCents: int, work: id }),
+  pending: list({ exam: bool, id, invite: id, meet: id, hello: bool, salaryCents: int, work: id }),
   routine: { ask: bool, eat: bool, night: id, pay: bool, work: id },
   scheduled: list({ event: id, on: int }),
   stats: {

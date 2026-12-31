@@ -4,10 +4,20 @@ import { hiCanvas } from './person.js';
 import { ATTR_NAMES, BAD_WHEN_HIGH, JOB_STATS } from './gameState.js';
 import { formatMoney } from './economy.js';
 
+let gender = 'nd';
+/** Com que gênero o jogo fala com o jogador. A tela troca "cansado(a)" pela forma certa; sem gênero definido, nada muda. */
+export const setVoice = (value) => { gender = value; };
+export function voice(text) {
+  if (typeof text !== 'string' || !['mulher', 'homem'].includes(gender) || !text.includes('(a)')) return text;
+  return text.replace(/(\p{L})\(a\)/gu, (_, last) => (gender === 'homem' ? last : last === 'o' ? 'a' : `${last}a`));
+}
+const SPOKEN = new Set(['title', 'placeholder', 'aria-label', 'alt']);
+
 export function el(tag, props = {}, ...children) {
   const node = document.createElement(tag);
-  for (const [k, v] of Object.entries(props ?? {})) {
-    if (v === undefined || v === null || v === false) continue;
+  for (const [k, raw] of Object.entries(props ?? {})) {
+    if (raw === undefined || raw === null || raw === false) continue;
+    const v = SPOKEN.has(k) ? voice(raw) : raw;
     if (k === 'class') node.className = v;
     else if (k === 'style') node.style.cssText = v;
     else if (k.startsWith('on')) node.addEventListener(k.slice(2).toLowerCase(), v);
@@ -15,7 +25,7 @@ export function el(tag, props = {}, ...children) {
     else if (k in node && k !== 'list' && !k.startsWith('aria')) node[k] = v;
     else node.setAttribute(k, v === true ? '' : v);
   }
-  node.append(...children.flat(Infinity).filter((c) => c !== null && c !== undefined && c !== false));
+  node.append(...children.flat(Infinity).filter((c) => c !== null && c !== undefined && c !== false).map(voice));
   return node;
 }
 

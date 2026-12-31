@@ -156,6 +156,7 @@ summary { cursor: pointer; min-height: 44px; display: flex; align-items: center;
 .action:hover:not(:disabled) { background: var(--panel-2); }
 .action:disabled { box-shadow: var(--frame); background: #211540; }
 .action:disabled .chips, .action:disabled strong { opacity: .6; }
+.action.stranger { flex-direction: row; gap: .8rem; align-items: flex-start; } .stranger small { display: block; margin-top: .25rem; }
 .action-top { display: flex; justify-content: space-between; gap: .6rem; }
 .action strong { font: 400 1.45rem/1.1 var(--title); }
 .action em { font-style: normal; font-size: .84rem; color: var(--yellow); white-space: nowrap; }

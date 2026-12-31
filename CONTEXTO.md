@@ -44,6 +44,8 @@ Jogo de navegador em pixel art, de Manuela Mariano, desenvolvido com auxílio de
 | Convites: textos e preços / regras | `data/invites.json` / `js/invites.js` |
 | Finais e retrospectiva | `js/endings.js`, `js/endScreen.js`, `js/shareImage.js` |
 | Tela de criação | `js/creator.js` |
+| Opções de visual por gênero | `js/look.js` |
+| Gente nova: textos e lugar / regras | `meet` em `data/npcs.json` / `js/meet.js` |
 | Aplicativo de empregos | `js/trampoja.js` |
 | Nomes, tratamento e vida amorosa | `js/people.js`, `js/peopleEditor.js` |
 | Passos do tutorial | `js/tutorial.js`, `js/training.js` |
@@ -64,6 +66,8 @@ python3 tests/navegador.py    # com npm start em outro terminal; CHROMIUM=caminh
 
 O simulador regrava `docs/simulacao.md`. O `clt-simulator-jogar.html` só muda depois do `build`.
 
+Quem o jogador ainda não conhece não pode aparecer em contato, mensagem ou convite: confira com `isKnown`. Nome e visual dessas pessoas saem da seed e não vão para o save. Em textos para o jogador, escreva `cansado(a)`: a tela troca pela forma certa.
+
 ## Estado atual
 
-Versão 3.0.0, com save na versão 4, completa e testada. Os pontos em aberto estão no fim de [docs/TESTES.md](docs/TESTES.md).
+Versão 3.1.0, com save na versão 5, completa e testada. Os pontos em aberto estão no fim de [docs/TESTES.md](docs/TESTES.md).

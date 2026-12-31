@@ -1,5 +1,5 @@
 /** Telas, cenário e fluxo da partida. A interface só lê o estado; quem muda é o motor. */
-import { el, button, effectChips, setMoods } from './dom.js';
+import { avatar, el, button, effectChips, setMoods, setVoice } from './dom.js';
 import { icon, drawPerson, drawDog, drawLogo, LOGO, VIEW } from './art.js';
 import { PLACES, placeName, objectName, drawScene, drawSkyline, hotspot, spawnOf, standPoint, useOf, walkTo } from './scenes.js';
 import { dirOf, hiCanvas, moodOf } from './person.js';
@@ -139,6 +139,7 @@ export class UI {
 
   // ---------- Menu
   menu() {
+    setVoice('nd');
     this.game = null;
     document.querySelector('.toasts')?.replaceChildren();
     const slots = SLOTS.map((n) => ({ n, ...this.saves.load(n) }));
@@ -242,6 +243,7 @@ export class UI {
 
   // ---------- Partida
   start(state, slot) {
+    setVoice(state.gender);
     this.slot = slot;
     this.saves.writeJson('last', { slot });
     this.game = new Game(this.data, state, (s, unlocked) => this.#changed(s, unlocked));
@@ -320,7 +322,7 @@ export class UI {
     $('.attrs').replaceChildren(...ATTRIBUTES.map((k) => { const v = s.attrs[k]; const bad = BAD_WHEN_HIGH.has(k) ? v >= 70 : ['knowledge'].includes(k) ? false : v <= 25; return el('div', { class: `attr ${bad ? 'alert' : ''}` }, icon(k, 20), el('span', {}, ATTR_NAMES[k]), el('b', {}, String(v)), el('div', { class: `bar ${BAD_WHEN_HIGH.has(k) ? 'inv' : ''}`, role: 'meter', 'aria-label': ATTR_NAMES[k], 'aria-valuenow': v, 'aria-valuemin': 0, 'aria-valuemax': 100 }, el('i', { style: `width:${v}%` }))); }));
     $('.map').replaceChildren(...Object.entries(PLACES).map(([id, p]) => el('button', { type: 'button', class: `place ${s.place === id ? 'on' : ''}`, data: { key: `place-${id}` }, 'aria-current': s.place === id ? 'true' : undefined, onClick: () => this.go(id) }, icon(p.icon, 22), el('span', {}, placeName(s, id)))));
     $('.place-name').textContent = placeName(s, s.place);
-    $('.actions').replaceChildren(...this.game.activities(s.place).sort((a, b) => b.ok - a.ok).map((a) => this.actionCard(a)));
+    $('.actions').replaceChildren(...this.#strangers(), ...this.game.activities(s.place).sort((a, b) => b.ok - a.ok).map((a) => this.actionCard(a)));
     this.#spots();
     this.#dueBar();
     this.#tipBar();
@@ -328,6 +330,12 @@ export class UI {
     if (keep) document.querySelector(`[data-key="${keep}"]`)?.focus({ preventScroll: true });
     if (config && !this.avatar) this.#resetAvatar();
     this.dirty = true;
+  }
+
+  /** Cartões de quem ainda não é seu contato e está no lugar agora. */
+  #strangers() {
+    return this.game.strangers().map(({ person, ok, reason }) => el('button', { type: 'button', class: 'action stranger', disabled: !ok, data: { key: `meet-${person.id}` }, onClick: () => this.run(() => this.game.meet(person.id), { quiet: true }) },
+      avatar(person.look, 52), el('span', { class: 'grow' }, el('span', { class: 'action-top' }, el('strong', {}, 'Puxar papo'), el('em', {}, 'na hora')), el('small', {}, person.meet.scene), ok ? null : el('small', { class: 'why' }, reason))));
   }
 
   actionCard({ act, ok, reason, effects, periods }, after, object) {

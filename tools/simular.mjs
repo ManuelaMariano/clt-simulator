@@ -95,6 +95,8 @@ function step(game, strat, bot) {
   if (strat.saves) while (game.state.moneyCents - committedThisMonth(game.state) > 20000 && game.reserve(5000).ok);
   if (strat.shops) for (const item of [...data.items].filter((i) => !i.life && !game.state.items.includes(i.id) && !game.state.deliveries.some((d) => d.item === i.id)).sort((a, b) => a.priceCents - b.priceCents).slice(0, 1)) if (!game.buy(item.id, 'credit', 10).ok) game.buy(item.id, 'debit');
   if (strat.love) for (const a of ['talk', 'flirt', 'date']) if (game.npcActions('luna').some((x) => x.id === a && x.ok)) game.interact('luna', a);
+  // Quem topa convite também puxa papo com quem encontra pelo caminho
+  if (strat.invites && strat.invites !== 'none') for (const x of game.strangers()) if (x.ok && game.meet(x.person.id).ok) return true;
   const now = game.state;
   const list = game.activities();
   const can = (id) => list.find((a) => a.act.id === id)?.ok;

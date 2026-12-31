@@ -1,5 +1,22 @@
 # Mudanças
 
+## 3.1.0 (31/12/2026)
+
+### Novo
+- **Gente nova pela cidade.** Nove lugares têm desconhecidos com um balão de conversa. "Puxar papo" abre um encontro com três jeitos de começar. Se engatar, a pessoa entra no ZapZap, manda mensagens, faz convites e pode ir aos rolês.
+- **15 pessoas para conhecer.** Nome, gênero e visual mudam a cada partida e continuam iguais dentro dela.
+- **Gênero do personagem** na criação: mulher, homem, pessoa não binária ou prefiro não dizer. Cabelo, corpo, rosto, roupa e acessório acompanham, e uma opção libera tudo.
+- **Mais visual:** barba, bigode, batom, cílios, sardas, três cabelos, dois corpos, duas roupas e laço.
+- O jogo fala com você no gênero escolhido, em vez de "cansado(a)".
+- 7 convites, 8 mensagens e 2 conquistas. Agora são 25 convites e 62 conquistas.
+
+### Mudou
+- **A criação não pede mais para personalizar os amigos.** Nome e aparência de cada pessoa mudam pelo ZapZap, durante a partida.
+- Quem namora recebe um pouco mais de convites do par, para a gente nova não tomar o lugar.
+
+### Compatibilidade
+- Saves passam para a versão 5 sozinhos. Partidas antigas mantêm os amigos personalizados e o visual, usam textos neutros e já podem conhecer gente nova.
+
 ## 3.0.0 (30/12/2026)
 
 ### Novo

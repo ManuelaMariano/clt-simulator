@@ -25,6 +25,9 @@ export function legacyNextMonth(game) {
   game.state = s;
 }
 
+/** Só os contatos que já existiam no save antigo: a migração acrescenta quem ainda vai ser conhecido. */
+export const sameNpcs = (state, old) => Object.fromEntries(Object.keys(old.npcs).map((id) => [id, state.npcs[id]]));
+
 /** Resolve eventos com a primeira opção possível até liberar o jogo. */
 export function clearPending(game) {
   while (game.state.pending.length) {

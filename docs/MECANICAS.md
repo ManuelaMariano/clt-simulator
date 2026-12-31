@@ -176,6 +176,15 @@ São 28, calculadas a partir do que acontece na partida. As quatro mais importan
 | Bate-volta na represa | R$ 120 | R$ 45 |
 | Vôlei na quadra pública | R$ 3 | não tem |
 | Almoço com o chefe | R$ 70 | de graça |
+| Trilha no morro* | de graça | não tem |
+| Noite do karaokê* | R$ 45 | R$ 6 |
+| Clube do livro* | de graça | não tem |
+| Passeio com os cachorros* | de graça | não tem |
+| Churrasco do prédio* | R$ 30 | R$ 5 |
+| Feira às cinco da manhã* | R$ 25 | não tem |
+| Festa na laje* | R$ 40 | de graça |
+
+\* Só chega depois de conhecer quem convida e com afinidade 30 ou mais.
 
 ## Fim da partida
 
@@ -214,10 +223,23 @@ Os 15 finais, na ordem em que são conferidos:
 
 ## Pessoas
 
-- São oito personagens. Nome, tratamento, gênero e visual valem só na partida em que foram escolhidos. A personalidade não muda.
+- São oito personagens no começo. Nome, tratamento, gênero e visual valem só na partida em que foram escolhidos. A personalidade não muda.
 - **Relacionamento:** solteiro(a), ficando, namorando, casado(a), complicado ou sem interesse. A escolha define a afinidade inicial e quais eventos podem aparecer.
 - **Ex:** só existe para quem marcar que tem.
 - **Chamar alguém para sair:** exige afinidade 40, energia 10, tarde ou noite e intervalo de 4 dias por pessoa. A chance de sim cresce com a afinidade. Quem ouve um não, não paga nem perde o período.
+
+### Gente nova
+
+- São 15 desconhecidos em nove lugares. Nome, gênero e visual saem da seed.
+- **Puxar papo:** uma vez por dia, com pelo menos 5 de energia. Não gasta período nem dinheiro.
+- Há três jeitos de começar, com 90%, 70% e 50% de chance de engatar. A ordem na tela varia.
+- **Se engatar:** a pessoa entra no ZapZap, e você ganha felicidade e vida social. **Se não:** perde um pouco de felicidade e pode tentar no dia seguinte.
+- Depois de uma atividade, há 20% de chance de alguém puxar papo com você, com três dias de intervalo.
+- O escritório não tem ninguém para conhecer à noite.
+
+### Gênero do personagem
+
+Define as opções de visual e a forma dos textos. Não muda chance, dinheiro nem regra.
 
 ## Tutorial, ajuda e dicas
 

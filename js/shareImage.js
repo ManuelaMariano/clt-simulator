@@ -4,6 +4,7 @@ import { hiCanvas } from './person.js';
 import { drawScene } from './scenes.js';
 import { formatMoney } from './economy.js';
 import { jobTitle } from './career.js';
+import { voice } from './dom.js';
 
 function wrap(ctx, text, width) {
   const lines = [];
@@ -23,7 +24,7 @@ export async function resultImage(state, data, r) {
   const ctx = canvas.getContext('2d');
   ctx.imageSmoothingEnabled = false;
   const box = (color, x, y, w, h) => { ctx.fillStyle = color; ctx.fillRect(x, y, w, h); };
-  const write = (text, x, y, font, color, align = 'center') => { ctx.textAlign = align; ctx.font = font; ctx.fillStyle = color; ctx.fillText(text, x, y); };
+  const write = (text, x, y, font, color, align = 'center') => { ctx.textAlign = align; ctx.font = font; ctx.fillStyle = color; ctx.fillText(voice(text), x, y); };
   box('#1b1033', 0, 0, 1080, 1350);
   box('#ffc93c', 0, 0, 1080, 14);
   write('CLT SIMULATOR', 540, 104, `400 104px ${TITLE}`, '#ffc93c');
@@ -45,7 +46,7 @@ export async function resultImage(state, data, r) {
   box('#2a1a4e', 60, 776, 960, 492);
   box(r.victory ? '#2ec27e' : '#ef476f', 60, 776, 960, 10);
   ctx.font = `400 68px ${TITLE}`;
-  const title = wrap(ctx, r.title, 880);
+  const title = wrap(ctx, voice(r.title), 880);
   title.forEach((l, i) => write(l, 540, 850 + i * 58, `400 68px ${TITLE}`, '#fff8e7'));
   let y = 850 + title.length * 58;
   write(`${r.rankTitle} · ${state.name}, ${jobTitle(state, data)}`, 540, y - 6, `30px ${TEXT}`, '#cfc3ea');

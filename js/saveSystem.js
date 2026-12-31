@@ -1,7 +1,8 @@
 /** Saves em LocalStorage: três slots, cópia de segurança, versão, importação e exportação. */
 import { ATTRIBUTES, JOB_STATS, MODES, SAVE_VERSION, buildJob, clamp, startHelp, startInvites, startMoods } from './gameState.js';
 import { DURATION, MOOD_IDS, slotOf } from './moods.js';
-import { LOVE, validPerson } from './people.js';
+import { GENDERS, LOVE, validPerson } from './people.js';
+import { LOOKS } from './look.js';
 import { absoluteDay } from './calendar.js';
 import { importProblem } from './saveShape.js';
 import { OBJECTIVES, pickObjectives } from './objectives.js';
@@ -109,8 +110,18 @@ function migrateV3(old) {
   return s;
 }
 
+/** Versão 4 para 5: gênero do personagem e gente nova nos lugares. Quem já jogava continua com os textos neutros. */
+function migrateV4(old, data) {
+  const s = structuredClone(old);
+  s.version = 5;
+  s.gender = 'nd';
+  s.met = {};
+  for (const n of data.npcs) s.npcs[n.id] ??= { affinity: n.affinity, history: [], lastTalk: 0, lastFavor: -99, lastInvite: -99 };
+  return s;
+}
+
 /** MIGRATIONS[n] leva um save da versão n para a n + 1. */
-const MIGRATIONS = { 1: migrateV1, 2: migrateV2, 3: migrateV3 };
+const MIGRATIONS = { 1: migrateV1, 2: migrateV2, 3: migrateV3, 4: migrateV4 };
 
 const isInt = Number.isSafeInteger;
 const isObj = (o) => o !== null && typeof o === 'object' && !Array.isArray(o);
@@ -118,6 +129,7 @@ const isObj = (o) => o !== null && typeof o === 'object' && !Array.isArray(o);
 /** Confere a estrutura inteira. Devolve a lista de problemas (vazia = válido). */
 export function validateState(state, data) {
   const errors = [];
+  const isStranger = (id) => data.npcs.some((n) => n.id === id && n.meet);
   const need = (ok, msg) => { if (!ok) errors.push(msg); };
   if (!isObj(state)) return ['O arquivo não contém uma partida.'];
   need(state.version === SAVE_VERSION, 'Versão desconhecida.');
@@ -146,14 +158,14 @@ const jobs = data.jobs;
   const talk = state.market?.interview;
   need(talk === null || (isObj(talk) && Array.isArray(talk.questions) && talk.questions.every((q) => data.interviews.some((x) => x.id === q)) && isInt(talk.index) && talk.index >= 0 && talk.index < talk.questions.length && Array.isArray(talk.tones) && state.market.applications.some((a) => a.id === talk.app)), 'Entrevista inválida.');
   need(isObj(state.life) && Array.isArray(state.months) && Array.isArray(state.objectives) && state.objectives.every((o) => Object.hasOwn(OBJECTIVES, o)), 'Histórico inválido.');
-  need(isObj(state.look) && ['skin', 'hair', 'hairColor', 'outfit', 'acc'].every((k) => isInt(state.look[k]) && state.look[k] >= 0 && state.look[k] < 12) && (state.look.body === undefined || (isInt(state.look.body) && state.look.body >= 0 && state.look.body < 12)), 'Aparência inválida.');
+  need(isObj(state.look) && Object.entries(LOOKS).every(([k, list]) => (['body', 'face'].includes(k) && state.look[k] === undefined) || (isInt(state.look[k]) && state.look[k] >= 0 && state.look[k] < list.length)), 'Aparência inválida.');
   const listOf = (arr, test) => Array.isArray(arr) && arr.every(test);
   need(listOf(state.bills, (b) => isObj(b) && typeof b.id === 'string' && typeof b.name === 'string' && isInt(b.cents) && b.cents >= 0 && isInt(b.baseCents) && isInt(b.day) && isInt(b.month)), 'Contas inválidas.');
   need(isObj(state.card) && isInt(state.card.limitCents) && listOf(state.card.charges, (c) => isObj(c) && isInt(c.cents) && c.cents >= 0 && isInt(c.invoice)), 'Cartão inválido.');
   need(listOf(state.debts, (d) => isObj(d) && isInt(d.cents) && d.cents >= 0 && typeof d.dailyRate === 'number'), 'Dívidas inválidas.');
   need(listOf(state.ledger, (l) => isObj(l) && isInt(l.cents) && typeof l.desc === 'string'), 'Extrato inválido.');
   need(listOf(state.items, (i) => data.items.some((x) => x.id === i)), 'Itens inválidos.');
-  need(listOf(state.pending, (p) => isObj(p) && ((p.exam && data.config.exams[state.day]) || (['promocao', 'efetivacao'].includes(p.work) && isInt(p.salaryCents)) || (p.invite && state.invites?.plans?.some((x) => x.id === p.invite)) || data.events.some((e) => e.id === p.id))), 'Eventos inválidos.');
+  need(listOf(state.pending, (p) => isObj(p) && ((p.exam && data.config.exams[state.day]) || (['promocao', 'efetivacao'].includes(p.work) && isInt(p.salaryCents)) || (p.invite && state.invites?.plans?.some((x) => x.id === p.invite)) || (p.meet && isStranger(p.meet) && state.met?.[p.meet] === undefined) || data.events.some((e) => e.id === p.id))), 'Eventos inválidos.');
   const inMonth = (on) => isInt(on) && on > (state.month - 1) * data.config.days - 1 && on <= state.month * data.config.days;
   const validWhen = (x) => isObj(x) && data.invites.some((i) => i.id === x.id) && inMonth(x.on) && [0, 1, 2].includes(x.period) && typeof x.cheap === 'boolean';
   need(isObj(state.invites) && listOf(state.invites.inbox, validWhen) && isObj(state.invites.seen) && Object.values(state.invites.seen).every(isInt) && isInt(state.invites.last)
@@ -163,6 +175,7 @@ const jobs = data.jobs;
     && listOf(state.moods.seen, (id) => MOOD_IDS.includes(id)), 'Emoções inválidas.');
   need(isObj(state.npcs) && data.npcs.every((n) => isObj(state.npcs[n.id]) && isInt(state.npcs[n.id].affinity) && Array.isArray(state.npcs[n.id].history)), 'Relacionamentos inválidos.');
   need(isObj(state.social) && Object.hasOwn(LOVE, state.social.love ?? '') && typeof state.social.ex === 'boolean' && typeof state.social.together === 'boolean', 'Vida social inválida.');
+  need(Object.hasOwn(GENDERS, state.gender ?? '') && isObj(state.met) && Object.entries(state.met).every(([id, on]) => isStranger(id) && isInt(on)), 'Pessoas conhecidas inválidas.');
   need(isObj(state.people) && Object.entries(state.people).every(([id, p]) => data.npcs.some((n) => n.id === id) && validPerson(p)), 'Personalização inválida.');
   need(isObj(state.tutorial) && ['novo', 'andamento', 'pulado', 'concluido'].includes(state.tutorial.status) && isInt(state.tutorial.step) && state.tutorial.step >= 0, 'Tutorial inválido.');
   need(isObj(state.help) && Array.isArray(state.help.apps) && typeof state.help.bank === 'boolean' && isInt(state.help.last) && isObj(state.help.seen), 'Ajuda inválida.');

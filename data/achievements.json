@@ -58,5 +58,7 @@
   {"id":"romantico","name":"O último romântico","desc":"Viver quatro momentos a dois no mês","rarity":"rara","icon":"heart"},
   {"id":"func_falido","name":"Funcionário do mês, falido do ano","desc":"Terminar sem faltas, com 75 de produtividade e menos de R$ 150","rarity":"rara","icon":"work"},
   {"id":"historia","name":"O importante é ter história pra contar","desc":"Ir a doze rolês no mês","rarity":"incomum","icon":"star"},
-  {"id":"sentiu_tudo","name":"Senti de tudo um pouco","desc":"Colecionar 16 emoções na mesma partida","rarity":"incomum","icon":"happiness"}
+  {"id":"sentiu_tudo","name":"Senti de tudo um pouco","desc":"Colecionar 16 emoções na mesma partida","rarity":"incomum","icon":"happiness"},
+  {"id":"primeiro_oi","name":"Quebrou o gelo","desc":"Conhecer alguém em um dos lugares da cidade","rarity":"comum","icon":"chat"},
+  {"id":"rodinha","name":"Prefeito(a) do bairro","desc":"Conhecer cinco pessoas novas na mesma partida","rarity":"rara","icon":"social"}
 ]

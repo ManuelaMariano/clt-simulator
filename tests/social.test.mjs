@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { data, newGame, goToDay, clearPending, legacyNextMonth } from './util.mjs';
+import { data, sameNpcs, newGame, goToDay, clearPending, legacyNextMonth } from './util.mjs';
 import { Game } from '../js/gameEngine.js';
 import { FRIENDS, LOVE, cleanName, contactsOf, personOf, say } from '../js/people.js';
 import { eligibleEvents, meetsConditions, nextIsFree } from '../js/events.js';
@@ -244,7 +244,7 @@ test('partidas reais da versão 2 migram sem perder nada e jogam até o fim', ()
     assert.equal(res.migrated, true);
     assert.equal(store.getItem(migrationKey(2, 2)), JSON.stringify(old));
     const s = res.state;
-    for (const k of Object.keys(old)) if (!['version', 'feed', 'notifications', 'stats'].includes(k)) assert.deepEqual(s[k], old[k], `${f}: ${k}`);
+    for (const k of Object.keys(old)) if (!['version', 'feed', 'notifications', 'stats'].includes(k)) assert.deepEqual(k === 'npcs' ? sameNpcs(s, old) : s[k], old[k], `${f}: ${k}`);
     for (const k of Object.keys(old.stats)) assert.deepEqual(s.stats[k], old.stats[k], `${f}: stats.${k}`);
     assert.equal(s.social.ex, true);
     assert.equal(s.social.love, old.flags.includes('namoro') ? 'namorando' : 'solteiro');

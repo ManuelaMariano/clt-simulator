@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { CLT, data, newGame, clearPending, goToDay, legacyNextMonth } from './util.mjs';
+import { CLT, data, sameNpcs, newGame, clearPending, goToDay, legacyNextMonth } from './util.mjs';
 import { absoluteDay, agendaOf, isRemote, isWorkday, scaleWorksOn, shiftPeriods, weekdayOf } from '../js/calendar.js';
-import { buildJob, createBills, jobPressure, neededKnowledge } from '../js/gameState.js';
+import { SAVE_VERSION, buildJob, createBills, jobPressure, neededKnowledge } from '../js/gameState.js';
 import { creditSalary, netWorth } from '../js/economy.js';
 import * as career from '../js/career.js';
 import { eligibleEvents } from '../js/events.js';
@@ -556,9 +556,9 @@ test('partidas reais da versão 1 migram sem perder nada', () => {
     assert.equal(res.ok, true, name);
     assert.equal(res.migrated, true);
     const s = res.state;
-    assert.equal(s.version, 4);
+    assert.equal(s.version, SAVE_VERSION);
     for (const k of ['name', 'seed', 'rng', 'month', 'day', 'period', 'moneyCents', 'reserveCents', 'xp', 'personality', 'difficulty', 'housing']) assert.deepEqual(s[k], old[k], `${name}: ${k}`);
-    for (const k of ['attrs', 'items', 'bills', 'debts', 'card', 'ledger', 'npcs', 'unlocked', 'look', 'chat', 'purchases', 'deliveries', 'history', 'salaryMonths']) assert.deepEqual(s[k], old[k], `${name}: ${k}`);
+    for (const k of ['attrs', 'items', 'bills', 'debts', 'card', 'ledger', 'npcs', 'unlocked', 'look', 'chat', 'purchases', 'deliveries', 'history', 'salaryMonths']) assert.deepEqual(k === 'npcs' ? sameNpcs(s, old) : s[k], old[k], `${name}: ${k}`);
     if (old.job.active) assert.equal(s.job.salaryCents, old.job.id === 'freelancer' ? 0 : old.job.salaryCents, name);
     assert.equal(s.pending.length, old.pending.length);
     // A cópia de segurança é idêntica ao original

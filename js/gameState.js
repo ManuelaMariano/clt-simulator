@@ -1,9 +1,9 @@
 /** Estado do jogo: a única fonte de verdade. Só contém dados serializáveis em JSON. */
 import { hashSeed, random } from './rng.js';
 import { isFlexible, isSelf, shiftPeriods } from './calendar.js';
-import { startSocial } from './people.js';
+import { GENDERS, startSocial } from './people.js';
 
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 export const MODES = ['desafio', 'vida', 'realidade'];
 export const ATTRIBUTES = ['energy', 'happiness', 'health', 'hunger', 'stress', 'knowledge', 'reputation', 'social'];
 export const ATTR_NAMES = {
@@ -218,8 +218,8 @@ export function createState(data, options) {
   const start = job.salaryCents ? Math.round((job.salaryCents * kind.startFactor) / 1000) * 1000 : kind.startCents;
   const state = {
     version: SAVE_VERSION, mode, custom, seed, rng: hashSeed(seed), createdAt: options.now ?? new Date().toISOString(),
-    name: String(options.name || 'Trabalhador(a)').trim().slice(0, 16) || 'Trabalhador(a)', age: options.age ?? null,
-    look: { skin: 1, hair: 0, hairColor: 0, outfit: 0, acc: 0, body: 0, ...options.look },
+    name: String(options.name || 'Trabalhador(a)').trim().slice(0, 16) || 'Trabalhador(a)', age: options.age ?? null, gender: Object.hasOwn(GENDERS, options.gender ?? '') ? options.gender : 'nd',
+    look: { skin: 1, hair: 0, hairColor: 0, outfit: 0, acc: 0, body: 0, face: 0, ...options.look },
     personality: options.personality, difficulty: options.difficulty, housing: options.housing, gym: options.gym !== false,
     study: { active: options.study !== false, period: options.studyPeriod ?? studyPeriodFor(job) },
     month: 1, day: 1, period: 0, place: 'quarto',
@@ -233,7 +233,7 @@ export function createState(data, options) {
     portions: options.housing === 'pais' ? 4 : 2,
     items: [], deliveries: [], purchases: [],
     npcs: Object.fromEntries(data.npcs.map((n) => [n.id, { affinity: life.affinity[n.id] ?? n.affinity, history: [], lastTalk: 0, lastFavor: -99, lastInvite: -99 }])),
-    social: life.social, people: life.people,
+    social: life.social, people: life.people, met: {},
     flags: life.flags, scheduled: [], pending: [], eventDays: {}, eventsToday: 0,
     chat: { inbox: [], done: [] }, feed: [], gigs: [], posted: false,
     limits: { day: {}, week: {}, last: {} }, today: null, summary: null, history: [], months: [], life: {}, notifications: [], objectives: [],

@@ -68,7 +68,7 @@ export function rollInvite(state, data) {
   const pool = data.invites.filter((d) => (inv.seen[d.id] === undefined || t - inv.seen[d.id] >= 30)
     && (!state.npcs[d.from] || (isKnown(state, d.from) && state.npcs[d.from].affinity >= d.minAffinity)) && meetsConditions(state, data, d.conditions))
     .map((d) => ({ d, slots: slotsFor(state, data, d, t + d.ahead[0], t + d.ahead[1]) })).filter((x) => x.slots.length);
-  const pick = weightedPick(state, pool, (x) => x.d.weight);
+  const pick = weightedPick(state, pool, (x) => x.d.weight * (x.d.from === PARTNER && state.social.together ? 1.5 : 1)); // quem namora continua recebendo mais convites do par, mesmo com muita gente nova
   if (!pick) return null;
   // Quem te conhece tenta um horário livre. Às vezes só existe horário ruim, como na vida real
   const free = pick.slots.filter((x) => !slotProblem(state, data, x.on, x.period));
@@ -169,7 +169,7 @@ export function guestOptions(state, data, id) {
   const plan = state.invites.plans.find((p) => p.id === id);
   const def = plan && inviteOf(data, id);
   if (!plan || !def.guests || plan.guest) return [];
-  return [...FRIENDS, PARTNER].filter((n) => n !== def.from && isKnown(state, n) && !(def.from === 'grupo' && ['rafa', 'bia'].includes(n)))
+  return [...FRIENDS, PARTNER, ...Object.keys(state.met)].filter((n) => n !== def.from && isKnown(state, n) && !(def.from === 'grupo' && ['rafa', 'bia'].includes(n)))
     .map((n) => {
       const reason = plan.asked.includes(n) ? 'Já respondeu que não pode.' : state.npcs[n].affinity < GUEST_AFFINITY ? `Falta intimidade: ${state.npcs[n].affinity} de ${GUEST_AFFINITY}.` : n === 'rafa' && state.flags.includes('brigaRafa') ? 'Vocês estão brigados.' : '';
       return { id: n, ok: !reason, reason };

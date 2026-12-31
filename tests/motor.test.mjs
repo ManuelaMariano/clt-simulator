@@ -300,6 +300,7 @@ test('conquistas: 30 ou mais, uma regra para cada e todas alcançáveis', () => 
     nota_s: (x) => { x.finished = true; x.mode = 'desafio'; x.objectives = ['pontual', 'feliz', 'saude']; x.moneyCents = 9000000; x.bills.forEach((b) => { b.paid = true; }); x.job.prod = 100; x.job.stability = 100; Object.assign(x.attrs, { happiness: 100, health: 100, energy: 100, stress: 0 }); },
     pix_ferias: (x) => { for (let d = 1; d <= 22; d++) x.ledger.push({ month: 1, day: d, cents: -100, desc: 'x' }); }, presenca: (x) => { x.stats.invites.accepted = 8; }, extrato: (x) => { x.stats.impulseCents = 30000; },
     economizei: (x) => { x.finished = true; x.stats.invites.refused = 7; x.moneyCents = 100000; x.attrs.social = 20; }, memorias: (x) => { x.finished = true; x.attrs.happiness = 90; x.debts.push({ id: 'x', desc: 'x', cents: 9000000, dailyRate: 0 }); },
+    primeiro_oi: (x) => { x.met = { biblio: 2 }; }, rodinha: (x) => { x.met = Object.fromEntries(data.npcs.filter((n) => n.meet).slice(0, 5).map((n) => [n.id, 2])); },
     romantico: (x) => { x.stats.counters.romance = 4; }, func_falido: (x) => { x.finished = true; x.job.prod = 80; x.moneyCents = 100; }, historia: (x) => { x.stats.counters.roles = 12; }, sentiu_tudo: (x) => { x.moods.seen = data.moods.slice(0, 16).map((m) => m.id); },
   };
   for (const id of Object.keys(RULES)) { const x = clone(s); reach[id](x); assert.equal(RULES[id](x), true, id); }

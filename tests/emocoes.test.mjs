@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { data, newGame, goToDay, clearPending } from './util.mjs';
+import { data, sameNpcs, newGame, goToDay, clearPending } from './util.mjs';
 import { Game } from '../js/gameEngine.js';
 import { clockOf } from '../js/calendar.js';
 import { DURATION, MOOD_IDS, TONE_NAMES, moodsOf, nightEffects, periodEffects, phraseOf, slotOf, startMood, timeLeft } from '../js/moods.js';
@@ -56,7 +56,7 @@ test('cada emoção tem ficha completa, ícone próprio e caminhos que existem',
   assert.ok(data.moods.length >= 20);
   assert.deepEqual([...MOOD_IDS].sort(), data.moods.map((m) => m.id).sort());
   const drawings = new Set();
-  const known = new Set([...data.activities.map((a) => a.id), 'talk', 'invite', 'pagar', 'reserva', 'bico', 'vagas', 'familia']);
+  const known = new Set([...data.activities.map((a) => a.id), 'talk', 'invite', 'conhecer', 'pagar', 'reserva', 'bico', 'vagas', 'familia']);
   for (const m of data.moods) {
     assert.ok(m.name && m.starts && m.ends && m.category && ['buff', 'debuff', 'neutro'].includes(m.kind), m.id);
     assert.ok(m.phrases.length >= 3 && new Set(m.phrases).size === m.phrases.length, m.id);
@@ -264,7 +264,7 @@ test('partidas reais da versão 3 migram sem perder nada e jogam até o fim', ()
     const res = new SaveSystem(data, store).load(1); assert.equal(res.ok, true, `${f}: ${res.reason}`); assert.equal(res.migrated, true);
     assert.equal(store.getItem(migrationKey(1, 3)), JSON.stringify(old), 'cópia do original guardada');
     const s = res.state; assert.equal(s.version, SAVE_VERSION);
-    for (const k of Object.keys(old)) if (!['version', 'stats', 'tutorial'].includes(k)) assert.deepEqual(s[k], old[k], `${f}: ${k}`);
+    for (const k of Object.keys(old)) if (!['version', 'stats', 'tutorial'].includes(k)) assert.deepEqual(k === 'npcs' ? sameNpcs(s, old) : s[k], old[k], `${f}: ${k}`);
     for (const k of Object.keys(old.stats)) assert.deepEqual(s.stats[k], old.stats[k], `${f}: stats.${k}`);
     const g = new Game(data, s); if (g.state.market.interview) continue;
     goToDay(g, 31); assert.equal(g.state.finished, true, f); assert.equal(g.state.month, old.month); assert.deepEqual(validateState(JSON.parse(JSON.stringify(g.state)), data), [], f); assert.ok(retrospective(g.state).title);

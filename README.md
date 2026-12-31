@@ -2,7 +2,7 @@
 
 **Cansado, Liso e Tentando.**
 
-Jogo em pixel art sobre trabalho, boletos e vida adulta no Brasil. Você tem 30 dias para pagar as contas e ainda ter uma vida. **203 eventos, 60 conquistas e 15 finais.** JavaScript puro, sem frameworks.
+Jogo em pixel art sobre trabalho, boletos e vida adulta no Brasil. Você tem 30 dias para pagar as contas e ainda ter uma vida. **203 eventos, 62 conquistas e 15 finais.** JavaScript puro, sem frameworks.
 
 **[Jogar agora no navegador](https://manuelamariano.github.io/clt-simulator/)**
 
@@ -21,9 +21,11 @@ A pergunta não é qual é a sua profissão, e sim em que condições você trab
 - **TrampoJá:** vagas que se renovam, entrevistas, propostas, negociação, promoções e bicos.
 - **9 jeitos de encarar o expediente**, do "dar o máximo" ao "enrolar no banheiro".
 - **203 eventos** que respeitam a sua situação: sem emprego, sem mensagem do chefe.
-- **12 cenários**, celular com 10 aplicativos, 8 personagens, 60 conquistas e 15 finais.
+- **12 cenários**, celular com 10 aplicativos, 8 personagens, 15 pessoas para conhecer, 62 conquistas e 15 finais.
 - **Tutorial que se joga:** 25 passos em modo treino, sem gastar nada da sua partida. Dá para pular, continuar depois e refazer.
-- **Vida social do seu jeito:** nome, tratamento, gênero e visual de cada amigo, romance opcional e ex só para quem quiser.
+- **Personagem do seu jeito:** gênero, visual correspondente e textos que acompanham.
+- **Gente nova em cada lugar:** puxe papo, faça amizade e receba convites. As pessoas mudam a cada partida.
+- **Vida social:** romance opcional, ex só para quem quiser e nome e visual dos contatos editáveis no ZapZap.
 - **Avisos e ajuda:** contas perto de vencer aparecem na tela com um botão até o boleto, e a central "Como jogar" tem busca e atalhos.
 - **Personagens animados:** oito direções, expressões e uma pose para cada atividade.
 - **3 espaços de save**, com exportação e importação. Partidas de todas as versões anteriores continuam funcionando.
@@ -31,6 +33,8 @@ A pergunta não é qual é a sua profissão, e sim em que condições você trab
 | Emoções | Tutorial | Entrevista | Fim do mês |
 | --- | --- | --- | --- |
 | ![Janela da emoção Com fome](docs/capturas/emocao.png) | ![Treino de como ler uma emoção](docs/capturas/tutorial.png) | ![Pergunta de entrevista](docs/capturas/entrevista.png) | ![Final, nota e retrospectiva](docs/capturas/final.png) |
+
+![Praça com pessoas para conhecer](docs/capturas/gente-nova.png)
 
 ![Personagem antes e depois do redesenho, parado, andando e em atividades](docs/capturas/personagem.png)
 
@@ -78,6 +82,7 @@ js/
   moodPanel.js, moodCare.js      relógio, janela e atalhos das emoções
   endScreen.js, shareImage.js    retrospectiva e imagem para compartilhar
   people.js        nomes, tratamento, visual e vida amorosa
+  meet.js          desconhecidos dos lugares e como puxar papo
   person.js, look.js, paths.js   personagens, poses e caminhos
   tutorial.js, training.js       tutorial e partida de treino
   help.js, tips.js, peopleEditor.js   ajuda, dicas e edição de amigos
@@ -96,7 +101,7 @@ Regras em [docs/MECANICAS.md](docs/MECANICAS.md), mudanças em [CHANGELOG.md](CH
 ## Testes
 
 ```bash
-npm test               # 157 testes das regras
+npm test               # 168 testes das regras
 npm run simular -- 2   # 968 partidas de 30 dias
 npm install && npm run build   # gera o clt-simulator-jogar.html de novo
 ```

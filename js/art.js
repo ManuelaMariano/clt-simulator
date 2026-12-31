@@ -140,7 +140,7 @@ const frames = new Map();
 const FRAME_LIMIT = 420;
 /** Quadro pronto, reaproveitado enquanto a combinação de visual, pose e expressão se repetir. */
 function frameOf(look, o) {
-  const key = [look.skin, look.hair, look.hairColor, look.outfit, look.acc, look.body ?? 0, o.dir, o.pose, o.frame, o.mood, o.blink ? 1 : 0, o.seat].join();
+  const key = [look.skin, look.hair, look.hairColor, look.outfit, look.acc, look.body ?? 0, look.face ?? 0, o.dir, o.pose, o.frame, o.mood, o.blink ? 1 : 0, o.seat].join();
   let c = frames.get(key);
   if (c) { frames.delete(key); frames.set(key, c); return c; }
   c = document.createElement('canvas');

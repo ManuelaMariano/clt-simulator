@@ -41,6 +41,8 @@ export class TrainingGame extends Game {
   constructor(data, real) {
     super(data, trainingState(real));
     for (const name of Object.getOwnPropertyNames(Game.prototype)) if (!ALLOWED.has(name)) this[name] = () => ({ ok: false, reason: 'Isso fica para a partida de verdade.' });
+    // No treino ninguém novo aparece: o passo a passo fala só com quem você já conhece
+    this.strangers = () => [];
   }
   /** Passa a cena para a tarde, quando dá para convidar alguém. */
   toAfternoon() { this.state = { ...this.state, period: 1, rng: LUCKY }; }

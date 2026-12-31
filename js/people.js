@@ -4,15 +4,19 @@
  * e todo texto do jogo cita pessoas por marcadores: {rafa}, {rafa:o}, {rafa:do}, {rafa:ele}, {rafa:g|ele|ela|elu}.
  */
 import { hasBoss } from './calendar.js';
+import { LOOKS, optionsFor, randomLook } from './look.js';
+import { hashSeed, random } from './rng.js';
 
 export const LOVE = {
   solteiro: 'Solteiro(a)', namorando: 'Namorando', ficando: 'Ficando', casado: 'Casado(a)', complicado: 'Relacionamento complicado', sem_interesse: 'Sem interesse em relacionamentos',
 };
-export const GENDERS = { mulher: 'Mulher', homem: 'Homem', nb: 'Não binário(a)', nd: 'Prefiro não dizer' };
+export const GENDERS = { mulher: 'Mulher', homem: 'Homem', nb: 'Pessoa não binária', nd: 'Prefiro não dizer' };
 export const TREATS = { ela: 'Ela / dela', ele: 'Ele / dele', elu: 'Elu / delu' };
 /** Quem é a parceria atual (ou a paquera) e quem é o ex. */
 export const PARTNER = 'luna';
 export const EX = 'theo';
+/** Quem já existe na sua vida no dia 1. As outras pessoas de data/npcs.json só entram quando você as conhece. */
+const CAST = ['mae', 'rafa', 'bia', 'duda', 'kaue', 'luna', 'theo', 'chefe'];
 export const FRIENDS = ['rafa', 'bia', 'duda', 'kaue'];
 /** Afinidade de partida da parceria, conforme o relacionamento. */
 export const LOVE_AFFINITY = { solteiro: 30, ficando: 55, namorando: 75, casado: 80, complicado: 45, sem_interesse: 40 };
@@ -20,7 +24,15 @@ const COUPLE = ['namorando', 'casado'];
 export const hasPartner = (love) => ['namorando', 'ficando', 'casado', 'complicado'].includes(love);
 export const AFFINITY_RANGE = [0, 85];
 export const NAME_MAX = 16;
-const LOOK_MAX = { skin: 5, hair: 8, hairColor: 7, outfit: 7, acc: 5, body: 4 };
+const LOOK_MAX = Object.fromEntries(Object.entries(LOOKS).map(([k, list]) => [k, list.length - 1]));
+/** Partes do visual que não existiam nas primeiras versões: a falta delas vale 0. */
+const NEWER = ['body', 'face'];
+const NAMES = {
+  mulher: ['Marina', 'Jéssica', 'Tainá', 'Camila', 'Letícia', 'Bruna', 'Ingrid', 'Aline', 'Yasmin', 'Rosana', 'Priscila', 'Iara', 'Vitória', 'Joana', 'Simone', 'Nayara'],
+  homem: ['Diego', 'Caio', 'Thiago', 'Murilo', 'Wesley', 'João', 'Renan', 'Igor', 'Jonas', 'Everton', 'Otávio', 'Davi', 'Marcos', 'Ruan', 'Cléber', 'Luan'],
+  nb: ['Ariel', 'Noah', 'Sol', 'Cris', 'Alê', 'Gael', 'Rô', 'Dani'],
+};
+const TREAT_OF = { mulher: 'ela', homem: 'ele', nb: 'elu' };
 
 /** Nome digitado vira texto simples: sem quebras, sem caracteres invisíveis, sem sobras de espaço e com até 16 letras. */
 export function cleanName(text, fallback = '') {
@@ -37,8 +49,9 @@ export function cleanPerson(custom, base) {
   if (Object.hasOwn(GENDERS, custom?.gender ?? '') && custom.gender !== base.gender) out.gender = custom.gender;
   if (custom?.look) {
     const look = { ...base.look };
+    for (const k of NEWER) look[k] ??= 0;
     for (const [k, max] of Object.entries(LOOK_MAX)) if (Number.isInteger(custom.look[k]) && custom.look[k] >= 0 && custom.look[k] <= max) look[k] = custom.look[k];
-    if (Object.keys(LOOK_MAX).some((k) => look[k] !== base.look[k])) out.look = look;
+    if (Object.keys(LOOK_MAX).some((k) => look[k] !== (base.look[k] ?? 0))) out.look = look;
   }
   return out;
 }
@@ -46,7 +59,7 @@ export function cleanPerson(custom, base) {
 export function validPerson(p) {
   return p !== null && typeof p === 'object' && !Array.isArray(p) && (p.name === undefined || (typeof p.name === 'string' && p.name.length > 0 && p.name === cleanName(p.name)))
     && (p.treat === undefined || Object.hasOwn(TREATS, p.treat)) && (p.gender === undefined || Object.hasOwn(GENDERS, p.gender))
-    && (p.look === undefined || (typeof p.look === 'object' && p.look !== null && Object.entries(LOOK_MAX).every(([k, max]) => Number.isInteger(p.look[k]) && p.look[k] >= 0 && p.look[k] <= max)));
+    && (p.look === undefined || (typeof p.look === 'object' && p.look !== null && Object.entries(LOOK_MAX).every(([k, max]) => (NEWER.includes(k) && p.look[k] === undefined) || Number.isInteger(p.look[k]) && p.look[k] >= 0 && p.look[k] <= max)));
 }
 
 /** Vida social de uma partida nova. Sem escolhas, ninguém ganha um ex nem um romance de presente. */
@@ -61,9 +74,36 @@ export function startSocial(data, wish = {}) {
   return { social, people, affinity, flags: COUPLE.includes(love) ? ['namoro'] : [] };
 }
 
+let rolled = { seed: null };
+/**
+ * Nome, gênero e visual de quem você ainda vai conhecer. Saem da seed: cada partida tem uma cidade diferente,
+ * a mesma partida mostra sempre as mesmas pessoas, e nada disso ocupa lugar no save.
+ */
+function strangers(state, data) {
+  if (rolled.seed === state.seed && rolled.data === data) return rolled.map;
+  const holder = { rng: hashSeed(`${state.seed}:gente`) };
+  const dice = (n) => Math.floor(random(holder) * n);
+  const bag = Object.fromEntries(Object.entries(NAMES).map(([g, list]) => [g, [...list]]));
+  const map = {};
+  for (const { id, meet } of data.npcs.filter((n) => n.meet)) {
+    const k = dice(20);
+    const gender = k < 9 ? 'mulher' : k < 18 ? 'homem' : 'nb';
+    const look = randomLook(gender, dice);
+    const wear = meet.wear.filter((w) => optionsFor(gender, 'outfit').includes(w));
+    map[id] = { name: bag[gender].splice(dice(bag[gender].length), 1)[0], gender, treat: TREAT_OF[gender], look: { ...look, hairColor: dice(6), outfit: wear[dice(wear.length)] ?? look.outfit } };
+  }
+  rolled = { seed: state.seed, data, map };
+  return map;
+}
+/** Como a pessoa é antes de qualquer mudança do jogador. */
+export function originalOf(state, data, id) {
+  const base = data.npcs.find((n) => n.id === id);
+  return base?.meet ? { ...base, ...strangers(state, data)[id] } : base ?? null;
+}
+
 /** A pessoa como ela é nesta partida: dados do jogo + situação amorosa + escolhas do jogador. */
 export function personOf(state, data, id) {
-  const base = data.npcs.find((n) => n.id === id);
+  const base = originalOf(state, data, id);
   if (!base) return null;
   const by = base.by?.[state.social?.love] ?? {};
   const mine = state.people?.[id] ?? {};
@@ -71,7 +111,7 @@ export function personOf(state, data, id) {
 }
 
 /** Quem existe na vida desta partida. O ex só entra se houver ex; o chefe, se houver chefe. */
-export const isKnown = (state, id) => (id === EX ? state.social.ex : id === 'chefe' ? hasBoss(state) : true);
+export const isKnown = (state, id) => (id === EX ? state.social.ex : id === 'chefe' ? hasBoss(state) : CAST.includes(id) || state.met?.[id] !== undefined);
 export const contactsOf = (state, data) => data.npcs.filter((n) => isKnown(state, n.id)).map((n) => personOf(state, data, n.id));
 export const namesOf = (state, data) => Object.fromEntries(data.npcs.map((n) => [n.id, personOf(state, data, n.id).name]));
 

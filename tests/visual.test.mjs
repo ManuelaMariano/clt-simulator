@@ -42,8 +42,9 @@ test('todo visual, pose e expressão cabem no quadro e são determinísticos', (
 });
 
 test('personagens do jogo têm silhuetas diferentes', () => {
-  const shapes = data.npcs.map((n) => { const px = paintPerson(n.look); return Array.from({ length: FRAME.w * FRAME.h }, (_, i) => (px[i * 4 + 3] ? 1 : 0)).join(''); });
-  assert.equal(new Set(shapes).size, data.npcs.length);
+  const cast = data.npcs.filter((n) => !n.meet);
+  const shapes = cast.map((n) => { const px = paintPerson(n.look); return Array.from({ length: FRAME.w * FRAME.h }, (_, i) => (px[i * 4 + 3] ? 1 : 0)).join(''); });
+  assert.equal(new Set(shapes).size, cast.length);
 });
 
 test('expressão segue a prioridade definida', () => {

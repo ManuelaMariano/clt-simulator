@@ -3,6 +3,7 @@ import { random, weightedPick } from './rng.js';
 import { absoluteDay, hasBoss, isFlexible, isRemote, isSelf, isWeekend, isWorkday, shiftPeriods, weekdayOf } from './calendar.js';
 import { hasItem, resolveEffects, applyEffects } from './effects.js';
 import { canPay } from './economy.js';
+import { isKnown } from './people.js';
 
 const inRange = (n, [min, max]) => n >= min && n <= max;
 
@@ -142,7 +143,7 @@ function savedBy(info, options) {
 export function rollChat(state, data) {
   if (state.chat.inbox.length >= 3 || random(state) > 0.72) return null;
   const waiting = new Set(state.chat.inbox.map((c) => c.id));
-  const options = data.chats.filter((c) => !state.chat.done.includes(c.id) && !waiting.has(c.id) && meetsConditions(state, data, c.conditions));
+  const options = data.chats.filter((c) => !state.chat.done.includes(c.id) && !waiting.has(c.id) && (!data.npcs.some((n) => n.id === c.from) || isKnown(state, c.from)) && meetsConditions(state, data, c.conditions));
   if (!options.length) return null;
   const chat = options[Math.floor(random(state) * options.length)];
   state.chat.inbox.push({ id: chat.id, month: state.month, day: state.day });

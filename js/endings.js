@@ -92,7 +92,7 @@ export function retrospective(state) {
     billsPaid: bills.filter((b) => b.paid).length, billsTotal: bills.length, lateBills: s.lateBills,
     leisureCents: s.byCategory.lazer ?? 0, impulseCents: s.impulseCents, invites: { ...s.invites },
     bonds: Object.entries(state.npcs).filter(([n]) => isKnown(state, n)).map(([n, r]) => ({ id: n, from: s.startAffinity[n] ?? r.affinity, to: r.affinity })).filter((b) => b.to !== b.from).sort((x, y) => (y.to - y.from) - (x.to - x.from)),
-    mood, moodDays: s.moodDays[mood] ?? 0, moodsSeen: state.moods.seen.length, money: moneyMoments(s.money),
+    mood, moodDays: s.moodDays[mood] ?? 0, newPeople: Object.keys(state.met).length, moodsSeen: state.moods.seen.length, money: moneyMoments(s.money),
     score, rankTitle: TITLES[score.rank],
     categories: Object.entries(s.byCategory).filter(([, v]) => v > 0).sort((x, y) => y[1] - x[1]),
     roles: s.counters.roles ?? 0, workedDays: s.workedDays, studyHours: s.studySessions * 3, absences: s.absences, exams: { ...s.exams },

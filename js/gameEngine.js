@@ -3,13 +3,14 @@ import { absoluteDay, hasBoss, isFlexible, isSelf, isWorkday, paydayOf, shiftPer
 import { ATTRIBUTES, clamp, createState, expectedGrade, updateAttributes } from './gameState.js';
 import * as eco from './economy.js';
 import { applyEffects, count, hasItem, noteMoney, perkSum, resolveEffects } from './effects.js';
-import { activityEffects, checkActivity, checkBehavior, listActivities, markActivity, markExtra, periodsOf, workEffects } from './activities.js';
+import { activityEffects, checkActivity, checkBehavior, listActivities, markActivity, placeOf, markExtra, periodsOf, workEffects } from './activities.js';
 import { describeChoices, eventFor, queueEvent, resolveChoice, rollChat, rollEvent } from './events.js';
 import * as career from './career.js';
 import * as inv from './inventory.js';
 import * as invites from './invites.js';
 import { interact, invitePreview, npcActions } from './relationships.js';
-import { cleanPerson, contactsOf, personOf, say } from './people.js';
+import * as meeting from './meet.js';
+import { cleanPerson, contactsOf, isKnown, originalOf, personOf, say } from './people.js';
 import { checkAchievements } from './achievements.js';
 import { monthRecord, retrospective } from './endings.js';
 import { pickObjectives } from './objectives.js';
@@ -71,7 +72,7 @@ export class Game {
   currentEvent() {
     const head = this.state.pending[0];
     if (!head) return null;
-    const event = head.exam ? examEvent(this.state, this.data) : head.invite ? invites.inviteEvent(this.state, this.data, head) : head.work ? career.promotionEvent(this.state, this.data, head) : eventFor(this.state, this.data.events.find((e) => e.id === head.id));
+    const event = head.exam ? examEvent(this.state, this.data) : head.invite ? invites.inviteEvent(this.state, this.data, head) : head.meet ? meeting.meetEvent(this.state, this.data, head) : head.work ? career.promotionEvent(this.state, this.data, head) : eventFor(this.state, this.data.events.find((e) => e.id === head.id));
     return { ...event, title: this.say(event.title), description: this.say(event.description), options: describeChoices(this.state, this.data, event).map((o) => ({ ...o, text: this.say(o.text) })) };
   }
 
@@ -113,7 +114,7 @@ export class Game {
         career.checkPromotion(s, this.data);
       }
       if (act.sleep) s.sleep = act.sleep;
-      this.#advance(s, periods, act.job);
+      this.#advance(s, periods, act.job, placeOf(s, act));
       return { ok: true, text: act.name, effects: { ...res.applied, moneyCents: res.moneyCents }, paid: res.paid, note };
     });
   }
@@ -143,6 +144,13 @@ export class Game {
         result = resolveChoice(s, this.data, event, index);
         if (!result.ok) return result;
         invites.settlePlan(s, event.plan, event.choices[index]);
+        s.pending.shift();
+      } else if (head.meet) {
+        const event = meeting.meetEvent(s, this.data, head);
+        title = event.title;
+        result = resolveChoice(s, this.data, event, index);
+        if (!result.ok) return result;
+        if (result.raw.met) meeting.settleMeet(s, result.raw.met);
         s.pending.shift();
       } else {
         const event = eventFor(s, this.data.events.find((e) => e.id === head.id));
@@ -177,6 +185,17 @@ export class Game {
       return { ok: true, text: reply.answer, effects: { ...res.applied, moneyCents: res.moneyCents } };
     });
     return res.ok ? { ...res, text: this.say(res.text) } : res;
+  }
+
+  /** Desconhecidos do lugar atual, com o motivo de não dar para puxar papo agora. */
+  strangers() { return meeting.strangersAt(this.state, this.data, this.state.place).map((person) => { const reason = meeting.meetBlock(this.state, this.data, person.id); return { person, ok: !reason, reason }; }); }
+  meet(id) {
+    return this.#transaction((s) => {
+      const reason = s.finished ? 'O mês acabou.' : s.pending.length ? 'Resolva o que está acontecendo primeiro.' : meeting.meetBlock(s, this.data, id);
+      if (reason) return fail(reason);
+      meeting.queueMeet(s, id);
+      return { ok: true };
+    });
   }
 
   /** Convites que chegam sozinhos: opções, resposta, companhia e desistência. */
@@ -276,8 +295,8 @@ export class Game {
   /** Muda nome, tratamento e aparência de alguém. Afinidade, personalidade e histórico ficam como estão. */
   personalize(id, custom) {
     return this.#transaction((s) => {
-      const base = this.data.npcs.find((n) => n.id === id);
-      if (!base) return fail('Personagem desconhecido.');
+      const base = originalOf(s, this.data, id);
+      if (!base || (base.meet && !isKnown(s, id))) return fail('Personagem desconhecido.');
       const person = cleanPerson(custom, base);
       if (Object.keys(person).length) s.people[id] = person; else delete s.people[id];
       return { ok: true };
@@ -354,7 +373,7 @@ export class Game {
     if (due) s.pending.push({ invite: due.id });
   }
 
-  #advance(s, periods, worked = false) {
+  #advance(s, periods, worked = false, place = null) {
     if (!periods) return;
     const first = hasBoss(s) && !isFlexible(s.job) ? shiftPeriods(s.job)[0] : -1;
     const diff = this.data.config.difficulties[s.difficulty];
@@ -365,7 +384,7 @@ export class Game {
       }
       // O desgaste de fome, estresse, solidão, doença e tristeza vem da tabela das emoções
       updateAttributes(s, { hunger: diff.hunger, ...periodEffects(s) });
-      if (i === periods - 1) rollEvent(s, this.data);
+      if (i === periods - 1) { rollEvent(s, this.data); if (place) meeting.rollHello(s, this.data, place); }
       s.period += 1;
     }
     this.#exam(s);
@@ -488,7 +507,7 @@ function selfPlan(s, data, can) {
 
 function feedPost(s, data) {
   const lines = ['"Sextou" (é terça)', 'Foto do almoço com filtro de cinema', '"Alguém sabe por que a rua está fechada?"', 'Bom dia para quem dormiu 4 horas', 'Vendo bicicleta. Motivo: subida.', '"Procura-se: minha paciência"', 'Print de uma conversa que ninguém pediu', 'Selfie na academia (foi só pela selfie)'];
-  const people = data.npcs.filter((n) => n.id !== 'chefe' && (n.id !== 'theo' || s.social.ex));
+  const people = data.npcs.filter((n) => n.id !== 'chefe' && isKnown(s, n.id));
   return { who: `{${people[Math.floor(random(s) * people.length)].id}}`, text: lines[Math.floor(random(s) * lines.length)], likes: randomInt(s, 3, 90), month: s.month, day: s.day };
 }
 

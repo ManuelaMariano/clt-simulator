@@ -1,26 +1,31 @@
 /** Criação do personagem: aparência, vida profissional, gente em volta, moradia e dificuldade. O salário inicial vem das regras. */
-import { el, button, effectChips } from './dom.js';
-import { icon, LOOKS } from './art.js';
+import { el, button, effectChips, setVoice } from './dom.js';
+import { icon } from './art.js';
+import { LOOKS, fitLook, randomLook } from './look.js';
+import { GENDERS } from './people.js';
 import { hiCanvas } from './person.js';
 import { Game } from './gameEngine.js';
 import { formatMoney } from './economy.js';
 import { challengeSalary, jobPressure, neededKnowledge } from './gameState.js';
 import { WEEKDAYS, hasBoss, isWorkday } from './calendar.js';
 import { describeJob, shiftHours } from './career.js';
-import { socialOptions, socialPick, socialSection } from './peopleEditor.js';
+import { LOOK_LABELS, nextLook, socialPick, socialSection } from './peopleEditor.js';
 
 const pickOne = (list) => list[Math.floor(Math.random() * list.length)];
+const dice = (n) => Math.floor(Math.random() * n);
+/** O que cada gênero traz para o visual. */
+const GENDER_HINT = { mulher: 'Cabelos, corpos, roupas e maquiagem.', homem: 'Cabelos, corpos, roupas e barba.', nb: 'Todas as opções, sem separação.', nd: 'Todas as opções, com textos neutros.' };
 const pressureText = (p) => (p < 0.25 ? 'Leve' : p < 0.45 ? 'Moderada' : p < 0.7 ? 'Alta' : 'Muito alta');
 
 export function showCreator(ui, slot) {
   const { config, jobs } = ui.data;
   const pick = {
     mode: 'desafio', name: '', personality: pickOne(Object.keys(config.personalities)), difficulty: 'normal', housing: 'dividir', gym: false, study: true, seed: '',
-    look: { skin: Math.floor(Math.random() * 6), hair: Math.floor(Math.random() * 9), hairColor: Math.floor(Math.random() * 6), outfit: Math.floor(Math.random() * 8), acc: Math.floor(Math.random() * 6), body: Math.floor(Math.random() * 5) },
+    gender: 'nd', allLooks: false, look: randomLook('nd', dice),
     job: { kind: 'clt', title: '', scale: '5x2', shift: 'comercial', mode: 'presencial', offset: 6, offDays: [6], benefits: { vt: true, va: jobs.benefits.va.cents } },
   };
-  const social = socialPick(ui.data);
-  const options = () => ({ ...pick, name: pick.name.trim() || 'Você', job: { ...pick.job, salaryCents: challengeSalary(ui.data, pick.job.kind) ?? 0 }, social: socialOptions(ui.data, social) });
+  const social = socialPick();
+  const options = () => ({ ...pick, name: pick.name.trim() || 'Você', job: { ...pick.job, salaryCents: challengeSalary(ui.data, pick.job.kind) ?? 0 }, social: { ...social } });
 
   ui.preview = { look: pick.look };
   ui.previewCanvas = hiCanvas(44, 50, { class: 'preview', role: 'img', 'aria-label': 'Prévia do personagem' });
@@ -30,8 +35,10 @@ export function showCreator(ui, slot) {
   const cards = (value, set, list, key) => el('div', { class: 'cards', role: 'radiogroup' }, list.map(([id, title, ...lines]) => el('button', { type: 'button', role: 'radio', 'aria-checked': String(value === id), class: `card ${value === id ? 'on' : ''}`, data: { id: `${key}-${id}` }, onClick: () => { set(id); ui.sound.play('click'); draw(`[data-id="${key}-${id}"]`); } }, el('strong', {}, title), lines.filter(Boolean).map((l) => el('small', {}, l)))));
   const select = (label, value, set, list, id) => el('label', { class: 'field' }, label, el('select', { data: { id }, onChange: (e) => { set(e.target.value); draw(`[data-id="${id}"]`); } }, list.map(([v, t]) => el('option', { value: v, selected: String(v) === String(value) }, t))));
   const check = (label, checked, set) => el('label', { class: 'check' }, el('input', { type: 'checkbox', checked, onChange: (e) => { set(e.target.checked); draw(); } }), label);
-  const cycle = (key, label, names) => {
-    const move = (d) => { const n = names.length; pick.look[key] = (pick.look[key] + d + n) % n; ui.sound.play('click'); draw(`[data-id="${key}${d}"]`); };
+  const shown = () => (pick.allLooks ? 'nd' : pick.gender);
+  const cycle = (key) => {
+    const label = LOOK_LABELS[key], names = LOOKS[key];
+    const move = (d) => { pick.look[key] = nextLook(shown(), key, pick.look[key], d); ui.sound.play('click'); draw(`[data-id="${key}${d}"]`); };
     return el('div', { class: 'cycle' }, el('span', {}, label), el('button', { type: 'button', 'aria-label': `${label}: anterior`, data: { id: `${key}-1` }, onClick: () => move(-1) }, '‹'), names[0].startsWith('#') ? el('i', { class: 'swatch', style: `background:${names[pick.look[key]]}` }) : el('b', {}, names[pick.look[key]]), el('button', { type: 'button', 'aria-label': `${label}: próximo`, data: { id: `${key}1` }, onClick: () => move(1) }, '›'));
   };
 
@@ -95,13 +102,16 @@ export function showCreator(ui, slot) {
   }
 
   function draw(focus) {
+    setVoice(pick.gender);
     body.replaceChildren(...[
       el('section', {}, el('p', { class: 'mode-tag' }, icon('star', 20), 'Desafio de 30 dias'), el('p', { class: 'muted' }, 'Salário inicial fixo, três objetivos sorteados e nota de D a S. Aumento, só conquistando no jogo. O mês acaba no dia 30, e não tem segunda chance.'), el('h2', {}, 'Quem é você'),
         el('label', { class: 'field' }, 'Nome', el('input', { type: 'text', maxLength: 16, value: pick.name, placeholder: 'Como te chamam?', autocomplete: 'off', data: { id: 'name' }, onInput: (e) => { pick.name = e.target.value; summary(); } })),
-        cycle('skin', 'Tom de pele', LOOKS.skin), cycle('hair', 'Cabelo', LOOKS.hair), cycle('hairColor', 'Cor do cabelo', LOOKS.hairColor), cycle('body', 'Corpo', LOOKS.body), cycle('outfit', 'Roupa', LOOKS.outfit), cycle('acc', 'Acessório', LOOKS.acc),
-        button('Sortear visual', () => { for (const [k, n] of Object.entries({ skin: 6, hair: 9, hairColor: 8, outfit: 8, acc: 6, body: 5 })) pick.look[k] = Math.floor(Math.random() * n); draw(); }, { ico: 'dice', cls: 'small' })),
+        el('h3', {}, 'Gênero'), cards(pick.gender, (id) => { pick.gender = id; Object.assign(pick.look, fitLook(pick.look, shown())); if (!pick.allLooks && id !== 'nd' && id !== 'nb') Object.assign(pick.look, { ...randomLook(id, dice), skin: pick.look.skin, hairColor: pick.look.hairColor }); }, Object.entries(GENDERS).map(([id, name]) => [id, name, GENDER_HINT[id]]), 'gender'),
+        el('h3', {}, 'Visual'), Object.keys(LOOK_LABELS).map(cycle),
+        ['mulher', 'homem'].includes(pick.gender) ? check('Mostrar as opções de todos os gêneros', pick.allLooks, (on) => { pick.allLooks = on; Object.assign(pick.look, fitLook(pick.look, shown())); }) : null,
+        button('Sortear visual', () => { Object.assign(pick.look, randomLook(shown(), dice)); draw(); }, { ico: 'dice', cls: 'small' })),
       workSection(),
-      socialSection(ui, social, { cards, draw, skip: () => body.querySelector('[data-part="personality"]').scrollIntoView({ block: 'start', behavior: ui.still ? 'auto' : 'smooth' }) }),
+      socialSection(social, cards),
       el('section', { data: { part: 'personality' } }, el('h2', {}, 'Personalidade'), cards(pick.personality, (id) => { pick.personality = id; }, Object.entries(config.personalities).map(([id, p]) => [id, p.name, p.good.startsWith('+') ? p.good : `+ ${p.good}`, `- ${p.bad}`]), 'personality')),
       el('section', {}, el('h2', {}, 'Moradia'), cards(pick.housing, (id) => { pick.housing = id; }, Object.entries(config.housing).map(([id, h]) => [id, h.name, h.desc]), 'housing'),
         check('Estudar na faculdade, com aulas e avaliações', pick.study, (on) => { pick.study = on; }), check('Começar com plano na academia', pick.gym, (on) => { pick.gym = on; })),
