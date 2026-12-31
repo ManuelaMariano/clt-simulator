@@ -1,14 +1,17 @@
 /**
  * Convites do ZapZap: quem chama, quando cabe na agenda, quanto custa e o que acontece no dia.
- * Um convite aceito vira um combinado, com dia e período. Quando a hora chega, o motor pergunta como você vai.
+ * Um convite aceito vira um combinado, com dia e hora. Quando a hora chega, o motor pergunta como você vai.
  * Textos e valores em data/invites.json. A prévia usa a mesma conta do resultado, porque os dois passam por resolveEffects.
  */
-import { absoluteDay, isFlexible, isWorkday, PERIODS, shiftPeriods, weekdayOf, WEEKDAYS } from './calendar.js';
+import { CLASS_MINUTES, CLASS_START, WEEKDAYS, absoluteDay, isFlexible, isWorkday, shiftClock, examOn } from './calendar.js';
+import { DAY_MINUTES, durationText, hhmm, overlaps } from './time.js';
+import { travelMinutes, workPlace } from './routine.js';
 import { random, weightedPick } from './rng.js';
 import { applyEffects, resolveEffects } from './effects.js';
 import { formatMoney } from './economy.js';
 import { meetsConditions } from './events.js';
 import { FRIENDS, PAR, isKnown, pinPar, whoIs } from './people.js';
+import { coldUntil, remember } from './memory.js';
 
 const fail = (reason) => ({ ok: false, reason });
 /** Quantos convites podem estar esperando resposta ou marcados ao mesmo tempo. */
@@ -20,42 +23,49 @@ const LOW_SOCIAL = 45;
 const CHEAP = 0.75;
 
 const today = (s) => absoluteDay(s.month, s.day);
-/** Régua única de tempo: 3 períodos por dia corrido. */
-const slot = (abs, period) => abs * 3 + period;
-const now = (s) => slot(today(s), s.period);
+/** Régua única de tempo: minutos corridos. */
+const slot = (abs, minute) => abs * DAY_MINUTES + minute;
+const now = (s) => slot(today(s), s.minute);
+/** O combinado chama um pouco antes da hora. Depois da tolerância, é furo. */
+export const PLAN_EARLY = 20, PLAN_LATE = 60;
 export const inviteOf = (data, id) => data.invites.find((i) => i.id === id);
 export const inviteTitle = (data, item) => (item.cheap ? inviteOf(data, item.id).cheap.title : inviteOf(data, item.id).title);
 const costOf = (def, item) => (item.cheap ? def.cheap.cents : def.cents);
 
-/** "hoje à noite", "sábado (dia 7) à tarde" */
+/** "hoje às 20:00", "sábado (dia 7) às 15:00" */
 export function whenText(state, item) {
-  const part = { 0: 'de manhã', 1: 'à tarde', 2: 'à noite' }[item.period];
-  const gap = item.on - today(state);
-  if (gap <= 0) return `hoje ${part}`;
+  const gap = item.on - today(state), hour = `às ${hhmm(item.at)}`;
+  if (gap <= 0) return `hoje ${hour}`;
   const day = ((item.on - 1) % 30) + 1;
-  return `${gap === 1 ? 'amanhã' : WEEKDAYS[(item.on - 1) % 7].toLowerCase()} (dia ${day}) ${part}`;
+  return `${gap === 1 ? 'amanhã' : WEEKDAYS[(item.on - 1) % 7].toLowerCase()} (dia ${day}) ${hour}`;
 }
 
 /** O que impede de ir naquele dia e período. Vazio quando a agenda está livre. */
-export function slotProblem(state, data, on, period, except = null) {
+export function slotProblem(state, data, on, at, minutes = 120, except = null) {
   const day = on - (state.month - 1) * 30;
+  const mine = { from: at, to: at + minutes };
   if (day > data.config.days) return 'Já passou do fim do mês.';
-  if (slot(on, period) <= now(state)) return 'Esse horário já passou.';
-  const exam = data.config.exams[day];
-  if (exam && state.study.active && state.study.period === period) return `${exam.name} é bem nesse horário.`;
-  if (isWorkday(state, data, day) && !isFlexible(state.job) && shiftPeriods(state.job).includes(period)) return `Você trabalha nesse período (${PERIODS[period].toLowerCase()}).`;
-  if (period === 0 && state.job.shift === 'noturno' && isWorkday(state, data, day - 1)) return 'Você vai estar dormindo depois do turno da noite.';
-  if (state.invites.plans.some((p) => p.id !== except && p.on === on && p.period === period)) return 'Você já combinou outra coisa nesse horário.';
+  if (slot(on, at) <= now(state)) return 'Esse horário já passou.';
+  const exam = examOn(state, data, day);
+  const lesson = CLASS_START[state.study.period];
+  if (exam && state.study.active && overlaps(mine, { from: lesson - 30, to: lesson + CLASS_MINUTES })) return `${exam.name} é bem nesse horário.`;
+  if (!isFlexible(state.job)) {
+    const way = travelMinutes(state, data, 'quarto', workPlace(state, day));
+    const [from, to] = shiftClock(state.job);
+    if (isWorkday(state, data, day) && overlaps(mine, { from: from - way, to })) return `Você trabalha nesse horário (${hhmm(from)} às ${hhmm(to)}).`;
+    if (to > DAY_MINUTES && isWorkday(state, data, day - 1) && at < to - DAY_MINUTES + 480) return 'Você vai estar dormindo depois do turno da noite.';
+  }
+  if (state.invites.plans.some((p) => p.id !== except && p.on === on && overlaps(mine, { from: p.at, to: p.at + inviteOf(data, p.id).minutes }))) return 'Você já combinou outra coisa nesse horário.';
   return '';
 }
 
-/** Dias e períodos em que um convite poderia acontecer, a partir de um dia. */
+/** Dias e horas em que um convite poderia acontecer, a partir de um dia. */
 function slotsFor(state, data, def, from, to) {
   const out = [];
   for (let on = from; on <= to; on++) {
     if (def.dow && !def.dow.includes((on - 1) % 7)) continue;
     if (on - (state.month - 1) * 30 > data.config.days) break;
-    for (const period of def.periods) if (slot(on, period) > now(state)) out.push({ on, period });
+    for (const at of def.times) if (slot(on, at) > now(state) + 30) out.push({ on, at });
   }
   return out;
 }
@@ -66,12 +76,12 @@ export function rollInvite(state, data) {
   const t = today(state);
   if (inv.inbox.length + inv.plans.length >= MAX_OPEN || t - inv.last < GAP || t <= 1 || random(state) > CHANCE) return null;
   const pool = data.invites.filter((d) => (inv.seen[d.id] === undefined || t - inv.seen[d.id] >= 30)
-    && (!(d.from === PAR || state.npcs[d.from]) || (isKnown(state, d.from) && hostOf(state, d).affinity >= d.minAffinity)) && meetsConditions(state, data, d.conditions))
+    && (!(d.from === PAR || state.npcs[d.from]) || (isKnown(state, d.from) && hostOf(state, d).affinity >= d.minAffinity && !coldUntil(state, d.from))) && meetsConditions(state, data, d.conditions))
     .map((d) => ({ d, slots: slotsFor(state, data, d, t + d.ahead[0], t + d.ahead[1]) })).filter((x) => x.slots.length);
   const pick = weightedPick(state, pool, (x) => x.d.weight * (isPar(state, x.d) && state.social.love !== 'solteiro' ? 1.5 : 1)); // quem namora continua recebendo mais convites do par, mesmo com muita gente nova
   if (!pick) return null;
   // Quem te conhece tenta um horário livre. Às vezes só existe horário ruim, como na vida real
-  const free = pick.slots.filter((x) => !slotProblem(state, data, x.on, x.period));
+  const free = pick.slots.filter((x) => !slotProblem(state, data, x.on, x.at, pick.d.minutes));
   const list = free.length ? free : pick.slots;
   const when = list[Math.floor(random(state) * list.length)];
   const item = { id: pick.d.id, ...when, cheap: false, tried: false, moved: false };
@@ -82,6 +92,8 @@ export function rollInvite(state, data) {
   return item;
 }
 
+/** Desmarcar e furar ficam na memória de quem chamou. */
+const flake = (state, def, text) => { if (hostOf(state, def)) remember(state, { key: 'furou', who: def.from, text: pinPar(state, `${text}: ${def.title}`) }); };
 /** Quem convidou, quando é uma pessoa e não um grupo. */
 const hostOf = (state, def) => state.npcs[whoIs(state, def.from)];
 const isPar = (state, def) => !!state.social.with && whoIs(state, def.from) === state.social.with;
@@ -101,7 +113,7 @@ const WILD = { bebida: { mood: 'ressaca', extra: { energy: -8, health: -3 } }, c
 function goEffects(state, def, item, how) {
   const cost = costOf(def, item);
   const base = item.cheap ? scale(def.effects, CHEAP) : def.effects;
-  const out = { ...base, affinity: { ...base.affinity }, counters: { roles: 1 }, periods: 1 };
+  const out = { ...base, affinity: { ...base.affinity }, counters: { roles: 1 }, minutes: item.cheap ? Math.min(def.minutes, 120) : def.minutes };
   let cents = cost;
   if (how === 'wild') {
     const { mood, extra = {} } = WILD[def.wild] ?? {};
@@ -123,14 +135,14 @@ export function inviteOptions(state, data, id) {
   const item = state.invites.inbox.find((i) => i.id === id);
   if (!item) return null;
   const def = inviteOf(data, id);
-  const clash = slotProblem(state, data, item.on, item.period);
+  const clash = slotProblem(state, data, item.on, item.at, def.minutes);
   const preview = resolveEffects(state, data, goEffects(state, def, item, 'full'), ['social']);
   const option = (key, text, reason = '', more = {}) => ({ key, text, ok: !reason, reason, ...more });
   const list = [option('yes', 'Combinado, eu vou', clash)];
   if (def.cheap && !item.cheap) list.push(option('cheap', `Sugerir: ${def.cheap.title.toLowerCase()} (${def.cheap.cents ? formatMoney(def.cheap.cents) : 'de graça'})`, item.tried ? 'Você já tentou negociar.' : ''));
   if (clash) list.push(option('move', 'Pedir outro dia', item.moved ? 'Você já pediu para remarcar.' : ''));
   list.push(option('no', 'Dessa vez não vai dar', '', { preview: resolveEffects(state, data, refusal(state, def, item)) }));
-  return { def, item, clash, cents: -(preview.moneyCents ?? 0), preview, when: whenText(state, item), options: list };
+  return { def, item, clash, cents: -(preview.moneyCents ?? 0), preview, when: `${whenText(state, item)}, ${durationText(def.minutes)}`, options: list };
 }
 
 const drop = (state, id) => { state.invites.inbox = state.invites.inbox.filter((i) => i.id !== id); };
@@ -142,7 +154,7 @@ export function replyInvite(state, data, id, key) {
   const { def, item } = view;
   if (key === 'yes') {
     drop(state, id);
-    state.invites.plans.push({ id, on: item.on, period: item.period, cheap: item.cheap, guest: null, asked: [] });
+    state.invites.plans.push({ id, on: item.on, at: item.at, cheap: item.cheap, guest: null, asked: [] });
     state.stats.invites.accepted += 1;
     const res = applyEffects(state, data, { invite: 'mine', mood: 'empolgado', ...hostAffinity(state, def, 1) }, { desc: `Combinou: ${def.title}` });
     return { ok: true, text: def.answers.yes, effects: res.applied, mood: 'empolgado', plan: true };
@@ -156,7 +168,7 @@ export function replyInvite(state, data, id, key) {
   if (key === 'move') {
     item.moved = true;
     const t = today(state);
-    const free = slotsFor(state, data, def, t + 1, t + 9).filter((x) => !slotProblem(state, data, x.on, x.period))[0];
+    const free = slotsFor(state, data, def, t + 1, t + 9).filter((x) => !slotProblem(state, data, x.on, x.at, def.minutes))[0];
     if (!free) return { ok: true, text: 'Olhamos a agenda inteira e nenhum horário bate com o seu trabalho. A CLT venceu desta vez.', effects: {} };
     Object.assign(item, free);
     return { ok: true, text: `${def.answers.move} (Ficou para ${whenText(state, item)}.)`, effects: {} };
@@ -194,6 +206,7 @@ export function cancelPlan(state, data, id) {
   const def = inviteOf(data, id);
   state.invites.plans = state.invites.plans.filter((p) => p !== plan);
   state.stats.invites.missed += 1;
+  flake(state, def, 'você desmarcou');
   delete state.moods.until.empolgado;
   const res = applyEffects(state, data, resolveEffects(state, data, { social: -3, happiness: -2, ...hostAffinity(state, def, -5) }), { desc: `Desmarcou: ${def.title}` });
   return { ok: true, text: 'Você desmarcou. Avisar antes conta pontos, mas nem tantos.', effects: res.applied };
@@ -203,27 +216,26 @@ export function cancelPlan(state, data, id) {
 export function expireInvites(state, data) {
   const notes = [];
   const t = now(state);
-  for (const item of state.invites.inbox.filter((i) => slot(i.on, i.period) <= t)) {
+  for (const item of state.invites.inbox.filter((i) => slot(i.on, i.at) <= t)) {
     const def = inviteOf(data, item.id);
     drop(state, item.id);
     state.stats.invites.missed += 1;
     applyEffects(state, data, { social: -2, mood: 'frustrado', ...hostAffinity(state, def, -3) }, { desc: `Não respondeu: ${def.title}` });
     notes.push(pinPar(state, `Convite sem resposta: ${def.title}`));
   }
-  for (const plan of state.invites.plans.filter((p) => slot(p.on, p.period) < t && !state.pending.some((x) => x.invite === p.id))) {
+  for (const plan of state.invites.plans.filter((p) => slot(p.on, p.at) + PLAN_LATE < t && !state.pending.some((x) => x.invite === p.id))) {
     const def = inviteOf(data, plan.id);
     state.invites.plans = state.invites.plans.filter((p) => p !== plan);
     state.stats.invites.missed += 1;
+    flake(state, def, 'você não apareceu');
     applyEffects(state, data, { social: -4, happiness: -3, mood: 'frustrado', ...hostAffinity(state, def, -8) }, { desc: `Furou: ${def.title}` });
     notes.push(pinPar(state, `Você furou: ${def.title}`));
   }
   return notes;
 }
 
-/** Chegou a hora de algum combinado? */
-export const duePlan = (state) => state.invites.plans.find((p) => slot(p.on, p.period) === now(state) && !state.pending.some((x) => x.invite === p.id)) ?? null;
-/** Combinado que uma atividade de vários períodos atropelaria. */
-export const planInside = (state, periods) => state.invites.plans.find((p) => { const s = slot(p.on, p.period); return s > now(state) && s < now(state) + periods; }) ?? null;
+/** Chegou a hora de algum combinado? Vale de um pouco antes até o fim da tolerância. */
+export const duePlan = (state) => state.invites.plans.find((p) => { const gap = now(state) - slot(p.on, p.at); return gap >= -PLAN_EARLY && gap <= PLAN_LATE && !state.pending.some((x) => x.invite === p.id); }) ?? null;
 
 /** O combinado na forma de um evento, com até quatro jeitos de resolver. */
 export function inviteEvent(state, data, head) {
@@ -236,10 +248,13 @@ export function inviteEvent(state, data, head) {
   if (!plan.cheap && def.texts.tight && cost >= 2000) choices.push({ text: `Ir e segurar os gastos${price('tight')}`, effects: goEffects(state, def, plan, 'tight'), result: def.texts.tight });
   choices.push({ text: 'Desmarcar em cima da hora', cancel: true, effects: { energy: 5, social: -4, happiness: -3, mood: 'frustrado', ...hostAffinity(state, def, -7) }, result: 'Você mandou "gente, imprevisto". Todo mundo sabe o que é um imprevisto.' });
   const guest = plan.guest ? ` {${plan.guest}} vai com você.` : '';
-  return { id: plan.id, plan, title: `Chegou a hora: ${inviteTitle(data, plan)}`, category: 'amizades', tone: 'positive', theme: 'role', description: `Você combinou de ir. O lugar é ${plan.cheap ? 'o do plano econômico' : def.place}.${guest} Como você vai?`, choices };
+  return { id: plan.id, plan, title: `Chegou a hora: ${inviteTitle(data, plan)}`, category: 'amizades', tone: 'positive', theme: 'role', description: `Você combinou para as ${hhmm(plan.at)}, e deve durar ${durationText(def.minutes)}. O lugar é ${plan.cheap ? 'o do plano econômico' : def.place}.${guest} ${state.minute > plan.at + 15 ? 'Você está atrasado(a), mas ainda dá. ' : ''}Como você vai?`, choices };
 }
-export function settlePlan(state, plan, choice) {
+export function settlePlan(state, data, plan, choice) {
   state.invites.plans = state.invites.plans.filter((p) => p.id !== plan.id);
   delete state.moods.until.empolgado;
-  if (choice.cancel) state.stats.invites.missed += 1; else state.limits.day.lazer = 1;
+  const def = inviteOf(data, plan.id);
+  if (choice.cancel) { state.stats.invites.missed += 1; flake(state, def, 'você desmarcou em cima da hora'); return; }
+  state.limits.day.lazer = 1;
+  if (hostOf(state, def)) remember(state, { key: 'foi', who: def.from, text: pinPar(state, `você apareceu: ${def.title}`) });
 }

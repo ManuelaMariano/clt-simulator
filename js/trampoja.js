@@ -1,8 +1,10 @@
 /** TrampoJá: emprego atual, vagas, processos seletivos, propostas e bicos. */
+import { durationText } from './time.js';
 import { el, button, effectChips } from './dom.js';
 import { formatMoney } from './economy.js';
 import { absoluteDay, hasBoss, isSelf } from './calendar.js';
 import { JOB_STATS, jobPressure } from './gameState.js';
+import { companyOf } from './company.js';
 import { SELF_XP, checkGig, describeJob, gigEffects, interviewChance, jobTitle, promotionNeeds, rankName, severanceCents, tenureDays, vacationReady } from './career.js';
 
 const TABS = [['emprego', 'Emprego'], ['vagas', 'Vagas'], ['processos', 'Respostas'], ['bicos', 'Bicos']];
@@ -47,7 +49,7 @@ export function renderTrampoJa(phone) {
         selfOptions(), phone.act('Encerrar as atividades', () => g.resign(), { cls: 'small wide danger', confirm: 'Você fica sem trabalho até conseguir outro. Continuar?', showText: true })];
     }
     const needs = promotionNeeds(s, data);
-    return [phone.row(jobTitle(s, data), `${formatMoney(s.job.salaryCents)} por mês · ${tenureDays(s)} dias de casa`, null), el('div', { class: 'block' }, jobLines(s.job, data)), s.job.benefitsCut ? el('p', { class: 'neg' }, 'Bônus, comissão e lucros suspensos por advertência.') : null,
+    return [phone.row(jobTitle(s, data), `${formatMoney(s.job.salaryCents)} por mês · ${tenureDays(s)} dias de casa`, null), s.vida.on ? phone.row(companyOf(s.job).name, companyOf(s.job).text, null) : null, el('div', { class: 'block' }, jobLines(s.job, data)), s.job.benefitsCut ? el('p', { class: 'neg' }, 'Bônus, comissão e lucros suspensos por advertência.') : null,
       el('h3', {}, 'Indicadores'), Object.entries(JOB_STATS).map(([k, name]) => bar(name, s.job[k], k === 'burnout')), bar('Relação com o chefe', s.npcs.chefe.affinity),
       phone.row('Experiência', '', el('b', {}, String(s.xp))), phone.row('Advertências', s.job.warnings >= 3 ? 'Mais uma e é demissão' : 'Na quarta, é demissão', el('b', { class: s.job.warnings ? 'neg' : '' }, String(s.job.warnings))), phone.row('Faltas', '', el('b', {}, String(s.job.absences))),
       el('h3', {}, 'Próxima promoção'), el('ul', { class: 'plain checks' }, needs.map((n) => el('li', { class: n.ok ? 'pos' : '' }, `${n.ok ? '✓' : '○'} ${n.text}`))),
@@ -75,7 +77,7 @@ export function renderTrampoJa(phone) {
     if (!list.length) return [el('p', { class: 'muted center' }, 'Nenhum processo aberto. Candidate-se na aba Vagas.')];
     return list.map((a) => {
       const left = a.until - today;
-      const actions = a.status === 'entrevista' ? [phone.act('Fazer a entrevista (1 período)', () => g.interview(a.id), { cls: 'wide primary', quiet: true, skipsWork: true, ok: s.period <= 2 && s.attrs.energy >= 10, reason: 'Você precisa de energia para isso.' })]
+      const actions = a.status === 'entrevista' ? [phone.act('Fazer a entrevista (1 h 30 min)', () => g.interview(a.id), { cls: 'wide primary', quiet: true, skipsWork: true, ok: s.attrs.energy >= 10, reason: 'Você precisa de energia para isso.' })]
         : a.status === 'proposta' ? [compare(s, a.vacancy.job), jobLines(a.vacancy.job, data),
           phone.act('Aceitar', () => g.acceptOffer(a.id), { cls: 'wide primary', confirm: `${s.job.active ? 'Você deixa o trabalho atual. ' : ''}Começar amanhã por ${formatMoney(a.vacancy.job.salaryCents)}?`, showText: true, sfx: 'achievement' }),
           el('div', { class: 'pair' }, phone.act('Negociar', () => g.negotiate(a.id), { ok: !a.negotiated, reason: 'Já negociou.', confirm: 'Pode render de 5% a 12% a mais. Se der errado, há risco de desistirem de você.', showText: true }), phone.act('Recusar', () => g.refuseOffer(a.id), { cls: 'small ghost', showText: true }))] : [];
@@ -85,6 +87,6 @@ export function renderTrampoJa(phone) {
 
   function bicos() {
     return [el('p', { class: 'muted' }, s.job.active ? `Um por dia. Bicos, freelas e horas extras somam no máximo ${data.config.extrasPerWeek} por semana.` : `Um por dia, até ${data.config.extrasUnemployed} por semana. Sem emprego, você recebe 20% a mais.`),
-      s.gigs.map((id) => { const gig = data.gigs.find((x) => x.id === id); const reason = checkGig(s, data, gig); return el('div', { class: 'block' }, el('strong', {}, gig.name), effectChips(gigEffects(s, data, gig)), phone.act('Topar (1 período)', () => g.doGig(id), { ok: !reason, reason, sfx: 'money', skipsWork: true })); })];
+      s.gigs.map((id) => { const gig = data.gigs.find((x) => x.id === id); const reason = checkGig(s, data, gig); return el('div', { class: 'block' }, el('strong', {}, gig.name), effectChips(gigEffects(s, data, gig)), phone.act(`Topar (${durationText(gig.minutes)})`, () => g.doGig(id), { ok: !reason, reason, sfx: 'money', skipsWork: gig.minutes })); })];
   }
 }

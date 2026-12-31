@@ -3,11 +3,25 @@ import { updateAttributes, updateJob } from './gameState.js';
 import { canPay, pay, receive, spendWallet } from './economy.js';
 import { absoluteDay } from './calendar.js';
 import { ATTRIBUTES } from './gameState.js';
-import { PAR, pinPar, settleLove, whoIs } from './people.js';
+import { PAR, choosePar, pinPar, settleLove, whoIs } from './people.js';
 import { feelEffects, tuneEffects } from './moods.js';
+import { tuneTraits } from './traits.js';
 
 export const hasItem = (state, id) => state.items.includes(id);
 export const perkSum = (state, data, key) => data.items.filter((i) => hasItem(state, i.id)).reduce((s, i) => s + (i.perks[key] ?? 0), 0);
+
+/** Quanto de um ganho aproveita quem já está bem: [a partir de, fração]. É o que impede uma noite de série de resolver o mês. */
+const HABIT = { happiness: [[85, 0.25], [68, 0.55]], social: [[80, 0.3], [60, 0.6]], stress: [[12, 0.25], [28, 0.6]] };
+/** Costume: alegria sobre alegria rende menos, e descanso sobre descanso também. Perdas nunca encolhem. */
+function settle(state, fx) {
+  for (const [key, steps] of Object.entries(HABIT)) {
+    const v = fx[key], low = key === 'stress';
+    if (!v || (low ? v > 0 : v < 0)) continue;
+    const step = steps.find(([at]) => (low ? state.attrs[key] <= at : state.attrs[key] >= at));
+    if (step) fx[key] = Math.sign(v) * Math.max(1, Math.round(Math.abs(v) * step[1]));
+  }
+  return fx;
+}
 
 /** Cálculo puro. É o mesmo usado na prévia, por isso a prévia nunca mente. */
 export function resolveEffects(state, data, effects, tags = []) {
@@ -18,7 +32,7 @@ export function resolveEffects(state, data, effects, tags = []) {
   const up = (n) => n > 0, down = (n) => n < 0;
   const diff = data.config.difficulties[state.difficulty];
 
-  if (has('freela') && out.moneyCents) out.moneyCents = Math.round(out.moneyCents * (1 + perkSum(state, data, 'freelanceBonus') + state.attrs.knowledge / 400));
+  if (has('freela') && out.moneyCents) out.moneyCents = Math.round(out.moneyCents * (1 + perkSum(state, data, 'freelanceBonus') + state.attrs.knowledge / 400) * (state.vida.courses.programacao === -1 ? 1.2 : 1));
   if (has('estudo')) {
     // Quanto mais se sabe, mais difícil aprender coisa nova
     mul('knowledge', (1 - state.attrs.knowledge / 160) * (1 + perkSum(state, data, 'studyBonus')), up);
@@ -33,7 +47,8 @@ export function resolveEffects(state, data, effects, tags = []) {
   if (out.clients && state.personality === 'rolezeiro') mul('clients', 1.2, up);
   if (state.personality === 'caseiro') { if (has('casa')) mul('energy', 1.2, up); mul('social', 0.7, up); }
   if (has('casa') && has('social')) mul('happiness', data.config.housing[state.housing].perks.socialPenalty ?? 1, up);
-  return tuneEffects(state, data, out, tags);
+  if (out.xp && state.vida.degree) mul('xp', 1.1, up);
+  return settle(state, tuneTraits(state, tuneEffects(state, data, out, tags), tags));
 }
 
 export function addNpcHistory(state, id, amount, text) {
@@ -77,6 +92,7 @@ export function applyEffects(state, data, fx, { desc, category = 'outros', metho
   if (state.job.active && fx.salaryPct && state.job.salaryCents) { state.job.salaryCents = Math.round((state.job.salaryCents * (1 + fx.salaryPct / 100)) / 1000) * 1000; state.job.raiseAbs = absoluteDay(state.month, state.day); }
   if (state.job.active && fx.workMode) state.job.mode = fx.workMode;
   for (const flag of fx.flags ?? []) if (!state.flags.includes(flag)) state.flags.push(flag);
+  if (fx.pair) choosePar(state, data, fx.pair);
   settleLove(state, data, fx.love);
   if (fx.clearFlags) state.flags = state.flags.filter((f) => !fx.clearFlags.includes(f));
   for (const s of fx.schedule ?? []) state.scheduled.push({ event: s.event, on: absoluteDay(state.month, state.day) + s.in });

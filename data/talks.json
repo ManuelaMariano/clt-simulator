@@ -1,0 +1,1848 @@
+{
+ "voices": {
+  "mae": "mae",
+  "rafa": "piadista",
+  "bia": "fofoqueira",
+  "duda": "seca",
+  "kaue": "tranquilo",
+  "theo": "ex",
+  "chefe": "chefe",
+  "copa": "seca",
+  "biblio": "timida",
+  "veterano": "tranquilo",
+  "halter": "atleta",
+  "esteira": "atleta",
+  "oferta": "economica",
+  "caixa": "seca",
+  "vitrine": "estilosa",
+  "karaoke": "piadista",
+  "pista": "animada",
+  "fila": "animada",
+  "onibus": "sonhadora",
+  "vizinho": "fofoqueira",
+  "cachorro": "tranquilo",
+  "xadrez": "timida",
+  "luna": "sonhadora"
+ },
+ "lines": [
+  {
+   "action": "papo",
+   "text": "\"É.\" Uma pausa. \"Calor, né?\" Estava frio.",
+   "voice": "seca",
+   "new": true
+  },
+  {
+   "action": "papo",
+   "text": "\"Você também espera aqui todo dia?\" E voltou para o café.",
+   "voice": "seca",
+   "new": true
+  },
+  {
+   "action": "papo",
+   "text": "Um sorriso rápido e os olhos de volta para o que estava fazendo.",
+   "voice": "timida",
+   "new": true
+  },
+  {
+   "action": "papo",
+   "text": "\"Ah, oi. Desculpa, eu falo pouco.\" Falou bastante, até.",
+   "voice": "timida",
+   "new": true
+  },
+  {
+   "action": "papo",
+   "text": "\"De boa?\" \"De boa.\" Foi uma conversa completa.",
+   "voice": "tranquilo",
+   "new": true
+  },
+  {
+   "action": "papo",
+   "text": "\"Nem vi o tempo passar hoje.\" Eram dez da manhã em algum lugar.",
+   "voice": "tranquilo",
+   "new": true
+  },
+  {
+   "action": "papo",
+   "text": "\"Faltam duas séries. Ou seis. Perdi a conta.\"",
+   "voice": "atleta",
+   "new": true
+  },
+  {
+   "action": "papo",
+   "text": "\"Postura, hein?\" Foi um elogio ou um conselho. Você arrumou a postura.",
+   "voice": "atleta",
+   "new": true
+  },
+  {
+   "action": "papo",
+   "text": "\"Esse aqui estava mais barato ontem. Eu anoto.\"",
+   "voice": "economica",
+   "new": true
+  },
+  {
+   "action": "papo",
+   "text": "\"Leva o de marca própria. Confia.\"",
+   "voice": "economica",
+   "new": true
+  },
+  {
+   "action": "papo",
+   "text": "\"Essa cor fica bem em você.\" Você olhou para a própria roupa pela primeira vez hoje.",
+   "voice": "estilosa",
+   "new": true
+  },
+  {
+   "action": "papo",
+   "text": "\"Eu só vim olhar.\" Três sacolas.",
+   "voice": "estilosa",
+   "new": true
+  },
+  {
+   "action": "papo",
+   "text": "\"Vou te contar uma piada, mas você tem que rir no volume combinado.\"",
+   "voice": "piadista",
+   "new": true
+  },
+  {
+   "action": "papo",
+   "text": "\"Meu talento é chegar cedo na fila errada.\"",
+   "voice": "piadista",
+   "new": true
+  },
+  {
+   "action": "papo",
+   "text": "\"ESSA MÚSICA!\" Você não conhecia. Fingiu que sim.",
+   "voice": "animada",
+   "new": true
+  },
+  {
+   "action": "papo",
+   "text": "\"Tá sozinho(a)? Agora não tá mais.\" E dançou para longe.",
+   "voice": "animada",
+   "new": true
+  },
+  {
+   "action": "papo",
+   "text": "\"Não fui eu que falei, mas o do 12 vai se mudar.\"",
+   "voice": "fofoqueira",
+   "new": true
+  },
+  {
+   "action": "papo",
+   "text": "\"Você é do prédio azul, né? Eu sei de tudo, mas não conto.\"",
+   "voice": "fofoqueira",
+   "new": true
+  },
+  {
+   "action": "papo",
+   "text": "\"Já reparou que todo mundo aqui está indo para algum lugar?\"",
+   "voice": "sonhadora",
+   "new": true
+  },
+  {
+   "action": "papo",
+   "text": "\"Se esse ônibus fosse um navio, eu entrava sem perguntar.\"",
+   "voice": "sonhadora",
+   "new": true
+  },
+  {
+   "action": "papo",
+   "text": "\"Lembrou que tem mãe?\" Ela já estava servindo o café.",
+   "voice": "mae",
+   "tier": [
+    0,
+    39
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Tá comendo direito? Isso aí não é cor de gente que come direito.\"",
+   "voice": "mae",
+   "tier": [
+    40,
+    69
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Guardei o pedaço maior para você. Não conta para ninguém.\"",
+   "voice": "mae",
+   "tier": [
+    70,
+    100
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Quando você era pequeno(a), também fazia essa cara de boleto.\"",
+   "voice": "mae",
+   "tier": [
+    70,
+    100
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Olha quem apareceu. O holograma tá em alta resolução hoje.\"",
+   "voice": "piadista",
+   "tier": [
+    0,
+    39
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Eu ia te contar uma coisa séria, mas passou.\"",
+   "voice": "piadista",
+   "tier": [
+    40,
+    69
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Se a gente abrir uma empresa, você faz o trabalho e eu faço o nome.\"",
+   "voice": "piadista",
+   "tier": [
+    70,
+    100
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Eu te devo quanto mesmo? Não responde. Eu gosto do mistério.\"",
+   "voice": "piadista",
+   "tier": [
+    70,
+    100
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Oi. Tudo bem? Tudo.\" Ela sabia de alguma coisa e não contou.",
+   "voice": "fofoqueira",
+   "tier": [
+    0,
+    39
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Tenho uma fofoca nível três. Quer agora ou com lanche?\"",
+   "voice": "fofoqueira",
+   "tier": [
+    40,
+    69
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Eu só conto para você porque você esquece em cinco minutos.\"",
+   "voice": "fofoqueira",
+   "tier": [
+    70,
+    100
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Sua cara diz que você também tem uma. Começa.\"",
+   "voice": "fofoqueira",
+   "tier": [
+    70,
+    100
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Bom dia.\" Sem ponto de exclamação. É o jeito.",
+   "voice": "seca",
+   "tier": [
+    0,
+    39
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Se perguntarem, eu estava aqui o tempo todo.\"",
+   "voice": "seca",
+   "tier": [
+    40,
+    69
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Você é a parte boa daqui. Não acostuma.\"",
+   "voice": "seca",
+   "tier": [
+    70,
+    100
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Mais um dia vivo(a). Parabéns para nós.\"",
+   "voice": "seca",
+   "tier": [
+    40,
+    69
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"E aí.\" Um aceno com o queixo. Rendeu.",
+   "voice": "tranquilo",
+   "tier": [
+    0,
+    39
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Relaxa, vai dar certo. Ou não. Mas relaxa.\"",
+   "voice": "tranquilo",
+   "tier": [
+    40,
+    69
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Gosto de conversar com você porque dá para ficar quieto.\"",
+   "voice": "tranquilo",
+   "tier": [
+    70,
+    100
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Eu ia estudar. Aí você apareceu. A culpa é sua, obrigado.\"",
+   "voice": "tranquilo",
+   "tier": [
+    70,
+    100
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Sumiu do treino, hein?\"",
+   "voice": "atleta",
+   "tier": [
+    0,
+    39
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Hoje é perna. Reze por mim.\"",
+   "voice": "atleta",
+   "tier": [
+    40,
+    69
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Você evoluiu. No treino e no papo.\"",
+   "voice": "atleta",
+   "tier": [
+    70,
+    100
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Cinquenta centavos aqui, um real ali. Falou, viu?\"",
+   "voice": "economica",
+   "tier": [
+    0,
+    39
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Achei um cupom e lembrei de você. Isso é carinho.\"",
+   "voice": "economica",
+   "tier": [
+    40,
+    69
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Eu dividiria até o frete com você.\"",
+   "voice": "economica",
+   "tier": [
+    70,
+    100
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Hm. Sapato novo?\" Era velho. Você agradeceu.",
+   "voice": "estilosa",
+   "tier": [
+    0,
+    39
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Você tem um estilo. Não sei qual, mas tem.\"",
+   "voice": "estilosa",
+   "tier": [
+    40,
+    69
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Se eu ficar rica, você ganha um guarda-roupa. E eu escolho.\"",
+   "voice": "estilosa",
+   "tier": [
+    70,
+    100
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"OI!\" Era para a pessoa atrás de você.",
+   "voice": "animada",
+   "tier": [
+    0,
+    39
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Só vim por causa da música. E da coxinha.\"",
+   "voice": "animada",
+   "tier": [
+    40,
+    69
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Você é a única pessoa que me vê dançar errado de propósito.\"",
+   "voice": "animada",
+   "tier": [
+    70,
+    100
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Ah... oi.\" Um passo para trás, um sorriso para a frente.",
+   "voice": "timida",
+   "tier": [
+    0,
+    39
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Fiquei pensando naquilo que você disse. Era sobre pão, mas fiquei.\"",
+   "voice": "timida",
+   "tier": [
+    40,
+    69
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Com você eu falo demais. Percebeu?\"",
+   "voice": "timida",
+   "tier": [
+    70,
+    100
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Eu estava longe. Oi.\"",
+   "voice": "sonhadora",
+   "tier": [
+    0,
+    39
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Inventei uma história para aquele prédio ali. Quer ouvir?\"",
+   "voice": "sonhadora",
+   "tier": [
+    40,
+    69
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Hoje eu inventei uma história com você dentro. Você sobrevive.\"",
+   "voice": "sonhadora",
+   "tier": [
+    70,
+    100
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Oi. Tudo bem?\" \"Tudo.\" Os dois olharam para os sapatos.",
+   "voice": "ex",
+   "tier": [
+    0,
+    39
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Que bom te ver bem. De verdade.\" E parou por aí.",
+   "voice": "ex",
+   "tier": [
+    40,
+    69
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"A gente dá uma boa amizade. Quem diria.\"",
+   "voice": "ex",
+   "tier": [
+    70,
+    100
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Está com tempo livre?\" Não era um convite.",
+   "voice": "chefe",
+   "tier": [
+    0,
+    39
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Bom trabalho ontem. Vamos alinhar os próximos passos.\"",
+   "voice": "chefe",
+   "tier": [
+    40,
+    69
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Conto com você na reunião de quinta. Sua opinião ajuda.\"",
+   "voice": "chefe",
+   "tier": [
+    70,
+    100
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"E aí, sumiu.\" \"Sumi.\" Ficou por isso mesmo.",
+   "tier": [
+    0,
+    39
+   ],
+   "notvoice": [
+    "chefe",
+    "ex",
+    "mae"
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Corrido, né?\" Os dois concordaram sem saber com o quê.",
+   "tier": [
+    0,
+    39
+   ],
+   "notvoice": [
+    "chefe",
+    "ex",
+    "mae"
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"A gente precisa conversar mais.\" Uma pausa. \"Outro dia.\"",
+   "tier": [
+    0,
+    39
+   ],
+   "notvoice": [
+    "chefe",
+    "ex",
+    "mae"
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Que dia é hoje?\" \"Quinta.\" \"Já?\" Era terça.",
+   "tier": [
+    40,
+    69
+   ],
+   "notvoice": [
+    "chefe",
+    "ex",
+    "mae"
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Tô indo.\" Não foi. Ficou mais dez minutos.",
+   "tier": [
+    40,
+    69
+   ],
+   "notvoice": [
+    "chefe",
+    "ex",
+    "mae"
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Viu o preço do café?\" Os dois fizeram um minuto de silêncio.",
+   "tier": [
+    40,
+    69
+   ],
+   "notvoice": [
+    "chefe",
+    "ex",
+    "mae"
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Já reparou que a gente só reclama?\" \"E é ótimo.\"",
+   "tier": [
+    70,
+    100
+   ],
+   "notvoice": [
+    "chefe",
+    "ex",
+    "mae"
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Se der tudo errado, a gente vende pastel.\" O plano ficou de pé.",
+   "tier": [
+    70,
+    100
+   ],
+   "notvoice": [
+    "chefe",
+    "ex",
+    "mae"
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Os números estão bons.\" Não disse quais.",
+   "voice": "chefe",
+   "tier": [
+    40,
+    69
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Depois me chama para um café.\" Você não soube se era bom ou ruim.",
+   "voice": "chefe",
+   "tier": [
+    40,
+    69
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Engordou de saudade?\" É assim que ela diz que gostou de te ver.",
+   "voice": "mae",
+   "tier": [
+    40,
+    69
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Ainda ouve aquela banda?\" \"Ainda.\" Foi quase confortável.",
+   "voice": "ex",
+   "tier": [
+    40,
+    69
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Mudou o cabelo?\" Era só o vento.",
+   "voice": "ex",
+   "tier": [
+    0,
+    39
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Tô com pressa.\" Nenhum dos dois estava.",
+   "voice": "ex",
+   "tier": [
+    0,
+    39
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Vi um filme ruim e pensei: vou indicar.\"",
+   "voice": "ex",
+   "tier": [
+    70,
+    100
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Almoçou?\" Era a pergunta possível.",
+   "voice": "mae",
+   "tier": [
+    0,
+    39
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Eu te mandei mensagem. Tudo bem, você é ocupado(a).\"",
+   "voice": "mae",
+   "tier": [
+    0,
+    39
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Prazos.\" Só isso. Você balançou a cabeça.",
+   "voice": "chefe",
+   "tier": [
+    0,
+    39
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Cuidado com o e-mail de ontem.\" Você não viu o e-mail de ontem.",
+   "voice": "chefe",
+   "tier": [
+    40,
+    69
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Pode falar, tenho cinco minutos.\" Tinha dois.",
+   "voice": "chefe",
+   "tier": [
+    70,
+    100
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"O tempo passa, né?\" Passa. Ainda bem.",
+   "voice": "ex"
+  },
+  {
+   "action": "papo",
+   "text": "\"Teu casaco ainda está lá em casa.\" Vocês deixaram o assunto passar.",
+   "voice": "ex"
+  },
+  {
+   "action": "papo",
+   "text": "\"Fala baixo que a vizinha escuta.\" Quem falava alto era ela.",
+   "voice": "mae",
+   "tier": [
+    40,
+    100
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Você está com cara de quem dormiu numa cadeira.\"",
+   "voice": "seca",
+   "when": {
+    "attr": {
+     "energy": [
+      0,
+      30
+     ]
+    }
+   }
+  },
+  {
+   "action": "papo",
+   "text": "\"Vai dormir, criatura. O mundo ainda vai estar aqui, ruim do mesmo jeito.\"",
+   "voice": "piadista",
+   "when": {
+    "attr": {
+     "energy": [
+      0,
+      30
+     ]
+    }
+   }
+  },
+  {
+   "action": "papo",
+   "text": "\"Senta. Respira. Agora me conta, mas devagar.\"",
+   "voice": "fofoqueira",
+   "when": {
+    "attr": {
+     "stress": [
+      65,
+      100
+     ]
+    }
+   }
+  },
+  {
+   "action": "papo",
+   "text": "\"Você está mordendo a tampa da caneta. A caneta é minha.\"",
+   "voice": "seca",
+   "when": {
+    "attr": {
+     "stress": [
+      65,
+      100
+     ]
+    }
+   }
+  },
+  {
+   "action": "papo",
+   "text": "\"Tem comida na panela. Não pergunta, come.\"",
+   "voice": "mae",
+   "when": {
+    "attr": {
+     "hunger": [
+      55,
+      100
+     ]
+    }
+   }
+  },
+  {
+   "action": "papo",
+   "text": "\"Sextou de verdade dessa vez?\"",
+   "voice": "piadista",
+   "when": {
+    "dow": [
+     4
+    ]
+   }
+  },
+  {
+   "action": "papo",
+   "text": "\"Segunda-feira devia ser opcional, tipo Educação Artística.\"",
+   "voice": "tranquilo",
+   "when": {
+    "dow": [
+     0
+    ]
+   }
+  },
+  {
+   "action": "papo",
+   "text": "\"Se a prova cair no que eu estudei, passo. Se cair na matéria, complica.\"",
+   "voice": "tranquilo",
+   "when": {
+    "student": true
+   },
+   "who": "kaue",
+   "tier": [
+    20,
+    100
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"E o coração? Pergunto por perguntar.\" Não era por perguntar.",
+   "voice": "fofoqueira",
+   "when": {
+    "love": [
+     "solteiro"
+    ]
+   },
+   "tier": [
+    40,
+    100
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Quando é que {par:o} vem almoçar aqui?\"",
+   "voice": "mae",
+   "when": {
+    "par": true,
+    "love": [
+     "namorando",
+     "casado"
+    ]
+   }
+  },
+  {
+   "action": "papo",
+   "text": "\"Só não some de novo, tá? Aquele dia eu fiquei esperando.\"",
+   "mem": {
+    "key": "furou",
+    "ago": [
+     1,
+     8
+    ]
+   },
+   "notvoice": [
+    "chefe"
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Ainda lembro que você foi. Isso conta, viu?\"",
+   "mem": {
+    "key": "foi",
+    "ago": [
+     1,
+     10
+    ]
+   },
+   "notvoice": [
+    "chefe"
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Não esqueci o que você fez por mim. Não vou esquecer.\"",
+   "mem": {
+    "key": [
+     "emprestou",
+     "perdoou",
+     "mudanca",
+     "indicou"
+    ],
+    "ago": [
+     1,
+     30
+    ]
+   }
+  },
+  {
+   "action": "papo",
+   "text": "\"A gente precisa falar sobre aquilo.\" E mudou de assunto. Ainda dói.",
+   "mem": {
+    "key": [
+     "exigiu",
+     "cobrou",
+     "entregou"
+    ],
+    "ago": [
+     1,
+     20
+    ]
+   }
+  },
+  {
+   "action": "papo",
+   "text": "\"Aquela apresentação ficou boa. Eu falei isso para a diretoria.\"",
+   "voice": "chefe",
+   "mem": {
+    "key": [
+     "apresentou"
+    ],
+    "ago": [
+     1,
+     25
+    ]
+   }
+  },
+  {
+   "action": "papo",
+   "text": "\"Vi que você ficou até mais tarde. Anotado.\"",
+   "voice": "chefe",
+   "mem": {
+    "key": [
+     "extra"
+    ],
+    "ago": [
+     1,
+     6
+    ]
+   }
+  },
+  {
+   "action": "papo",
+   "text": "\"O horário de entrada continua o mesmo. Só lembrando.\"",
+   "voice": "chefe",
+   "mem": {
+    "key": [
+     "atrasou"
+    ],
+    "ago": [
+     1,
+     6
+    ]
+   }
+  },
+  {
+   "action": "papo",
+   "text": "\"Eu não abri o resultado sozinha porque você estava lá.\"",
+   "voice": "mae",
+   "mem": {
+    "key": [
+     "acompanhou"
+    ],
+    "ago": [
+     1,
+     30
+    ]
+   }
+  },
+  {
+   "action": "papo",
+   "text": "\"Me conta o seu dia inteiro. Até a parte chata.\" E ouviu até a parte chata.",
+   "bond": true,
+   "tier": [
+    65,
+    100
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "Vocês ficaram em silêncio juntos. Do tipo bom.",
+   "bond": true,
+   "tier": [
+    65,
+    100
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Guardei o último pedaço para você.\" Isso é uma declaração.",
+   "bond": true,
+   "tier": [
+    65,
+    100
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Como foi o trabalho?\" \"Normal.\" O silêncio era do outro tipo.",
+   "bond": true,
+   "tier": [
+    0,
+    64
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Você está me ouvindo ou só concordando?\" Você concordou.",
+   "bond": true,
+   "tier": [
+    0,
+    64
+   ]
+  },
+  {
+   "action": "elogio",
+   "text": "\"Tá precisando de alguma coisa?\" Mas ficou com a orelha vermelha.",
+   "voice": "seca"
+  },
+  {
+   "action": "elogio",
+   "text": "A pessoa abriu a boca, fechou e sorriu para o chão.",
+   "voice": "timida"
+  },
+  {
+   "action": "elogio",
+   "text": "\"Pô. Valeu mesmo.\" Ganhou o dia, dá para ver.",
+   "voice": "tranquilo"
+  },
+  {
+   "action": "elogio",
+   "text": "\"É o agachamento.\" Era o elogio.",
+   "voice": "atleta"
+  },
+  {
+   "action": "elogio",
+   "text": "\"Elogio é de graça e vale muito. Gostei.\"",
+   "voice": "economica"
+  },
+  {
+   "action": "elogio",
+   "text": "\"Eu sei.\" Um segundo depois: \"obrigada, viu?\"",
+   "voice": "estilosa"
+  },
+  {
+   "action": "elogio",
+   "text": "\"Repete no microfone, por favor.\"",
+   "voice": "piadista"
+  },
+  {
+   "action": "elogio",
+   "text": "\"PARA! Continua.\"",
+   "voice": "animada"
+  },
+  {
+   "action": "elogio",
+   "text": "\"Vou contar para todo mundo que você falou isso.\"",
+   "voice": "fofoqueira"
+  },
+  {
+   "action": "elogio",
+   "text": "\"Vou guardar essa frase no bolso.\"",
+   "voice": "sonhadora"
+  },
+  {
+   "action": "elogio",
+   "text": "\"Puxou a mim.\" E arrumou a sua gola.",
+   "voice": "mae"
+  },
+  {
+   "action": "elogio",
+   "text": "\"Obrigado(a).\" Gentil, curto e no limite certo.",
+   "voice": "ex"
+  },
+  {
+   "action": "elogio",
+   "text": "\"Agradeço. Já o relatório eu ainda não recebi.\"",
+   "voice": "chefe"
+  },
+  {
+   "action": "elogio",
+   "text": "\"De novo? Assim eu desconfio.\"",
+   "again": true
+  },
+  {
+   "action": "elogio",
+   "text": "\"Você ainda repara em mim.\" Reparou, sim.",
+   "bond": true
+  },
+  {
+   "action": "ajuda",
+   "text": "\"Olha, só desta vez.\" Resolveu em dois minutos o que você tentava há uma hora.",
+   "voice": "seca"
+  },
+  {
+   "action": "ajuda",
+   "text": "Explicou baixinho, com desenho. O desenho era lindo.",
+   "voice": "timida"
+  },
+  {
+   "action": "ajuda",
+   "text": "\"Bora ver isso junto.\" Vocês viram. Quase tudo.",
+   "voice": "tranquilo"
+  },
+  {
+   "action": "ajuda",
+   "text": "\"Respira, trava o abdômen e vai.\" Serviu até para a planilha.",
+   "voice": "atleta"
+  },
+  {
+   "action": "ajuda",
+   "text": "Ensinou um atalho que economiza tempo e um real.",
+   "voice": "economica"
+  },
+  {
+   "action": "ajuda",
+   "text": "\"Primeiro, essa gola.\" Depois resolveu o resto.",
+   "voice": "estilosa"
+  },
+  {
+   "action": "ajuda",
+   "text": "A ajuda foi média. A risada foi ótima.",
+   "voice": "piadista"
+  },
+  {
+   "action": "ajuda",
+   "text": "\"DEIXA COMIGO!\" E deixou com você no final. Mas foi divertido.",
+   "voice": "animada"
+  },
+  {
+   "action": "ajuda",
+   "text": "\"Eu conheço alguém.\" E conhecia mesmo.",
+   "voice": "fofoqueira"
+  },
+  {
+   "action": "ajuda",
+   "text": "Não resolveu, mas você passou a ver o problema de outro lugar.",
+   "voice": "sonhadora"
+  },
+  {
+   "action": "ajuda",
+   "text": "Resolveu, reclamou e mandou você levar um casaco.",
+   "voice": "mae"
+  },
+  {
+   "action": "ajuda",
+   "text": "\"Posso ajudar com isso, sim. Só com isso.\"",
+   "voice": "ex"
+  },
+  {
+   "action": "ajuda",
+   "text": "\"Boa pergunta. Prefiro que perguntem.\" Ele explicou de verdade.",
+   "voice": "chefe"
+  },
+  {
+   "action": "ajuda",
+   "text": "\"Agora não consigo. Mas pergunta amanhã, vai.\"",
+   "no": true
+  },
+  {
+   "action": "ajuda",
+   "text": "\"Você só me procura quando precisa, né?\" Tinha um pouco de razão.",
+   "no": true,
+   "tier": [
+    0,
+    39
+   ]
+  },
+  {
+   "action": "flerte",
+   "text": "\"Isso foi uma cantada?\" \"Foi.\" \"Hm.\" Um quase sorriso.",
+   "voice": "seca"
+  },
+  {
+   "action": "flerte",
+   "text": "Derrubou o que segurava. Bom sinal.",
+   "voice": "timida"
+  },
+  {
+   "action": "flerte",
+   "text": "\"Assim você me quebra.\" Mas não saiu do lugar.",
+   "voice": "tranquilo"
+  },
+  {
+   "action": "flerte",
+   "text": "\"Meu batimento tá em 140. Deve ser o treino.\"",
+   "voice": "atleta"
+  },
+  {
+   "action": "flerte",
+   "text": "\"Cantada boa e gratuita. Meu tipo.\"",
+   "voice": "economica"
+  },
+  {
+   "action": "flerte",
+   "text": "\"Fala isso de novo, mas olhando para cá.\"",
+   "voice": "estilosa"
+  },
+  {
+   "action": "flerte",
+   "text": "\"Agora eu perdi a piada.\" Raro. Raríssimo.",
+   "voice": "piadista"
+  },
+  {
+   "action": "flerte",
+   "text": "Te puxou para mais perto da caixa de som. Não dava para ouvir nada. Ótimo.",
+   "voice": "animada"
+  },
+  {
+   "action": "flerte",
+   "text": "\"Essa eu não vou contar para ninguém.\"",
+   "voice": "fofoqueira"
+  },
+  {
+   "action": "flerte",
+   "text": "\"Nessa parte da história eu fico sem graça.\"",
+   "voice": "sonhadora"
+  },
+  {
+   "action": "flerte",
+   "text": "\"Eu gosto de você. Mas não desse jeito, tá?\" Dito com carinho.",
+   "no": true
+  },
+  {
+   "action": "flerte",
+   "text": "Um passinho para o lado. Educado e claro.",
+   "no": true,
+   "new": true
+  },
+  {
+   "action": "flerte",
+   "text": "\"Ainda funciona, sabia?\" Você nem precisava ter ensaiado.",
+   "bond": true
+  },
+  {
+   "action": "ignorar",
+   "text": "Você olhou para o celular. O celular estava desligado.",
+   "new": true
+  },
+  {
+   "action": "ignorar",
+   "text": "\"Tá, né.\" Você ouviu. Era para ouvir.",
+   "tier": [
+    40,
+    100
+   ]
+  },
+  {
+   "action": "ignorar",
+   "text": "Vocês fingiram que não se viram. Com muita habilidade.",
+   "tier": [
+    0,
+    39
+   ]
+  },
+  {
+   "action": "ignorar",
+   "text": "\"Passei por você no corredor. Você estava ocupado(a)?\" Não era uma pergunta.",
+   "voice": "chefe"
+  },
+  {
+   "action": "papo",
+   "text": "\"O ar-condicionado tem dois modos: Alasca e desligado.\"",
+   "places": [
+    "escritorio"
+   ],
+   "notvoice": [
+    "chefe",
+    "mae",
+    "ex"
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"O xerox fecha às oito. Informação que vale um semestre.\"",
+   "places": [
+    "faculdade"
+   ],
+   "notvoice": [
+    "chefe",
+    "mae",
+    "ex"
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Janeiro isso aqui lota. Depois sobra a gente.\"",
+   "places": [
+    "academia"
+   ],
+   "notvoice": [
+    "chefe",
+    "mae",
+    "ex"
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"A fila do lado sempre anda mais. É lei.\"",
+   "places": [
+    "supermercado"
+   ],
+   "notvoice": [
+    "chefe",
+    "mae",
+    "ex"
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Eu venho pelo ar-condicionado. O resto é bônus.\"",
+   "places": [
+    "shopping"
+   ],
+   "notvoice": [
+    "chefe",
+    "mae",
+    "ex"
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"A porção é para quatro. Ou para um dia difícil.\"",
+   "places": [
+    "barzinho"
+   ],
+   "notvoice": [
+    "chefe",
+    "mae",
+    "ex"
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"NÃO TÔ OUVINDO!\" \"EU TAMBÉM NÃO!\"",
+   "places": [
+    "balada"
+   ],
+   "notvoice": [
+    "chefe",
+    "mae",
+    "ex"
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"O aplicativo diz dois minutos. Diz isso há vinte.\"",
+   "places": [
+    "ponto"
+   ],
+   "notvoice": [
+    "chefe",
+    "mae",
+    "ex"
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Banco na sombra é igual vaga no centro: achou, senta.\"",
+   "places": [
+    "praca"
+   ],
+   "notvoice": [
+    "chefe",
+    "mae",
+    "ex"
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Você mudou, sabia? Antes você ria menos.\" Foi um elogio.",
+   "when": {
+    "life": true,
+    "trait": [
+     "otimista"
+    ]
+   },
+   "notvoice": [
+    "chefe",
+    "ex"
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Sai um pouco desse trabalho. Ele não vai no seu aniversário.\"",
+   "when": {
+    "life": true,
+    "trait": [
+     "workaholic"
+    ]
+   },
+   "notvoice": [
+    "chefe",
+    "ex"
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Você sumiu ontem às dez. Dez da noite! Está doente?\"",
+   "when": {
+    "life": true,
+    "trait": [
+     "caseiro"
+    ]
+   },
+   "notvoice": [
+    "chefe",
+    "ex"
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Nem vem. Da última vez você disse 'só uma' e eu vi o sol nascer.\"",
+   "when": {
+    "life": true,
+    "trait": [
+     "inimigo_do_fim",
+     "festeiro"
+    ]
+   },
+   "notvoice": [
+    "chefe",
+    "ex"
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Tem cafeína no seu sangue ou sangue na sua cafeína?\"",
+   "when": {
+    "life": true,
+    "trait": [
+     "cafeina"
+    ]
+   },
+   "notvoice": [
+    "chefe",
+    "ex"
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Vai pagar a sua parte com moeda de novo?\" Riu, mas contou as moedas.",
+   "when": {
+    "life": true,
+    "trait": [
+     "economico"
+    ]
+   },
+   "notvoice": [
+    "chefe",
+    "ex"
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Mais uma sacola? Cabe alguém nesse quarto ainda?\"",
+   "when": {
+    "life": true,
+    "trait": [
+     "consumista"
+    ]
+   },
+   "notvoice": [
+    "chefe",
+    "ex"
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Ó, isso não sai daqui.\" E olhou para você por três segundos a mais.",
+   "when": {
+    "life": true,
+    "trait": [
+     "fofoqueiro"
+    ]
+   },
+   "notvoice": [
+    "chefe",
+    "ex"
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Você ia me contar uma coisa semana passada.\" \"Conto amanhã.\"",
+   "when": {
+    "life": true,
+    "trait": [
+     "procrastinador"
+    ]
+   },
+   "notvoice": [
+    "chefe",
+    "ex"
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Você fala do seu trabalho com um brilho estranho no olho.\"",
+   "when": {
+    "life": true,
+    "trait": [
+     "ambicioso"
+    ]
+   },
+   "notvoice": [
+    "chefe",
+    "ex"
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Tudo bem? Você olhou para o céu e suspirou quatro vezes.\"",
+   "when": {
+    "life": true,
+    "trait": [
+     "pessimista"
+    ]
+   },
+   "notvoice": [
+    "chefe",
+    "ex"
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Ouvi falar de você. Mas prefiro ouvir de você.\"",
+   "when": {
+    "life": true,
+    "fame": {
+     "social": [
+      0,
+      35
+     ]
+    }
+   },
+   "notvoice": [
+    "chefe",
+    "ex"
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Todo mundo que eu conheço fala bem de você. É até suspeito.\"",
+   "when": {
+    "life": true,
+    "fame": {
+     "social": [
+      75,
+      100
+     ]
+    }
+   },
+   "notvoice": [
+    "chefe",
+    "ex"
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Se foi você que disse, eu acredito.\" Isso não se compra.",
+   "when": {
+    "life": true,
+    "fame": {
+     "cred": [
+      75,
+      100
+     ]
+    }
+   },
+   "notvoice": [
+    "chefe",
+    "ex"
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Certeza? Certeza mesmo?\" Você já teve mais crédito nesta praça.",
+   "when": {
+    "life": true,
+    "fame": {
+     "cred": [
+      0,
+      30
+     ]
+    }
+   },
+   "notvoice": [
+    "chefe",
+    "ex"
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Dezembro chegou. Quem vai fazer a lista do amigo secreto?\" Ninguém se mexeu.",
+   "when": {
+    "life": true,
+    "monthOf": [
+     12
+    ]
+   },
+   "notvoice": [
+    "chefe",
+    "ex"
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Ano novo, vida nova.\" \"Você disse isso ano passado.\" \"E olha como eu estou.\"",
+   "when": {
+    "life": true,
+    "monthOf": [
+     1
+    ],
+    "minMonth": 12
+   },
+   "notvoice": [
+    "chefe",
+    "ex"
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Junho é o mês em que o milho manda no país.\"",
+   "when": {
+    "life": true,
+    "monthOf": [
+     6
+    ]
+   },
+   "notvoice": [
+    "chefe",
+    "ex"
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Você vai pular carnaval?\" \"Vou. Vou pular essa parte.\"",
+   "when": {
+    "life": true,
+    "monthOf": [
+     2
+    ]
+   },
+   "notvoice": [
+    "chefe",
+    "ex"
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Vai tirar férias em julho?\" \"Vou tirar uma soneca em julho.\"",
+   "when": {
+    "life": true,
+    "monthOf": [
+     7
+    ]
+   },
+   "notvoice": [
+    "chefe",
+    "ex"
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Cadê o diploma? Quero ver o diploma.\" Você mostrou a foto do diploma.",
+   "when": {
+    "life": true,
+    "degree": true
+   },
+   "notvoice": [
+    "chefe",
+    "ex"
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Você tem pelo na roupa inteira.\" \"É amor.\" \"É pelo.\"",
+   "when": {
+    "life": true,
+    "pet": true
+   },
+   "notvoice": [
+    "chefe",
+    "ex"
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Como é morar sozinho(a)?\" \"Silencioso. E a louça é toda minha.\"",
+   "when": {
+    "life": true,
+    "housing": [
+     "sozinho",
+     "casa",
+     "apartamento",
+     "casa_propria"
+    ]
+   },
+   "notvoice": [
+    "chefe",
+    "ex"
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Minha mãe perguntou de você.\" \"A minha também pergunta de mim.\"",
+   "when": {
+    "life": true,
+    "home": true
+   },
+   "notvoice": [
+    "chefe",
+    "ex",
+    "mae"
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Investidor(a) agora, é?\" \"R$ 200.\" \"Um império começa assim.\"",
+   "when": {
+    "life": true,
+    "invested": true
+   },
+   "notvoice": [
+    "chefe",
+    "ex"
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Você come direito aí?\" Você disse que sim. Ela não acreditou.",
+   "when": {
+    "life": true,
+    "home": true
+   },
+   "voice": "mae"
+  },
+  {
+   "action": "papo",
+   "text": "\"Vi seu nome em uma conversa boa.\" Ela guardou a fonte, orgulhosa.",
+   "when": {
+    "life": true,
+    "fame": {
+     "familia": [
+      75,
+      100
+     ]
+    }
+   },
+   "voice": "mae"
+  },
+  {
+   "action": "papo",
+   "text": "\"Você só aparece quando precisa de pote.\" E já estava separando o pote.",
+   "when": {
+    "life": true,
+    "fame": {
+     "familia": [
+      0,
+      40
+     ]
+    }
+   },
+   "voice": "mae"
+  },
+  {
+   "action": "papo",
+   "text": "\"Você é a pessoa mais antiga desta equipe que ainda responde 'bom dia'.\"",
+   "when": {
+    "life": true,
+    "minTenure": 180
+   },
+   "voice": "chefe"
+  },
+  {
+   "action": "papo",
+   "text": "\"Estou de olho em você.\" Pausa. \"No bom sentido.\" Pausa. \"Por enquanto.\"",
+   "when": {
+    "life": true,
+    "job": {
+     "prod": [
+      70,
+      100
+     ]
+    }
+   },
+   "voice": "chefe"
+  },
+  {
+   "action": "papo",
+   "text": "\"A gente precisa conversar sobre foco.\" Ele parou para ler uma mensagem no meio da frase.",
+   "when": {
+    "life": true,
+    "job": {
+     "prod": [
+      0,
+      45
+     ]
+    }
+   },
+   "voice": "chefe"
+  }
+ ]
+}

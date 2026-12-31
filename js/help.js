@@ -40,7 +40,7 @@ export function helpDialog(ui, { onTutorial = null } = {}) {
     draw();
     return [el('h2', {}, 'Como jogar'),
       el('label', { class: 'field faq-search' }, 'O que você quer saber?', el('input', { type: 'search', placeholder: 'Ex.: onde pago meus boletos?', autocomplete: 'off', data: { id: 'faq' }, onInput: (e) => { query = e.target.value; draw(); } })),
-      cats, status, list, el('p', { class: 'muted' }, 'Pelo teclado: Tab navega, Enter confirma, C abre o celular, E mostra as emoções e P liga o piloto automático.'),
+      cats, status, list, el('p', { class: 'muted' }, 'Pelo teclado: setas ou WASD andam, Tab navega e Enter confirma. C celular, M mapa, J missões, I mochila, V você, H o que fazer agora, L lista do lugar, E emoções, P automático e Esc pausa.'),
       el('div', { class: 'modal-actions' }, onTutorial ? button('Refazer tutorial', () => { close(); onTutorial(); }, { cls: 'ghost' }) : null, button('Entendi', () => close(), { cls: 'primary' }))];
   }, { cls: 'wide help-modal' });
 }

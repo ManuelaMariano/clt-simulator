@@ -9,6 +9,8 @@ import { absoluteDay, hasBoss, isSelf } from '../js/calendar.js';
 import { scoreOf } from '../js/objectives.js';
 import { random } from '../js/rng.js';
 
+/** `npm run simular -- 1 amostra` joga só duas dificuldades, para calibrar depressa. */
+const ONLY = (workerData?.sample ?? process.argv[3] === 'amostra');
 const REPEAT = Number(workerData?.repeat ?? process.argv[2] ?? 2);
 const clt = (salary, scale = '5x2', shift = 'comercial', mode = 'presencial', benefits = { va: true, vt: true }) => ({ kind: 'clt', salaryCents: salary * 100, scale, shift, mode, benefits });
 
@@ -34,7 +36,7 @@ const STRATEGIES = {
   romantico: { spend: 'smart', invites: 'all', day: ['luna', 'caminhar', 'cinema'], night: ['luna', 'aula', 'serie'], love: true, behave: ['normal'] },
   previdente: { spend: 'cheap', invites: 'none', day: ['cobrir_folga', 'freelance', 'caminhar', 'serie'], night: ['hora_extra', 'freelance', 'dormir'], extra: true, greedy: true, saves: true, posts: true, behave: ['extra', 'normal'] },
   vitrine: { spend: 'all', invites: 'cheap', day: ['caminhar', 'compras', 'serie'], night: ['aula', 'serie', 'dormir'], extra: true, shops: true, posts: true, behave: ['normal'] },
-  encostado: { day: ['nada', 'serie', 'videogame'], night: ['serie', 'dormir'], behave: ['banheiro', 'minimo', 'fofoca', 'estudar'] },
+  encostado: { day: ['nada', 'serie', 'videogame'], night: ['serie', 'dormir'], skips: true, behave: ['banheiro', 'minimo', 'fofoca', 'estudar'] },
   festeiro: { invites: 'all', spend: 'all', day: ['compras', 'cinema', 'role'], night: ['balada', 'role', 'chamar_amigos'], reckless: true, behave: ['minimo'] },
   aleatorio: { random: true },
 };
@@ -66,6 +68,7 @@ function answerInvite(game, strat, bot, id) {
 function step(game, strat, bot) {
   const s = game.state;
   if (s.summary) return game.clearSummary();
+  if (s.pending[0]?.duty && !strat.random) return game.choose(strat.skips && random(bot) < 0.25 ? game.currentEvent().options.length - 2 : 0);
   if (s.pending.length) {
     const opts = game.currentEvent().options.map((o, i) => ({ ...o, i })).filter((o) => o.ok);
     if (!opts.length) throw new Error(`Evento sem saída: ${s.pending[0].id ?? s.pending[0].work}`);
@@ -103,7 +106,10 @@ function step(game, strat, bot) {
   if (strat.invites && strat.invites !== 'none') for (const x of game.strangers()) if (x.ok && game.meet(x.person.id).ok) return true;
   const now = game.state;
   const list = game.activities();
-  const can = (id) => list.find((a) => a.act.id === id)?.ok;
+  // Quem planeja não começa nada que atropele o próximo compromisso
+  const next = game.nextUp(), hard = next && !next.light;
+  const fits = (a) => a?.ok && (a.act.job || a.act.minutes === 'sleep' || strat.random || strat.reckless || (!a.conflicts.some((c) => !c.light) && (!hard || a.end <= next.leave + 5)));
+  const can = (id) => fits(list.find((a) => a.act.id === id));
   const free = now.moneyCents - committedThisMonth(now);
   const waiting = hasBoss(now) && !now.salaryMonths.includes(now.month);
   let choice;
@@ -111,7 +117,9 @@ function step(game, strat, bot) {
   else if (now.attrs.hunger >= 48 && can('cozinhar')) choice = now.portions === 0 && can('mercado') ? 'mercado' : 'cozinhar';
   else if (now.attrs.hunger >= 70 && can('comunitario')) choice = 'comunitario';
   else if (can('trabalhar')) choice = 'trabalhar';
-  else if (now.attrs.energy < 32) choice = now.period === 2 ? 'dormir' : can('cochilar') ? 'cochilar' : 'nada';
+  else if (can('dormir') && (now.minute >= 1350 || (now.minute >= 1230 && now.attrs.energy < 32))) choice = 'dormir';
+  else if (now.minute < 720 && !now.limits.day.banho && !strat.reckless && can('banho')) choice = 'banho';
+  else if (now.attrs.energy < 32) choice = can('cochilar') ? 'cochilar' : 'nada';
   else if (isSelf(now) && now.self.stock === 0 && can('repor')) choice = 'repor';
   else if (isSelf(now) && now.self.clients < 55 && can('divulgar')) choice = 'divulgar';
   else if (isSelf(now) && now.attrs.stress < 75 && ['projeto', 'atender', 'abrir'].some(can)) choice = ['projeto', 'atender', 'abrir'].find(can);
@@ -119,21 +127,23 @@ function step(game, strat, bot) {
   else if ((strat.greedy || (strat.extra && free < 0 && !waiting) || (!now.job.active && !strat.reckless)) && now.attrs.energy > 40 && now.attrs.stress < 80) { if (game.doGig(now.gigs[0]).ok) return true; choice = ['cobrir_folga', 'freelance', 'hora_extra'].find(can); }
   if (!choice) {
     const wish = now.period === 2 ? strat.night : strat.day;
-    choice = wish.find((id) => { const a = list.find((x) => x.act.id === id); const cost = -(a?.effects.moneyCents ?? 0); return a?.ok && (cost <= 0 || strat.reckless || (strat.loose && now.moneyCents > cost) || free - cost > 6000); }) ?? (can('aula') && !strat.reckless ? 'aula' : can('dormir') ? 'dormir' : 'nada');
+    choice = wish.find((id) => { const a = list.find((x) => x.act.id === id); const cost = -(a?.effects.moneyCents ?? 0); return fits(a) && (cost <= 0 || strat.reckless || (strat.loose && now.moneyCents > cost) || free - cost > 6000); }) ?? (can('aula') && !strat.reckless ? 'aula' : can('ler') && now.minute < 1290 ? 'ler' : can('dormir') && now.minute >= 1290 ? 'dormir' : 'nada');
   }
   let behavior = 'normal';
   if (choice === 'trabalhar') { const ok = game.behaviors().filter((b) => b.ok); const wants = strat.random ? [ok[Math.floor(random(bot) * ok.length)].id] : strat.behave; behavior = (wants.length > 1 && !strat.greedy ? [wants[Math.floor(random(bot) * wants.length)]] : wants).find((id) => ok.some((b) => b.id === id) && (id !== 'maximo' || now.attrs.energy > 55)) ?? 'normal'; }
-  const r = game.perform(choice, { behavior });
+  if (game.state.pending.length) return true;
+  const until = Math.min(hard ? next.leave : Infinity, now.minute + 60, Math.max(now.minute + 30, 1350));
+  const r = choice === 'nada' && !strat.random && until - now.minute >= 5 ? game.waitUntil(until) : game.perform(choice, { behavior });
   if (!r.ok) throw new Error(`${choice}: ${r.reason}`);
   return true;
 }
 
 function play(options, strat) {
-  const game = newGame(options);
+  const game = newGame({ ...options, plot: true });
   const bot = { rng: 7 };
   for (const ch of options.seed) bot.rng = (bot.rng * 31 + ch.charCodeAt(0)) >>> 0;
   let steps = 0;
-  while (!game.state.finished) { if (++steps > 3000) throw new Error('Partida travada'); step(game, strat, bot); check(game); }
+  while (!game.state.finished) { if (++steps > 6000) throw new Error('Partida travada'); step(game, strat, bot); check(game); }
   return game;
 }
 
@@ -146,7 +156,7 @@ const DIFF = Object.keys(data.config.difficulties);
 function runShard({ part, parts }) {
   const rows = [], failures = [];
   let n = 0;
-  for (const difficulty of DIFF) for (const [life, job] of Object.entries(LIVES)) for (const [name, strat] of Object.entries(STRATEGIES)) for (let i = 0; i < REPEAT; i++) {
+  for (const difficulty of ONLY ? ['normal', 'dificil'].filter((d) => DIFF.includes(d)) : DIFF) for (const [life, job] of Object.entries(LIVES)) for (const [name, strat] of Object.entries(STRATEGIES)) for (let i = 0; i < REPEAT; i++) {
     const at = n++;
     if (at % parts !== part) continue;
     const housing = Object.keys(data.config.housing)[at % 3];
@@ -166,7 +176,7 @@ if (!isMainThread) parentPort.postMessage(runShard(workerData));
 else {
   const started = Date.now();
   const parts = Math.max(1, Math.min(8, os.availableParallelism()));
-  const done = await Promise.all(Array.from({ length: parts }, (_, part) => new Promise((resolve, reject) => { const w = new Worker(new URL(import.meta.url), { workerData: { part, parts, repeat: REPEAT } }); w.on('message', resolve); w.on('error', reject); })));
+  const done = await Promise.all(Array.from({ length: parts }, (_, part) => new Promise((resolve, reject) => { const w = new Worker(new URL(import.meta.url), { workerData: { part, parts, repeat: REPEAT, sample: ONLY } }); w.on('message', resolve); w.on('error', reject); })));
   report(done.flatMap((d) => d.rows), done.flatMap((d) => d.failures), started);
 }
 
@@ -193,6 +203,6 @@ function report(rows, failures, started) {
   out.push('', `Conquistas obtidas pelos robôs: ${seen.size} de ${data.achievements.length}. Não vistas: ${data.achievements.filter((a) => !seen.has(a.id)).map((a) => a.id).join(', ') || 'nenhuma'}`);
   if (failures.length) out.push('', ...failures.slice(0, 12));
   console.log(out.join('\n'));
-  fs.writeFileSync(new URL('../docs/simulacao.md', import.meta.url), `# Resultado da simulação\n\n${out.join('\n')}\n`);
+  if (!ONLY) fs.writeFileSync(new URL('../docs/simulacao.md', import.meta.url), `# Resultado da simulação\n\n${out.join('\n')}\n`);
   process.exitCode = failures.length ? 1 : 0;
 }

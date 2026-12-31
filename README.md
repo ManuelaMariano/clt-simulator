@@ -2,27 +2,35 @@
 
 **Cansado, Liso e Tentando.**
 
-Jogo em pixel art sobre trabalho, boletos e vida adulta no Brasil. Você tem 30 dias para pagar as contas e ainda ter uma vida. **203 eventos, 62 conquistas e 15 finais.** JavaScript puro, sem frameworks.
+Jogo em pixel art sobre trabalho, boletos e vida adulta no Brasil. O primeiro mês é para sobreviver. Os seguintes são para construir uma vida. **347 eventos, 27 histórias, 14 sonhos, 62 conquistas e 15 finais.** JavaScript puro, sem frameworks.
 
 **[Jogar agora no navegador](https://manuelamariano.github.io/clt-simulator/)**
 
-![Tela do jogo com o relógio, as emoções e um convite no celular](docs/capturas/jogo.png)
+![O jogo no computador: necessidades e missões à esquerda, a praça no meio e o celular à direita](docs/capturas/computador.png)
 
 ## O jogo
 
 A pergunta não é qual é a sua profissão, e sim em que condições você trabalha. A profissão é um texto livre: o que muda o jogo é a escala, o turno, o salário, os benefícios e a pressão.
 
 - **30 dias, um desafio:** o mês acaba no dia 30, com um final, uma nota e uma retrospectiva para baixar ou compartilhar.
-- **28 emoções:** ficam ao lado do relógio, com ícone próprio. Um toque explica o que cada uma faz e leva até onde ela melhora.
+- **E depois, Modo Vida:** continue com tudo o que é seu, por meses ou anos. Dá para mudar de casa, financiar, investir, estudar, viajar, adotar um bicho e correr atrás de um sonho.
+- **Seu jeito aparece:** 21 traços nascem do que você faz, mudam as conversas e perdem força quando você muda de hábito.
+- **As pessoas também vivem:** trocam de emprego, namoram, mudam de cidade, postam no Espia e fofocam com quem conhecem.
+- **Ano brasileiro:** 19 datas, do carnaval à confraternização da firma, e um resumo do ano para baixar.
+- **O dia é seu, de minuto em minuto:** cada atividade dura um tempo, e várias deixam escolher quanto. Dá para chegar cedo, atrasar, avisar, faltar ou virar a noite.
+- **27 histórias com escolhas**, 11 delas só do Modo Vida e com duração de meses, com capítulos e desfechos diferentes. O que você faz hoje volta duas semanas depois.
+- **Missões do dia e "O que fazer agora?":** sempre há um próximo passo, com o motivo. Nada é executado sem você confirmar.
+- **O cenário é o menu:** toque na cama, na geladeira ou na porta. As pessoas têm rotina, entram, saem e conversam.
+- **37 emoções:** ficam ao lado do relógio, com ícone próprio. Um toque explica o que cada uma faz e leva até onde ela melhora.
 - **Convites pelo ZapZap:** aceite, sugira algo mais barato, mude o dia, leve alguém ou diga não. Cada resposta tem consequência.
 - **Dinheiro ou vida:** quem aceita tudo termina feliz e devendo. Quem só guarda termina com saldo e sem amigos.
 - **7 situações profissionais:** CLT, estágio, jovem aprendiz, freelancer, autônomo, empreendedor e desempregado.
 - **Escalas de verdade:** 5x2, 5x2 alternada, 6x1, 12x36, meio período e flexível, calculadas dia a dia entre os meses.
 - **TrampoJá:** vagas que se renovam, entrevistas, propostas, negociação, promoções e bicos.
 - **9 jeitos de encarar o expediente**, do "dar o máximo" ao "enrolar no banheiro".
-- **203 eventos** que respeitam a sua situação: sem emprego, sem mensagem do chefe.
-- **12 cenários**, celular com 10 aplicativos, 8 personagens, 16 pessoas para conhecer, 62 conquistas e 15 finais.
-- **Tutorial que se joga:** 25 passos em modo treino, sem gastar nada da sua partida. Dá para pular, continuar depois e refazer.
+- **347 eventos** que respeitam a sua situação: sem emprego, sem mensagem do chefe.
+- **13 cenários**, celular com 11 aplicativos, 8 personagens, 16 pessoas para conhecer, 62 conquistas e 15 finais.
+- **Tutorial que se joga:** 29 passos em modo treino, sem gastar nada da sua partida. Dá para pular, continuar depois e refazer.
 - **Personagem do seu jeito:** gênero, visual correspondente e textos que acompanham.
 - **Gente nova em cada lugar:** puxe papo, faça amizade e receba convites. As pessoas mudam a cada partida.
 - **Você decide:** amizade, ficar ou namorar, com quem quiser.
@@ -31,13 +39,15 @@ A pergunta não é qual é a sua profissão, e sim em que condições você trab
 - **Personagens animados:** oito direções, expressões e uma pose para cada atividade.
 - **3 espaços de save**, com exportação e importação. Partidas de todas as versões anteriores continuam funcionando.
 
-| Emoções | Tutorial | Entrevista | Fim do mês |
+| No celular | Missões | Expediente | Alguém novo |
 | --- | --- | --- | --- |
-| ![Janela da emoção Com fome](docs/capturas/emocao.png) | ![Treino de como ler uma emoção](docs/capturas/tutorial.png) | ![Pergunta de entrevista](docs/capturas/entrevista.png) | ![Final, nota e retrospectiva](docs/capturas/final.png) |
+| ![Praça no celular](docs/capturas/celular.png) | ![Missões de hoje](docs/capturas/missoes.png) | ![Escolha do ritmo no trabalho](docs/capturas/expediente.png) | ![Conversa com alguém na praça](docs/capturas/gente-nova.png) |
 
-![Praça com pessoas para conhecer](docs/capturas/gente-nova.png)
+![Modo Vida: resumo do ano, sonhos, investimentos e a rede social do jogo](docs/capturas/modo-vida.png)
 
-![Contato no ZapZap com as opções de amizade e paquera](docs/capturas/zapzap.png)
+| Emoções | Tutorial | Consequências | Fim do mês |
+| --- | --- | --- | --- |
+| ![Lista de emoções na ficha do personagem](docs/capturas/emocao.png) | ![Passo do tutorial](docs/capturas/tutorial.png) | ![Consequência de uma escolha antiga, com três respostas](docs/capturas/historia.png) | ![Final e nota](docs/capturas/final.png) |
 
 ![Personagem antes e depois do redesenho, parado, andando e em atividades](docs/capturas/personagem.png)
 
@@ -73,9 +83,22 @@ js/
   effects.js       aplica personalidade, itens e dificuldade
   events.js        sorteio, condições e escolhas
   activities.js    disponibilidade e limites das atividades
+  time.js          relógio em minutos
+  routine.js       deslocamento, sono, compromissos e conflitos
+  duty.js, shift.js      hora de sair, atraso e expediente em partes
+  stories.js, memory.js  histórias, capítulos e o que os outros lembram
+  missions.js, advisor.js, progress.js   missões, sugestões e as quatro semanas
+  presence.js, talk.js   quem está onde e o que diz
+  quickRoutines.js       rotinas rápidas
   calendar.js      escalas, turnos, folgas e agenda
   career.js        vagas, entrevistas, promoções, demissão e conta própria
-  moods.js         as 28 emoções: quando valem e o que fazem
+  vida.js, vidaState.js    a virada do mês e o dia a dia do Modo Vida
+  traits.js, fame.js, npcLife.js, later.js   jeito, reputação e boatos, vida dos outros e consequências
+  wealth.js, home.js, study.js, dreams.js, seasons.js   patrimônio, moradia, cursos, sonhos e datas
+  director.js, today.js, context.js   antirrepetição, lembretes e objetos que mudam
+  yearbook.js, feed.js     resumo do ano e rede social
+  lifeApp.js, futureTab.js, feedApp.js   telas do Modo Vida no celular
+  moods.js         as 37 emoções: quando valem e o que fazem
   invites.js       convites, combinados e respostas
   objectives.js    objetivos, pontos e nota
   inventory.js, relationships.js, achievements.js, endings.js
@@ -89,6 +112,8 @@ js/
   person.js, look.js, paths.js   personagens, poses e caminhos
   tutorial.js, training.js       tutorial e partida de treino
   help.js, tips.js, peopleEditor.js   ajuda, dicas e edição de amigos
+  hud.js, sheets.js, panels.js, dayScreens.js   barra, gavetas, painéis e telas do dia
+  cast.js          pessoas andando pelo cenário
   ui.js, creator.js, phone.js, trampoja.js    telas e celular
 tests/             regras do motor e teste no navegador
 tools/             simulador de partidas e gerador do arquivo único
@@ -99,14 +124,16 @@ tools/             simulador de partidas e gerador do arquivo único
 - **Prévia fiel:** a prévia usa a mesma função que aplica o efeito.
 - **Partidas reproduzíveis:** a seed fica no save.
 
-Regras em [docs/MECANICAS.md](docs/MECANICAS.md), mudanças em [CHANGELOG.md](CHANGELOG.md), decisões em [docs/decisoes](docs/decisoes) e guia para continuar o projeto em [CONTEXTO.md](CONTEXTO.md).
+Regras em [docs/MECANICAS.md](docs/MECANICAS.md) e [docs/MODO-VIDA.md](docs/MODO-VIDA.md), andamento em [PROGRESSO.md](PROGRESSO.md), mudanças em [CHANGELOG.md](CHANGELOG.md), decisões em [docs/decisoes](docs/decisoes) e guia para continuar o projeto em [CONTEXTO.md](CONTEXTO.md).
 
 ## Testes
 
 ```bash
-npm test               # 179 testes das regras
+npm test               # 263 testes das regras
 npm run simular -- 2   # 968 partidas de 30 dias
+node tools/simular-vida.mjs todos 12   # 10 estilos de jogador por 12 meses
 npm install && npm run build   # gera o clt-simulator-jogar.html de novo
+npm install --no-save playwright-core && node tests/navegador.mjs   # joga no navegador, em seis tamanhos de tela
 ```
 
 Resultados, falhas encontradas e limitações estão em [docs/TESTES.md](docs/TESTES.md).

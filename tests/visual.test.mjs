@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { data, newGame } from './util.mjs';
+import { data, newGame, at } from './util.mjs';
 import { DIRS, FRAME, MOODS, POSES, STRIDE, WALK_FRAMES, dirOf, moodOf, paintPerson } from '../js/person.js';
 import { LOOKS, OUTFITS } from '../js/look.js';
 import { blocked, drawOrder, findPath } from '../js/paths.js';
@@ -60,17 +60,17 @@ test('expressão segue a prioridade definida', () => {
 
 /** Variações que mudam o que há nos cômodos: moradia, horário, emprego e compras. */
 const worlds = [];
-for (const housing of Object.keys(data.config.housing)) for (const kind of ['clt', 'desempregado']) for (const period of [0, 2]) for (const items of [[], data.items.map((i) => i.id)]) { const { state } = newGame({ housing, job: { kind } }); Object.assign(state, { period, items }); worlds.push(state); }
+for (const housing of Object.keys(data.config.housing)) for (const kind of ['clt', 'desempregado']) for (const period of [0, 2]) for (const items of [[], data.items.map((i) => i.id)]) { const { state } = newGame({ housing, job: { kind } }); Object.assign(state, { period, minute: [600, 0, 1230][period], items }); worlds.push(state); }
 
-test('12 cômodos: ponto de entrada livre e caminho sem atravessar móvel até todo objeto e atividade', () => {
-  assert.equal(Object.keys(PLACES).length, 12);
+test('13 cômodos: ponto de entrada livre e caminho sem atravessar móvel até todo objeto e atividade', () => {
+  assert.equal(Object.keys(PLACES).length, 13);
   for (const s of worlds) for (const id of Object.keys(PLACES)) {
-    const start = spawnOf(s, id), solids = solidsOf(s, id);
-    assert.ok(isFree(s, id, ...start), `${id}: entrada`);
-    const targets = [...PLACES[id].objects.filter((o) => o.acts.length).map((o) => [o.name, standPoint(o).stand]), ...data.activities.filter((a) => a.place === id).map((a) => [a.id, useOf({ ...s, place: id }, a.id)?.stand])];
+    const start = spawnOf(s, id, data), solids = solidsOf(s, id, data);
+    assert.ok(isFree(s, id, ...start, data), `${id}: entrada`);
+    const targets = [...PLACES[id].objects.filter((o) => o.acts.length || o.more.length).map((o) => [o.name, standPoint(o).stand]), ...data.activities.filter((a) => a.place === id).map((a) => [a.id, useOf({ ...s, place: id }, a.id)?.stand])];
     for (const [name, to] of targets) {
       assert.ok(to, `${id}: ${name} sem animação`);
-      const path = walkTo(s, id, start, to);
+      const path = walkTo(s, id, start, to, data);
       assert.ok(path.length, `${id}: ${name} inalcançável`);
       const end = path.at(-1);
       assert.ok(Math.hypot(end[0] - to[0], end[1] - to[1]) < 1.3, `${id}: ${name} para longe, em ${end}`);
@@ -83,7 +83,7 @@ test('12 cômodos: ponto de entrada livre e caminho sem atravessar móvel até t
 test('toda atividade tem pose existente, e a esteira só vale na esteira', () => {
   for (const u of Object.values(USES)) assert.ok(POSES[u.pose] && u.dir >= 0 && u.dir < 8 && u.stand.length === 2);
   for (const a of data.activities) for (const place of a.job ? ['escritorio', 'quarto'] : [a.place]) assert.ok(useOf({ place }, a.id), a.id);
-  assert.equal(useOf({ place: 'academia' }, 'treinar', 'Esteira').pose, 'esteira');
+  assert.equal(useOf({ place: 'academia' }, 'cardio').pose, 'esteira');
   assert.equal(useOf({ place: 'academia' }, 'treinar', 'Halteres').pose, 'pesos');
 });
 

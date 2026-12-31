@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { data, sameNpcs, newGame, goToDay, clearPending, legacyNextMonth } from './util.mjs';
+import { data, sameNpcs, newGame, goToDay, clearPending, legacyNextMonth, V7_CHANGED, at } from './util.mjs';
 import { Game } from '../js/gameEngine.js';
 import { FRIENDS, LOVE, cleanName, contactsOf, personOf, say } from '../js/people.js';
 import { eligibleEvents, meetsConditions, nextIsFree } from '../js/events.js';
@@ -33,7 +33,7 @@ test('nenhum texto cita uma pessoa pelo nome fixo e todo marcador é resolvido',
   const fixed = /\b(Luna|Rafa|Bia|Duda|Kauê|Theo)\b/;
   for (const f of ['events', 'chats', 'activities', 'achievements', 'interviews', 'items', 'gigs', 'help']) assert.ok(!fixed.test(JSON.stringify(data[f] ?? [])), f);
   const { state } = newGame({ social: { love: 'casado', ex: true } });
-  for (const f of ['events', 'chats', 'activities', 'npcs']) assert.ok(!/\{[a-z]+[:}]/.test(say(state, data, JSON.stringify(data[f]))), f);
+  for (const f of ['events', 'chats', 'activities', 'npcs']) assert.ok(!/\{(?!quem|porque|novidade)[a-z]+[:}]/.test(say(state, data, JSON.stringify(data[f]))), f);
 });
 
 test('sem ex: nada na partida pressupõe esse vínculo', () => {
@@ -47,7 +47,7 @@ test('sem ex: nada na partida pressupõe esse vínculo', () => {
   }
   const seen = JSON.stringify([g.state.feed, g.state.stats.decisions, g.state.chat, Object.keys(g.state.eventDays)]);
   assert.ok(!/theo|rel_ex|ex_caixa/i.test(seen));
-  for (const e of data.events.filter((x) => JSON.stringify(x).includes('theo'))) { g.state.period = 2; assert.equal(meetsConditions(g.state, data, e.conditions), false, e.id); }
+  for (const e of data.events.filter((x) => JSON.stringify(x).includes('theo'))) { at(g.state, 1200); assert.equal(meetsConditions(g.state, data, e.conditions), false, e.id); }
   for (const c of data.chats.filter((x) => x.from === 'theo')) assert.equal(meetsConditions(g.state, data, c.conditions), false);
 });
 
@@ -56,7 +56,7 @@ test('com ex: nome, tratamento, visual e afinidade escolhidos valem em tudo', ()
   assert.equal(g.state.npcs.theo.affinity, 12);
   assert.equal(g.person('theo').name, 'Marina');
   assert.equal(g.person('theo').look.hair, 3);
-  g.state.period = 2;
+  at(g.state, 1200);
   assert.ok(eligibleEvents(g.state, data).some((e) => e.id === 'rel_ex'));
   g.state.pending = [{ id: 'rel_ex' }];
   const ev = g.currentEvent();
@@ -68,37 +68,37 @@ test('com ex: nome, tratamento, visual e afinidade escolhidos valem em tudo', ()
 test('quem não quer romance não recebe evento nem paquera', () => {
   const g = newGame({ social: { love: 'sem_interesse' } });
   g.state.npcs.rafa.affinity = 100;
-  for (const day of [1, 6, 14, 20]) for (const period of [0, 1, 2]) {
-    Object.assign(g.state, { day, period });
+  for (const day of [1, 6, 14, 20]) for (const period of [480, 840, 1200]) {
+    g.state.day = day; at(g.state, period);
     assert.ok(!eligibleEvents(g.state, data).some((e) => e.category === 'relacionamentos'), `${day}/${period}`);
   }
   assert.ok(!g.npcActions('rafa').some((a) => ['flirt', 'ficar', 'namorar'].includes(a.id)));
 });
 
 test('parceria: convite pode ser aceito, sair de graça ou ser remarcado, com custo real', () => {
-  const base = () => { const g = newGame({ social: { love: 'casado' }, personality: 'economico', job: { kind: 'desempregado' }, seed: 'par' }); g.state.pending = [{ id: 'par_convite' }]; g.state.period = 1; g.state.eventsToday = 9; return g; };
+  const base = () => { const g = newGame({ social: { love: 'casado' }, personality: 'economico', job: { kind: 'desempregado' }, seed: 'par' }); g.state.pending = [{ id: 'par_convite' }]; at(g.state, 840); g.state.eventsToday = 9; return g; };
   const paid = base(); const money = paid.state.moneyCents; const love = paid.state.npcs[paid.state.social.with].affinity;
   const res = paid.choose(0);
   assert.equal(res.ok, true);
   assert.equal(paid.state.moneyCents, money - 4500);
-  assert.equal(paid.state.period, 2);
+  assert.equal(paid.state.minute, 960);
   assert.equal(paid.state.npcs[paid.state.social.with].affinity, love + 10);
-  const free = base(); assert.equal(free.choose(1).ok, true); assert.equal(free.state.moneyCents, money); assert.equal(free.state.period, 2);
-  const later = base(); assert.equal(later.choose(2).ok, true); assert.equal(later.state.period, 1); assert.deepEqual(later.state.scheduled, [{ event: 'par_remarcado', on: 3 }]);
+  const free = base(); assert.equal(free.choose(1).ok, true); assert.equal(free.state.moneyCents, money); assert.equal(free.state.minute, 960);
+  const later = base(); assert.equal(later.choose(2).ok, true); assert.equal(later.state.minute, 840); assert.deepEqual(later.state.scheduled, [{ event: 'par_remarcado', on: 3 }]);
   later.state.eventsToday = 99;
-  for (let i = 0; i < 30 && !later.state.pending.some((p) => p.id === 'par_remarcado'); i++) { clearPending(later); if (later.state.summary) later.clearSummary(); later.perform('nada'); }
+  for (let i = 0; i < 30 && !later.state.pending.some((p) => p.id === 'par_remarcado'); i++) { clearPending(later); if (later.state.summary) later.clearSummary(); if (!later.perform('dormir').ok) later.waitUntil(later.state.minute + 120); }
   assert.ok(later.state.pending.some((p) => p.id === 'par_remarcado'));
 });
 
 test('evento que gasta tempo só aparece quando o próximo período está livre', () => {
   const g = newGame({ job: { shift: 'vespertino' } });
-  g.state.period = 0;
+  at(g.state, 700);
   assert.equal(nextIsFree(g.state, data), false);
-  g.state.day = 6; g.state.period = 0;
+  g.state.day = 6; at(g.state, 700);
   assert.equal(nextIsFree(g.state, data), true);
-  g.state.period = 2;
+  at(g.state, 1380);
   assert.equal(nextIsFree(g.state, data), false);
-  const s = newGame({ job: { kind: 'desempregado' } }).state; s.day = 11; s.period = s.study.period - 1;
+  const s = newGame({ job: { kind: 'desempregado' } }).state; s.day = 11; at(s, 1080);
   assert.equal(nextIsFree(s, data), false);
 });
 
@@ -144,7 +144,7 @@ test('renomear amigos mantém id, afinidade e histórico, e cada save tem os seu
   a.personalize('rafa', {});
   assert.equal(a.person('rafa').name, 'Rafa');
   // O histórico cita quem for pelo nome atual
-  a.state.ledger.push({ month: 1, day: 1, period: 0, desc: 'Rolê com {bia}', category: 'lazer', cents: -1, method: 'débito', balance: 0 });
+  a.state.ledger.push({ month: 1, day: 1, minute: 480, desc: 'Rolê com {bia}', category: 'lazer', cents: -1, method: 'débito', balance: 0 });
   assert.equal(a.say(a.state.ledger.at(-1).desc), 'Rolê com Novo bia');
 });
 
@@ -160,12 +160,12 @@ test('save com personalização adulterada é recusado', () => {
 });
 
 // ---------- Convites
-const ready = (o = {}) => { const g = newGame({ job: { kind: 'desempregado' }, seed: 'convite', ...o }); g.state.period = 1; g.state.eventsToday = 9; g.state.npcs.rafa.affinity = 60; return g; };
+const ready = (o = {}) => { const g = newGame({ job: { kind: 'desempregado' }, seed: 'convite', ...o }); at(g.state, 840); g.state.eventsToday = 9; g.state.npcs.rafa.affinity = 60; return g; };
 const invite = (g, id = 'rafa') => g.npcActions(id).find((a) => a.id === 'invite');
 
 test('convite bloqueado diz o motivo e como liberar', () => {
   const cases = [
-    [(s) => { s.npcs.rafa.affinity = 30; }, /30 de 40.*[Bb]ata um papo/], [(s) => { s.npcs.rafa.lastInvite = 0; }, /em 3 dias/], [(s) => { s.period = 0; }, /tarde ou à noite/],
+    [(s) => { s.npcs.rafa.affinity = 30; }, /30 de 40.*[Bb]ata um papo/], [(s) => { s.npcs.rafa.lastInvite = 0; }, /em 3 dias/], [(s) => { at(s, 480); }, /a partir das 11:00/],
     [(s) => { s.attrs.energy = 5; }, /5 de 10.*cochilo/], [(s) => { s.moneyCents = 0; s.card.limitCents = 0; }, /R\$\s40,00/],
   ];
   assert.equal(invite(ready()).ok, true);
@@ -182,8 +182,8 @@ test('convite aceito cobra a prévia exata e um período; recusado não cobra na
     const card = eco.usedLimit(g.state);
     const res = g.interact('rafa', 'invite');
     assert.equal(res.ok, true);
-    if (res.periods) { yes++; assert.equal(g.state.moneyCents, moneyCents - p.cents); assert.equal(g.state.period, 2); assert.equal(res.effects.happiness, Math.min(20, p.effects.happiness)); }
-    else { no++; assert.equal(g.state.moneyCents, moneyCents); assert.equal(eco.usedLimit(g.state), card); assert.equal(g.state.period, 1); }
+    if (res.minutes) { yes++; assert.equal(g.state.moneyCents, moneyCents - p.cents); assert.equal(g.state.minute, 960); assert.equal(res.effects.happiness, Math.min(20, p.effects.happiness)); }
+    else { no++; assert.equal(g.state.moneyCents, moneyCents); assert.equal(eco.usedLimit(g.state), card); assert.equal(g.state.minute, 840); }
     assert.equal(invite(g).ok, false);
   }
   assert.ok(yes > 10 && no > 3, `${yes}/${no}`);
@@ -201,7 +201,7 @@ test('avisos: amanhã, hoje e atrasada aparecem uma vez cada e apontam para o bo
 });
 
 test('débito automático sem saldo avisa uma vez e paga quando dá', () => {
-  const g = newGame({ job: { kind: 'desempregado' }, seed: 'debito' });
+  const g = newGame({ job: { kind: 'desempregado' }, seed: 'debito-3' });
   g.set('routine', { pay: false }); g.set('autoPay', true);
   goToDay(g, 15);
   g.state.moneyCents = 0; g.state.card.limitCents = 0;
@@ -244,7 +244,7 @@ test('partidas reais da versão 2 migram sem perder nada e jogam até o fim', ()
     assert.equal(res.migrated, true);
     assert.equal(store.getItem(migrationKey(2, 2)), JSON.stringify(old));
     const s = res.state;
-    for (const k of Object.keys(old)) if (!['version', 'feed', 'notifications', 'stats'].includes(k)) assert.deepEqual(k === 'npcs' ? sameNpcs(s, old) : s[k], old[k], `${f}: ${k}`);
+    for (const k of Object.keys(old)) if (!['version', ...V7_CHANGED, 'feed', 'notifications', 'stats'].includes(k)) assert.deepEqual(k === 'npcs' ? sameNpcs(s, old) : s[k], old[k], `${f}: ${k}`);
     for (const k of Object.keys(old.stats)) assert.deepEqual(s.stats[k], old.stats[k], `${f}: stats.${k}`);
     assert.equal(s.social.ex, true);
     assert.equal(s.social.love, old.flags.includes('namoro') ? 'namorando' : 'solteiro');

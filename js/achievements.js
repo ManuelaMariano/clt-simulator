@@ -37,7 +37,7 @@ export const RULES = {
   filho_ano: (s) => s.npcs.mae.affinity >= 90,
   influencer: (s) => c(s, 'posts') >= 10,
   balada3: (s) => c(s, 'clubs') >= 3,
-  zen: (s) => s.history.at(-1)?.attrs.stress === 0,
+  zen: (s) => s.history.at(-1)?.attrs.stress <= 8,
   casa_nova: (s) => s.items.length >= 5,
   parcelou: (s) => c(s, 'tenTimes') >= 1,
   demitido: (s) => s.job.everFired,

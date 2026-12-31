@@ -1,6 +1,6 @@
 {
   "name": "clt-simulator",
-  "version": "3.2.0",
+  "version": "5.0.0",
   "description": "CLT Simulator: Cansado, Liso e Tentando",
   "type": "module",
   "private": true,

@@ -1,9 +1,14 @@
 /** Estado do jogo: a única fonte de verdade. Só contém dados serializáveis em JSON. */
 import { hashSeed, random } from './rng.js';
+import { inflation } from './inflation.js';
 import { isFlexible, isSelf, shiftPeriods } from './calendar.js';
+import { startDuty } from './duty.js';
 import { GENDERS, startSocial } from './people.js';
+import { startStories } from './stories.js';
+import { startMissions } from './missions.js';
+import { startVida } from './vidaState.js';
 
-export const SAVE_VERSION = 6;
+export const SAVE_VERSION = 8;
 export const MODES = ['desafio', 'vida', 'realidade'];
 export const ATTRIBUTES = ['energy', 'happiness', 'health', 'hunger', 'stress', 'knowledge', 'reputation', 'social'];
 export const ATTR_NAMES = {
@@ -80,8 +85,14 @@ export const incomeRef = (state, data) => (state.job.active && state.job.salaryC
 /** Quem ganha mais mora em lugar mais caro: aproxima a margem das faixas salariais. */
 export const costOfLiving = (state, data) => {
   const { salaryWeight, salaryReferenceCents: ref } = data.config;
-  return clamp(1 + (salaryWeight * (incomeRef(state, data) - ref)) / ref, 0.75, 9);
+  const factor = clamp(1 + (salaryWeight * (incomeRef(state, data) - ref)) / ref, 0.75, 9);
+  // No Modo Vida o padrão sobe mais devagar que o salário: é isso que permite sair do quarto dividido, juntar e comprar
+  return state.vida?.on && factor > 1 ? 1 + (factor - 1) * LIFE_STYLE : factor;
 };
+const LIFE_STYLE = 0.45;
+/** Imposto do mês sobre o salário, em faixas. Só depois do primeiro mês e só para quem ganha bem. */
+const TAX = [[400000, 0.15], [750000, 0.125]];
+export const taxOf = (salaryCents) => TAX.reduce((t, [from, rate]) => t + Math.max(0, salaryCents - from) * rate, 0);
 /** Conhecimento que se espera de quem ganha este salário. */
 export const neededKnowledge = (cents) => clamp(Math.round((cents - 140000) / 7000), 0, 80);
 
@@ -127,12 +138,21 @@ export function createBills(state, data) {
     }
     if (cents <= 0) continue;
     if (!custom) cents *= diff.bills * costOfLiving(state, data);
+    cents *= inflation(state.month);
     if (diff.billVariance) cents *= 1 + (random(state) * 2 - 1) * diff.billVariance;
     add(base.id, name, Math.round(cents / 100) * 100, base.day);
   }
+  if (state.vida?.on && state.job.active && !isSelf(state)) add('imposto', 'Imposto de renda, o leão', Math.round(taxOf(state.job.salaryCents) / 100) * 100, 12);
   if (custom?.outras) add('outras', 'Outras despesas', custom.outras, 15);
   if (isSelf(state)) add('negocio', kind.costName, Math.round((kind.costCents * diff.bills) / 100) * 100, 10);
   return bills;
+}
+
+/** Quanto se gastaria por mês morando em outro lugar, com o salário de hoje: { rent, total }. */
+export function billsAt(state, data, housing) {
+  const custom = state.custom?.bills ? { ...state.custom, bills: { ...state.custom.bills, aluguel: data.config.housing[housing].rentCents } } : state.custom;
+  const bills = createBills({ ...state, housing, custom }, data);
+  return { rent: bills.find((b) => b.kind === 'aluguel')?.cents ?? 0, total: bills.reduce((t, b) => t + b.cents, 0) };
 }
 
 const emptyJob = () => ({
@@ -222,7 +242,7 @@ export function createState(data, options) {
     look: { skin: 1, hair: 0, hairColor: 0, outfit: 0, acc: 0, body: 0, face: 0, ...options.look },
     personality: options.personality, difficulty: options.difficulty, housing: options.housing, gym: options.gym !== false,
     study: { active: options.study !== false, period: options.studyPeriod ?? studyPeriodFor(job) },
-    month: 1, day: 1, period: 0, place: 'quarto',
+    month: 1, day: 1, minute: 420, period: 0, place: 'quarto',
     attrs: { energy: 100, happiness: 80, health: 100, hunger: 20, stress: 10, knowledge: 0, reputation: 50, social: 50 },
     xp: 0, job, wallets: { va: 0, vr: 0 }, paidOnce: [], delayedMonth: null,
     self: { clients: 40, stock: 2, level: 0, earnedCents: 0 },
@@ -237,8 +257,9 @@ export function createState(data, options) {
     flags: life.flags, scheduled: [], pending: [], eventDays: {}, eventsToday: 0,
     chat: { inbox: [], done: [] }, feed: [], gigs: [], posted: false,
     limits: { day: {}, week: {}, last: {} }, today: null, summary: null, history: [], months: [], life: {}, notifications: [], objectives: [],
-    stats: emptyStats(), refusedStreak: 0, unlocked: [], finished: false,
+    stats: emptyStats(), shift: null, duty: startDuty(), sleep: null, sleepDebt: 0, refusedStreak: 0, unlocked: [], finished: false,
     routine: { night: 'descansar', eat: true, pay: true, work: 'normal', ask: true }, tutorialDone: false, tutorial: { status: 'novo', step: 0 }, help: startHelp(), moods: startMoods(), invites: startInvites(),
+    memory: [], stories: startStories(), missions: startMissions(), vida: startVida(),
   };
   // Quem já ganha bem chega com alguma bagagem, mas não com tudo o que o cargo pede
   if (job.salaryCents && !custom) state.attrs.knowledge = Math.round(neededKnowledge(job.salaryCents) * 0.5);

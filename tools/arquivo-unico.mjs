@@ -7,7 +7,7 @@ const root = new URL('../', import.meta.url);
 const read = (f) => fs.readFileSync(new URL(f, root), 'utf8');
 const data = Object.fromEntries(fs.readdirSync(new URL('data/', root)).filter((f) => f.endsWith('.json')).map((f) => [f.slice(0, -5), JSON.parse(read(`data/${f}`))]));
 const js = (await build({ entryPoints: [new URL('js/main.js', root).pathname], bundle: true, minify: true, format: 'iife', target: 'es2022', write: false })).outputFiles[0].text;
-const css = ['main', 'animations', 'responsive'].map((f) => read(`css/${f}.css`)).join('\n')
+const css = ['main', 'game', 'animations', 'responsive'].map((f) => read(`css/${f}.css`)).join('\n')
   .replace(/url\("\.\.\/(assets\/[^"]+)"\)/g, (_, f) => `url("data:font/woff2;base64,${fs.readFileSync(new URL(f, root)).toString('base64')}")`);
 const safe = (s) => s.replace(/<\/(script|style)/gi, '<\\/$1');
 const scripts = [`window.__CLT_SIMULATOR__=${JSON.stringify(data).replace(/</g, '\\u003c')}`, safe(js)];

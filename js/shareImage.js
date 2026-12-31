@@ -68,6 +68,32 @@ export async function resultImage(state, data, r) {
   return canvas;
 }
 
+/** Cartão do ano, com os números que vieram de `yearBook`. */
+export async function yearImage(state, data, b, game) {
+  await document.fonts?.ready;
+  const canvas = Object.assign(document.createElement('canvas'), { width: 1080, height: 1350 }), ctx = canvas.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+  const box = (color, x, y, w, h) => { ctx.fillStyle = color; ctx.fillRect(x, y, w, h); };
+  const write = (text, x, y, font, color, align = 'center') => { ctx.textAlign = align; ctx.font = font; ctx.fillStyle = color; ctx.fillText(voice(text), x, y); };
+  box('#1b1033', 0, 0, 1080, 1350); box('#ffc93c', 0, 0, 1080, 14);
+  write('CLT SIMULATOR', 540, 84, `400 72px ${TITLE}`, '#cfc3ea'); write(`MEU ANO ${b.year}`, 540, 186, `400 124px ${TITLE}`, '#ffc93c');
+  const room = hiCanvas(VIEW.w, VIEW.h);
+  drawScene(room.getContext('2d'), 'sala', { ...state, period: 0 }, data, null, 900, 'normal', true);
+  ctx.drawImage(room, 210, 214, 660, 441);
+  const person = hiCanvas(36, 50);
+  drawPerson(person.getContext('2d'), 18, 46, state.look, { t: 900, mood: 'feliz', pose: 'comemorar' });
+  ctx.drawImage(person, 440, 380, 216, 300);
+  box('#2a1a4e', 60, 676, 960, 592); box('#2ec27e', 60, 676, 960, 10);
+  const rows = [[formatMoney(b.patrimonyTo), 'de patrimônio'], [formatMoney(b.incomeCents), 'recebidos'], [String(b.workedDays), 'dias de trabalho'], [String(b.roles), 'rolês'], [String(b.delivery), 'deliveries'], [String(b.crises), 'crises superadas']];
+  rows.forEach(([big, small], i) => { const x = 220 + (i % 3) * 320, y = 770 + Math.floor(i / 3) * 120; write(big, x, y, `400 ${big.length > 11 ? 44 : 58}px ${TITLE}`, '#ffc93c'); write(small, x, y + 34, `25px ${TEXT}`, '#cfc3ea'); });
+  const lines = b.moments.slice(-3).map((m) => game.say(m.text));
+  if (!lines.length) lines.push('Um ano inteiro de boletos pagos e histórias pequenas.');
+  let y = 1010;
+  for (const line of lines) { ctx.font = `30px ${TEXT}`; for (const part of wrap(ctx, voice(line), 860).slice(0, 2)) { write(part, 540, y, `30px ${TEXT}`, '#fff8e7'); y += 38; } y += 14; }
+  write(`${state.name}, ${jobTitle(state, data)}`, 540, 1244, `28px ${TEXT}`, '#cfc3ea'); write('Sobreviver é obrigatório. Ter estabilidade é conteúdo desbloqueável.', 540, 1318, `28px ${TEXT}`, '#cfc3ea');
+  return canvas;
+}
+
 const toBlob = async (canvas) => {
   const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
   if (!blob) throw new Error('O navegador não conseguiu gerar a imagem.');

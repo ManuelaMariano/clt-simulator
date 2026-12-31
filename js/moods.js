@@ -4,26 +4,29 @@
  * As penalidades de fome, estresse, saúde, tristeza e solidão que o motor já cobrava moram aqui: a janela mostra e o motor
  * aplica a mesma tabela, então nada é cobrado duas vezes. Textos em data/moods.json.
  */
-import { absoluteDay, agendaOf } from './calendar.js';
+import { absoluteDay, agendaOf, examsOf, hasBoss, isWorkday, weekdayOf } from './calendar.js';
+import { DAY_MINUTES } from './time.js';
 import { committedThisMonth, openBills } from './economy.js';
 import { LIMITS, expectedGrade } from './gameState.js';
 
-/** Quantos períodos dura cada emoção que nasce de um acontecimento. */
-export const DURATION = { descansado: 2, ressaca: 2, pos_role: 3, frustrado: 3, bateria_social: 3, arrependido: 4, empolgado: 4, economizou: 4, apaixonado: 6, realizado: 6, coracao_partido: 6 };
+/** Um terço de dia. As durações foram pensadas nele. */
+const THIRD = DAY_MINUTES / 3;
+/** Quantos minutos dura cada emoção que nasce de um acontecimento. */
+export const DURATION = Object.fromEntries(Object.entries({ ressaca_moral: 2, salario_conta: 2, orgulhoso: 6, descansado: 2, ressaca: 2, pos_role: 3, frustrado: 3, bateria_social: 3, arrependido: 4, empolgado: 4, economizou: 4, apaixonado: 6, realizado: 6, coracao_partido: 6 }).map(([id, n]) => [id, n * THIRD]));
 /** Uma emoção que começa apaga a que diz o contrário. */
 const CANCELS = { apaixonado: ['coracao_partido'], coracao_partido: ['apaixonado'], pos_role: ['frustrado'], bateria_social: ['pos_role'], arrependido: ['economizou'], economizou: ['arrependido'], ressaca: ['descansado'] };
 /** Conquistas que dão orgulho de verdade. As outras são piada ou aviso. */
 const PROUD = new Set(['guerreiro_clt', 'adulto_funcional', 'academico', 'reserva', 'chef', 'rato_academia', 'nerd', 'promovido', 'recomeco', 'contratado', 'pj', 'inimigo61', 'chefia', 'melhor_amigo', 'filho_ano', 'sonho', 'patrimonio']);
 
-/** Período corrido da partida: 3 por dia. É a régua das durações. */
-export const slotOf = (s) => absoluteDay(s.month, s.day) * 3 + (s.finished ? 2 : Math.min(2, s.period));
-export const timeLeft = (s, id) => Math.max(0, (s.moods.until[id] ?? 0) - slotOf(s));
+/** Minuto corrido da partida. É a régua das durações. */
+export const nowOf = (s) => absoluteDay(s.month, s.day) * DAY_MINUTES + s.minute;
+export const timeLeft = (s, id) => Math.max(0, (s.moods.until[id] ?? 0) - nowOf(s));
 const lasting = (s, id) => (timeLeft(s, id) > 0 ? 1 : 0);
 
 export function startMood(s, id) {
   if (!DURATION[id]) throw new Error(`Emoção sem duração: ${id}`);
   for (const other of CANCELS[id] ?? []) delete s.moods.until[other];
-  s.moods.until[id] = slotOf(s) + DURATION[id];
+  s.moods.until[id] = nowOf(s) + DURATION[id];
 }
 export function clearExpired(s) { for (const id of Object.keys(s.moods.until)) if (!timeLeft(s, id)) delete s.moods.until[id]; }
 
@@ -51,6 +54,8 @@ function strained(s) {
   const a = s.attrs;
   return a.hunger > LIMITS.hungry || a.stress >= 55 || a.health < LIMITS.healthLow || a.happiness <= LIMITS.sad || !!lasting(s, 'coracao_partido');
 }
+/** Alguém querido que está longe, ou com quem você não fala há três semanas. */
+export const missed = (s) => Object.keys(s.npcs).find((id) => id !== 'chefe' && id !== 'theo' && s.npcs[id].lastTalk > 0 && ((s.vida.people[id]?.away && s.npcs[id].affinity >= 50) || (s.npcs[id].affinity >= 65 && absoluteDay(s.month, s.day) - s.npcs[id].lastTalk > 20))) ?? null;
 const peak = (v) => 1 + high(v, 88, 96);
 
 const RULES = {
@@ -80,9 +85,23 @@ const RULES = {
   tranquilo: (s) => (!lateBills(s) && !s.debts.length && s.reserveCents >= 30000 && s.moneyCents + s.reserveCents >= committedThisMonth(s) ? 1 + high(s.reserveCents, 60000, 120000) : 0),
   alto_astral: (s) => (s.attrs.happiness >= 85 && !lasting(s, 'coracao_partido') ? peak(s.attrs.happiness) : 0),
   em_paz: (s) => (s.attrs.stress <= 15 && !lateBills(s) && !billWorry(s) ? 1 + low(s.attrs.stress, 8, 2) : 0),
+  // As de baixo são do Modo Vida: no primeiro mês, o relógio e o bolso já dão trabalho suficiente
+  irritado: (s) => (s.vida.on && s.attrs.stress >= 60 && (s.attrs.hunger > 55 || s.sleepDebt >= 180) ? 1 + high(s.attrs.stress, 75) : 0),
+  ansioso: (s, data) => {
+    if (!s.vida.on) return 0;
+    const exam = s.study.active && examsOf(s, data).some(([d, e]) => Number(d) >= s.day && Number(d) - s.day <= 1 && s.stats.exams[e.id] === undefined);
+    return exam || s.market.applications.some((a) => ['entrevista', 'proposta'].includes(a.status)) ? 1 : 0;
+  },
+  domingo_noite: (s, data) => (s.vida.on && weekdayOf(s.month, s.day) === 6 && s.minute >= 1080 && s.day < 30 && hasBoss(s) && isWorkday(s, data, s.day + 1) ? 1 : 0),
+  sextou: (s, data) => (s.vida.on && weekdayOf(s.month, s.day) === 4 && s.minute >= 1080 && s.minute < DAY_MINUTES + 300 && !s.shift && (s.day === 30 || !isWorkday(s, data, s.day + 1)) && s.attrs.happiness > LIMITS.sad ? 1 : 0),
+  fatura_fechada: (s) => (s.vida.on && s.bills.some((b) => b.kind === 'fatura' && !b.paid && !b.late) ? 1 : 0),
+  ressaca_moral: (s) => lasting(s, 'ressaca_moral'),
+  salario_conta: (s) => lasting(s, 'salario_conta'),
+  orgulhoso: (s) => lasting(s, 'orgulhoso') && 2,
+  saudade: (s) => (s.vida.on && missed(s) ? 1 : 0),
   confuso: (s, data) => {
     if (!s.study.active) return 0;
-    const next = Object.entries(data.config.exams).find(([d, e]) => Number(d) >= s.day && Number(d) - s.day <= 3 && s.stats.exams[e.id] === undefined);
+    const next = examsOf(s, data).find(([d, e]) => Number(d) >= s.day && Number(d) - s.day <= 3 && s.stats.exams[e.id] === undefined);
     return next && expectedGrade(s, next[1].id) < 6 ? 1 : 0;
   },
 };
@@ -112,13 +131,15 @@ export function moodsOf(s, data) {
 export function noteMoods(s, data) { for (const m of moodsOf(s, data)) if (!s.moods.seen.includes(m.id)) s.moods.seen.push(m.id); }
 
 // ---------- O que cada emoção faz
-/** A cada período. São as penalidades de sempre do jogo, agora com nome e ícone. */
-const PERIOD = [
-  { mood: 'fome', when: (a) => a.hunger > LIMITS.hungry, fx: { energy: -6, health: -3, happiness: -2 } },
-  { mood: 'estressado', when: (a) => a.stress > LIMITS.stressed, fx: { happiness: -4 } },
-  { mood: 'solitario', when: (a) => a.social < LIMITS.lonely, fx: { happiness: -3 } },
-  { mood: 'doente', when: (a) => a.health < LIMITS.healthLow, fx: { energy: -4 } },
-  { mood: 'na_bad', when: (a) => a.happiness < LIMITS.verySad, fx: { stress: 3 } },
+/** De quantos em quantos minutos acordado as penalidades são cobradas. */
+export const STRAIN_STEP = 120;
+/** A cada duas horas acordado. É o desgaste de sempre do jogo, com nome e ícone, e só mora aqui. */
+const STRAIN = [
+  { mood: 'fome', when: (a) => a.hunger > LIMITS.hungry, fx: { energy: -2, health: -1, happiness: -1 } },
+  { mood: 'estressado', when: (a) => a.stress > LIMITS.stressed, fx: { happiness: -2 } },
+  { mood: 'solitario', when: (a) => a.social < LIMITS.lonely, fx: { happiness: -1 } },
+  { mood: 'doente', when: (a) => a.health < LIMITS.healthLow, fx: { energy: -2 } },
+  { mood: 'na_bad', when: (a) => a.happiness < LIMITS.verySad, fx: { stress: 1 } },
 ];
 /** Ao dormir: quanto a noite deixa de recuperar. */
 const SLEEP = [{ mood: 'fome', when: (a) => a.hunger > 75, energy: -10 }, { mood: 'estressado', when: (a) => a.stress > 80, energy: -8 }];
@@ -128,13 +149,14 @@ const NIGHT = {
   solitario: (s) => (s.attrs.social >= LIMITS.lonely ? { happiness: -4 } : {}),
   tranquilo: () => ({ stress: -1 }), pos_role: () => ({ stress: -1 }), economizou: () => ({ stress: -1 }),
   apaixonado: () => ({ happiness: 2 }), realizado: () => ({ happiness: 1 }), empolgado: () => ({ happiness: 1 }),
+  orgulhoso: () => ({ happiness: 1 }), ansioso: () => ({ stress: 1 }), domingo_noite: () => ({ stress: 1 }), ressaca_moral: () => ({ happiness: -1 }),
   coracao_partido: () => ({ happiness: -2 }), arrependido: () => ({ happiness: -1 }), frustrado: () => ({ happiness: -1 }),
 };
 const NIGHT_CAP = 2;
 
 const add = (out, fx) => { for (const [k, v] of Object.entries(fx)) out[k] = (out[k] ?? 0) + v; return out; };
-/** Desgaste de um período inteiro, somando tudo o que pesa agora. */
-export const periodEffects = (s) => PERIOD.filter((r) => r.when(s.attrs)).reduce((out, r) => add(out, r.fx), {});
+/** Desgaste de duas horas acordado, somando tudo o que pesa agora. */
+export const strainEffects = (s) => STRAIN.filter((r) => r.when(s.attrs)).reduce((out, r) => add(out, r.fx), {});
 export const sleepLoss = (s) => SLEEP.filter((r) => r.when(s.attrs)).reduce((t, r) => t + r.energy, 0);
 /** Penas à parte do teto: contas atrasadas e solidão. */
 const HEAVY = ['desesperado', 'solitario'];
@@ -154,6 +176,8 @@ const TUNES = [
   { mood: 'ressaca', tags: ['estudo'], key: 'knowledge', up: 0.85, text: '-15% de conhecimento ao estudar' },
   { mood: 'alto_astral', tags: ['social'], key: 'social', up: 1.1, text: '+10% de vida social nos encontros' },
   { mood: 'bateria_social', tags: ['social'], key: 'social', up: 0.8, text: '-20% de vida social nos encontros' },
+  { mood: 'irritado', tags: ['social'], key: 'social', up: 0.85, text: '-15% de vida social nos encontros' },
+  { mood: 'sextou', tags: ['social'], key: 'social', up: 1.15, text: '+15% de vida social nos encontros' },
   { mood: 'descansado', tags: EFFORT, key: 'energy', down: 0.9, text: '10% menos energia em trabalho, estudo e treino' },
   { mood: 'em_paz', key: 'stress', up: 0.9, text: '10% menos estresse em situações tensas' },
 ];
@@ -176,14 +200,14 @@ export function moodEffects(s, data, id) {
   const ids = [id, ...(COVERS[id] ?? [])];
   const sleep = SLEEP.filter((r) => ids.includes(r.mood) && r.when(s.attrs)).reduce((t, r) => t + r.energy, 0);
   return {
-    period: PERIOD.filter((r) => ids.includes(r.mood) && r.when(s.attrs)).reduce((out, r) => add(out, r.fx), {}),
+    strain: STRAIN.filter((r) => ids.includes(r.mood) && r.when(s.attrs)).reduce((out, r) => add(out, r.fx), {}),
     night: { ...NIGHT[id]?.(s), ...(sleep ? { energy: sleep } : {}) },
     notes: [...TUNES.filter((t) => t.mood === id).map((t) => t.text), ...(id === 'motivado' ? ['+1 de produtividade e +1 de experiência ao trabalhar'] : [])],
   };
 }
 
-/** Frase da vez. Muda com o passar dos períodos e não gasta o sorteio da partida. */
-export const phraseOf = (s, mood) => mood.phrases[(slotOf(s) + mood.id.length) % mood.phrases.length];
+/** Frase da vez. Muda ao longo do dia e não gasta o sorteio da partida. */
+export const phraseOf = (s, mood) => mood.phrases[(absoluteDay(s.month, s.day) * 3 + s.period + mood.id.length) % mood.phrases.length];
 
 // ---------- Acontecimentos que mexem com o coração e com o orgulho
 /** Lê um efeito que acabou de ser aplicado e começa as emoções que ele provoca. */

@@ -1,0 +1,140 @@
+[
+ {
+  "id": "consumista",
+  "name": "Consumista",
+  "text": "O carrinho está cheio. Você também está, de tentar resistir.",
+  "effect": "Compras animam mais, mas você perde 1 de felicidade nos dias sem gastar.",
+  "against": "economico"
+ },
+ {
+  "id": "economico",
+  "name": "Econômico(a)",
+  "text": "Você sabe o preço do tomate em quatro mercados diferentes.",
+  "effect": "Escolhas de graça rendem um pouco mais de alegria.",
+  "against": "consumista"
+ },
+ {
+  "id": "fofoqueiro",
+  "name": "Fofoqueiro(a)",
+  "text": "Você não espalha. Só conta para uma pessoa de cada vez.",
+  "effect": "As novidades chegam antes até você. Segredo, nem tanto.",
+  "against": "reservado"
+ },
+ {
+  "id": "reservado",
+  "name": "Reservado(a)",
+  "text": "Seu \"tudo bem\" tem três camadas de criptografia.",
+  "effect": "Boato sobre você demora mais a andar.",
+  "against": "fofoqueiro"
+ },
+ {
+  "id": "extrovertido",
+  "name": "Extrovertido(a)",
+  "text": "Você faz amigo na fila do banheiro.",
+  "effect": "Encontros rendem mais vida social.",
+  "against": "caseiro"
+ },
+ {
+  "id": "workaholic",
+  "name": "Workaholic",
+  "text": "Sua última folga foi em outro presidente.",
+  "effect": "Mais experiência no trabalho, e mais estresse também.",
+  "against": "preguicoso"
+ },
+ {
+  "id": "preguicoso",
+  "name": "Preguiçoso(a)",
+  "text": "Você não procrastina o descanso.",
+  "effect": "Descansar rende mais. Trabalhar anima menos o chefe.",
+  "against": "workaholic"
+ },
+ {
+  "id": "ambicioso",
+  "name": "Ambicioso(a)",
+  "text": "Você já ensaiou o discurso de promoção no chuveiro.",
+  "effect": "Ganha mais experiência e aparece mais nas conversas de promoção."
+ },
+ {
+  "id": "emocionado",
+  "name": "Emocionado(a)",
+  "text": "Responderam \"kkk\" e você já imaginou o casamento.",
+  "effect": "Momentos bons e ruins com as pessoas pesam mais."
+ },
+ {
+  "id": "romantico",
+  "name": "Romântico(a)",
+  "text": "Você acredita no amor. O amor pediu mais prazo.",
+  "effect": "Paquera e encontro a dois dão mais certo."
+ },
+ {
+  "id": "ciumento",
+  "name": "Ciumento(a)",
+  "text": "Você não olha a hora que a pessoa ficou online. Só anota.",
+  "effect": "Brigas a dois aparecem mais."
+ },
+ {
+  "id": "responsavel",
+  "name": "Responsável",
+  "text": "Você lê o contrato. Inteiro.",
+  "effect": "Pagar em dia alivia mais, e as pessoas confiam em você.",
+  "against": "impulsivo"
+ },
+ {
+  "id": "impulsivo",
+  "name": "Impulsivo(a)",
+  "text": "A ideia veio, o PIX foi, o arrependimento chegou às 23h.",
+  "effect": "Riscos têm um empurrãozinho. As compras também.",
+  "against": "responsavel"
+ },
+ {
+  "id": "inimigo_do_fim",
+  "name": "Inimigo(a) do fim",
+  "text": "Você sempre diz que vai embora cedo. Ninguém acredita mais.",
+  "effect": "Rolê anima mais e cansa mais."
+ },
+ {
+  "id": "cafeina",
+  "name": "Dependente de cafeína",
+  "text": "Seu sangue é tipo espresso.",
+  "effect": "O café rende mais energia. Ficar um dia sem ele dá estresse."
+ },
+ {
+  "id": "revoltado",
+  "name": "CLT revoltado(a)",
+  "text": "Você sabe a CLT de cor, principalmente o artigo do intervalo.",
+  "effect": "Dizer não ao chefe cansa menos. Ele percebe."
+ },
+ {
+  "id": "caseiro",
+  "name": "Caseiro(a)",
+  "text": "Seu lugar favorito tem senha do Wi-Fi e o seu travesseiro.",
+  "effect": "Lazer em casa rende mais.",
+  "against": "extrovertido"
+ },
+ {
+  "id": "festeiro",
+  "name": "Festeiro(a)",
+  "text": "O DJ te cumprimenta pelo nome.",
+  "effect": "Rolê rende mais vida social."
+ },
+ {
+  "id": "otimista",
+  "name": "Otimista",
+  "text": "O copo está meio cheio, e hoje tem promoção de refil.",
+  "effect": "Coisa ruim derruba um pouco menos.",
+  "against": "pessimista"
+ },
+ {
+  "id": "pessimista",
+  "name": "Pessimista",
+  "text": "Você já esperava. Por isso nem se decepcionou.",
+  "effect": "Surpresa ruim estressa menos. Surpresa boa anima menos.",
+  "against": "otimista"
+ },
+ {
+  "id": "procrastinador",
+  "name": "Procrastinador(a)",
+  "text": "Você vai ler esta descrição depois.",
+  "effect": "Estudar em cima da hora rende mais. Com antecedência, menos."
+ }
+]

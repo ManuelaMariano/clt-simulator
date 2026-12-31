@@ -1,5 +1,59 @@
 # Mudanças
 
+## 5.0.0, em teste (31/12/2026)
+
+### Novo
+- **A história continua depois do dia 30.** Continuar, começar de novo ou voltar ao menu. Quem continua leva tudo, sem limite de meses.
+- **Seu jeito:** 21 traços que nascem dos seus hábitos e mudam conversas, eventos e efeitos.
+- **Consequências de longo prazo:** uma escolha pode voltar semanas ou meses depois, dizendo de onde veio.
+- **Pessoas com vida própria,** reputação separada em quatro áreas e boatos que só andam entre quem se conhece.
+- **11 histórias longas**, de semanas a meses, com caminhos diferentes. No total são 27.
+- **132 eventos do Modo Vida**, 19 datas brasileiras e um sorteio que evita repetir.
+- **Minha Vida**, aplicativo com sonhos, jeito, escolhas em aberto, linha do tempo, boatos, pessoas, moradia, cores da casa, cursos, viagens e rotina.
+- **Aba Futuro no banco:** patrimônio, investimentos, assinaturas, parcelas e acordo de dívidas.
+- **Espia**, a rede social do jogo, mostra o que aconteceu de verdade com as pessoas.
+- **Hoje na sua vida**, com até quatro lembretes e atalhos.
+- **9 emoções novas**, como sextou, domingo à noite, ressaca moral e saudade.
+- **Perguntar da novidade:** conversa com tons diferentes, do carinhoso ao sarcástico.
+- **Objetos que mudam:** a cama, a geladeira e o computador dizem outra coisa conforme o seu momento.
+- **Comparação entre meses e resumo do ano**, com imagem para baixar.
+
+### Mudou
+- O automático também procura emprego e para quando chega entrevista ou proposta.
+- O aplicativo Social agora se chama Espia.
+- O save passou para a versão 8. Partidas antigas são convertidas e o original fica guardado.
+
+### Corrigido durante os testes
+- Publicar no Espia todos os dias enchia o mural até o save não abrir mais.
+- Algumas lembranças guardavam a pessoa errada e também impediam reabrir o save.
+- Viajar no meio de uma história que era interrompida travava a partida.
+- O aluguel cobrado podia ser várias vezes maior que o mostrado na tela de moradia.
+- Não pagar conta nenhuma rendia mais que pagar. Agora, atraso de mais de 60 dias é cobrado direto do saldo.
+- Quem era demitido com muita experiência voltava ao mercado como diretor.
+- O botão de tela inicial do celular ficava espremido no computador.
+
+## 4.0.0 (31/12/2026)
+
+### Novo
+- **Tempo em minutos.** Cada atividade tem duração, e várias deixam escolher quanto. Antes de confirmar, você vê a hora em que termina, o custo, os efeitos e o compromisso que atropela. Há deslocamento, horário de funcionamento, madrugada e sono atrasado.
+- **Rotina com liberdade.** Na hora de sair dá para ir, avisar, inventar uma desculpa, faltar ou continuar. O expediente tem ritmo, almoço e pausas para escolher.
+- **16 histórias ramificadas**, com 3 a 5 por partida, e memória: o que você fez volta como evento, fala e explicação.
+- **Missões do dia**, resumo ao acordar, retrospectiva ao dormir e "O que fazer agora?".
+- **Quatro semanas** com clima próprio, e seis atividades que se liberam no caminho.
+- **O cenário virou o menu.** Toque nos móveis, no chão, na porta e nas pessoas. O personagem anda, faz a pose e o relógio corre. Dá para pular.
+- **Pessoas com rotina.** Elas chegam, circulam, conversam e vão embora. São 166 falas que mudam com a intimidade e com o que aconteceu.
+- **Banheiro**, 17 atividades novas, rotinas rápidas e troca de visual durante a partida.
+- 12 eventos que só acontecem por causa de algo que você fez.
+
+### Mudou
+- **Tela nova**, pensada primeiro para o celular em pé, com versão própria para o computador. A página não rola mais durante o jogo.
+- **Mais desafio.** Repetir a mesma coisa rende menos, quem está bem ganha menos, e as contas do Normal, do Difícil e do Caótico subiram.
+- Tutorial refeito, com 29 passos.
+- As mensagens não usam mais emojis do sistema.
+
+### Compatibilidade
+- Saves passam para a versão 7 sozinhos, e o original fica guardado. Partidas em andamento ganham histórias novas e continuam na hora do período em que estavam.
+
 ## 3.2.0 (31/12/2026)
 
 ### Novo

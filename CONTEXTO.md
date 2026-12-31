@@ -27,6 +27,12 @@ Jogo de navegador em pixel art, de Manuela Mariano, desenvolvido com auxílio de
 17. "Ver atividades" só navega. Nenhuma janela de emoção executa ou gasta algo.
 18. A partida acaba no dia 30. Os valores `vida` e `realidade` de `mode` só existem para abrir partidas antigas.
 
+19. O tempo é `state.minute`, um inteiro que pode passar de 1440. Só `setClock` mexe nele, e `state.period` é um resumo ([por quê](docs/decisoes/002-tempo-em-minutos.md)).
+20. Histórias, missões e presença usam sorteios próprios, calculados da seed. Não consomem o sorteio dos eventos ([por quê](docs/decisoes/003-historias-e-missoes.md)).
+21. "Ir até lá", sugestões e dicas só navegam. Nada gasta tempo ou dinheiro sem o botão de confirmar.
+22. Ganho de felicidade, vida social e alívio do estresse passam por `settle`, em `js/effects.js`. Não crie outro desconto por cima.
+23. A tela de jogo nunca rola a página. O desenho do quarto usa a altura livre, e botão tem no mínimo 36 px ([por quê](docs/decisoes/004-tela-de-jogo.md)).
+
 ## Onde mexer
 
 | Quero mudar | Arquivo |
@@ -34,6 +40,13 @@ Jogo de navegador em pixel art, de Manuela Mariano, desenvolvido com auxílio de
 | Eventos, conversas, perguntas, itens, conquistas | `data/*.json` |
 | Escalas, turnos, benefícios, níveis, comportamentos | `data/jobs.json` |
 | Contas, dificuldades e limites | `data/config.json` |
+| Duração, horários, deslocamento e sono | `minutes` em `data/activities.json`, `travel` e `hours` em `data/config.json` / `js/routine.js` |
+| Hora de sair, atraso e expediente | `js/duty.js`, `js/shift.js` |
+| Histórias: textos e caminhos / regras | `data/stories.json` / `js/stories.js` |
+| Missões e sugestões | `data/missions.json` / `js/missions.js`, `js/advisor.js` |
+| Falas cara a cara / quem está onde | `data/talks.json` / `js/talk.js`, `js/presence.js` |
+| Rotinas rápidas | `js/quickRoutines.js` |
+| Barra, gavetas, painéis e telas do dia | `js/hud.js`, `js/sheets.js`, `js/panels.js`, `js/dayScreens.js`, `css/game.css` |
 | Dias de trabalho e agenda | `js/calendar.js` |
 | Vagas, entrevistas, promoção e demissão | `js/career.js` |
 | Salário, vales e dívidas | `js/economy.js` |
@@ -48,6 +61,13 @@ Jogo de navegador em pixel art, de Manuela Mariano, desenvolvido com auxílio de
 | Gente nova: textos e lugar / regras | `meet` em `data/npcs.json` / `js/meet.js` |
 | Aplicativo de empregos | `js/trampoja.js` |
 | Nomes, tratamento e vida amorosa | `js/people.js`, `js/peopleEditor.js` |
+| Modo Vida: virada do mês e do dia | `js/vida.js`, estado em `js/vidaState.js` |
+| Traços, boatos, vida dos outros | `data/traits.json` / `js/traits.js`, `js/fame.js`, `data/lives.json` / `js/npcLife.js` |
+| Investimento, financiamento, acordo / moradia | `js/wealth.js` / `js/home.js` |
+| Sonhos, cursos, viagens, datas | `data/dreams.json`, `data/courses.json`, `data/trips.json`, `data/calendar.json` |
+| Repetição de eventos | `js/director.js` |
+| Frases dos objetos | `js/context.js` |
+| Telas do Modo Vida | `js/lifeApp.js`, `js/futureTab.js`, `js/feedApp.js` |
 | Passos do tutorial | `js/tutorial.js`, `js/training.js` |
 | Respostas da ajuda | `data/help.json` |
 | Dicas de contexto | `js/tips.js` |
@@ -60,8 +80,9 @@ Jogo de navegador em pixel art, de Manuela Mariano, desenvolvido com auxílio de
 ```bash
 npm test
 npm run simular -- 2
+node tools/simular-vida.mjs todos 12
 npm install && npm run build
-python3 tests/navegador.py    # com npm start em outro terminal; CHROMIUM=caminho usa um navegador já instalado; "social antigas" no fim roda só essas partes
+npm install --no-save playwright-core && node tests/navegador.mjs   # CHROMIUM=caminho usa um navegador já instalado; nomes no fim rodam só essas partes
 ```
 
 O simulador regrava `docs/simulacao.md`. O `clt-simulator-jogar.html` só muda depois do `build`.
@@ -72,4 +93,6 @@ O par não é uma pessoa fixa. Em eventos, mensagens e convites de amor, use `{p
 
 ## Estado atual
 
-Versão 3.2.0, com save na versão 6, completa e testada. Os pontos em aberto estão no fim de [docs/TESTES.md](docs/TESTES.md).
+Versão 5.0.0, com save na versão 8, em teste pela Manuela. O que falta e o que se sabe que ainda não está bom fica em [PROGRESSO.md](PROGRESSO.md).
+
+Nada do Modo Vida vale no primeiro mês: tudo confere `state.vida.on`, que liga na primeira virada. O motor do Modo Vida está em [docs/MODO-VIDA.md](docs/MODO-VIDA.md).

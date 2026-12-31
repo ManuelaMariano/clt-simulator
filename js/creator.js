@@ -113,7 +113,7 @@ export function showCreator(ui, slot) {
       workSection(),
       socialSection(social, cards),
       el('section', { data: { part: 'personality' } }, el('h2', {}, 'Personalidade'), cards(pick.personality, (id) => { pick.personality = id; }, Object.entries(config.personalities).map(([id, p]) => [id, p.name, p.good.startsWith('+') ? p.good : `+ ${p.good}`, `- ${p.bad}`]), 'personality')),
-      el('section', {}, el('h2', {}, 'Moradia'), cards(pick.housing, (id) => { pick.housing = id; }, Object.entries(config.housing).map(([id, h]) => [id, h.name, h.desc]), 'housing'),
+      el('section', {}, el('h2', {}, 'Moradia'), cards(pick.housing, (id) => { pick.housing = id; }, Object.entries(config.housing).filter(([, h]) => h.start).map(([id, h]) => [id, h.name, h.desc]), 'housing'),
         check('Estudar na faculdade, com aulas e avaliações', pick.study, (on) => { pick.study = on; }), check('Começar com plano na academia', pick.gym, (on) => { pick.gym = on; })),
       el('section', {}, el('h2', {}, 'Dificuldade'), cards(pick.difficulty, (id) => { pick.difficulty = id; }, Object.entries(config.difficulties).map(([id, d]) => [id, `${d.name}: ${d.tag}`, d.desc]), 'difficulty'),
         el('details', {}, el('summary', {}, 'Repetir uma partida com seed'), el('label', { class: 'field' }, 'Seed (opcional)', el('input', { type: 'text', maxLength: 40, value: pick.seed, placeholder: 'Deixe vazio para sortear', onInput: (e) => { pick.seed = e.target.value; } })))),

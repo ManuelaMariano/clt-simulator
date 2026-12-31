@@ -1,12 +1,12 @@
 [
-  {"id":"g0","name":"Aplicar prova de concurso","payCents":9000,"effects":{"energy":-14,"stress":4}},
-  {"id":"g1","name":"Passear com cachorros do bairro","payCents":5500,"effects":{"energy":-12,"health":4,"happiness":10}},
-  {"id":"g2","name":"Montar móvel do vizinho","payCents":7000,"effects":{"energy":-18,"happiness":2}},
-  {"id":"g3","name":"Digitar notas de um cartório","payCents":8000,"effects":{"energy":-12,"stress":6,"xp":3}},
-  {"id":"g4","name":"Ser figurante em comercial","payCents":9500,"effects":{"energy":-14,"happiness":6}},
-  {"id":"g5","name":"Garçom em casamento","payCents":11000,"effects":{"energy":-24,"stress":6,"hunger":-20}},
-  {"id":"g6","name":"Aula particular de reforço","payCents":8500,"effects":{"energy":-12,"knowledge":4,"xp":4}},
-  {"id":"g7","name":"Entregar panfletos","payCents":5000,"effects":{"energy":-16,"health":2}},
-  {"id":"g8","name":"Testar um aplicativo","payCents":4500,"effects":{"energy":-6,"xp":5}},
-  {"id":"g9","name":"Editar vídeo de aniversário","payCents":7500,"effects":{"energy":-12,"xp":5,"stress":3}}
+  {"id":"g0","name":"Aplicar prova de concurso","payCents":9000,"effects":{"energy":-14,"stress":4},"minutes":240},
+  {"id":"g1","name":"Passear com cachorros do bairro","payCents":5500,"effects":{"energy":-12,"health":4,"happiness":10},"minutes":90},
+  {"id":"g2","name":"Montar móvel do vizinho","payCents":7000,"effects":{"energy":-18,"happiness":2},"minutes":150},
+  {"id":"g3","name":"Digitar notas de um cartório","payCents":8000,"effects":{"energy":-12,"stress":6,"xp":3},"minutes":120},
+  {"id":"g4","name":"Ser figurante em comercial","payCents":9500,"effects":{"energy":-14,"happiness":6},"minutes":180},
+  {"id":"g5","name":"Garçom em casamento","payCents":11000,"effects":{"energy":-24,"stress":6,"hunger":-20},"minutes":300},
+  {"id":"g6","name":"Aula particular de reforço","payCents":8500,"effects":{"energy":-12,"knowledge":4,"xp":4},"minutes":90},
+  {"id":"g7","name":"Entregar panfletos","payCents":5000,"effects":{"energy":-16,"health":2},"minutes":150},
+  {"id":"g8","name":"Testar um aplicativo","payCents":4500,"effects":{"energy":-6,"xp":5},"minutes":60},
+  {"id":"g9","name":"Editar vídeo de aniversário","payCents":7500,"effects":{"energy":-12,"xp":5,"stress":3},"minutes":120}
 ]

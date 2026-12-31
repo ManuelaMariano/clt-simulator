@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { data, newGame, clearPending, goToDay, legacyNextMonth } from './util.mjs';
+import { data, newGame, clearPending, goToDay, legacyNextMonth, at, idleDay } from './util.mjs';
 import * as eco from '../js/economy.js';
 import { ATTRIBUTES, updateAttributes } from '../js/gameState.js';
 import { RULES } from '../js/achievements.js';
 import { ENDINGS, endingOf } from '../js/endings.js';
-import { eligibleEvents, meetsConditions, resolveChoice } from '../js/events.js';
+import { eligibleEvents, meetsConditions, eventFor, resolveChoice, castWho } from '../js/events.js';
 import { SaveSystem } from '../js/saveSystem.js';
 import { extraLimit } from '../js/activities.js';
 
@@ -164,7 +164,7 @@ test('trabalhos extras dividem o mesmo limite diário e semanal', () => {
     if (g.state.day > 7) break;
     g.state.attrs.energy = 100;
     if (g.perform('freelance').ok) done++;
-    else { if (g.doGig(g.state.gigs[0]).ok) done++; else g.perform('nada'); }
+    else { if (g.doGig(g.state.gigs[0]).ok) done++; else idleDay(g); }
   }
   assert.equal(done, data.config.extrasPerWeek);
   assert.equal(typeof extraLimit(g.state, data), 'string');
@@ -173,7 +173,9 @@ test('trabalhos extras dividem o mesmo limite diário e semanal', () => {
 test('faltar ao trabalho custa reputação e dinheiro', () => {
   const g = newGame();
   const rep = g.state.attrs.reputation;
-  g.perform('cochilar');
+  g.perform('cochilar', { minutes: 90 }); assert.equal(g.currentEvent().id, 'hora_do_trabalho'); assert.equal(g.choose(4).ok, true);
+  assert.equal(g.state.stats.absences, 0);
+  g.waitUntil(540); clearPending(g); g.waitUntil(620);
   assert.equal(g.state.stats.absences, 1);
   assert.ok(g.state.attrs.reputation < rep);
   assert.ok(g.state.ledger.some((l) => l.category === 'faltas'));
@@ -184,7 +186,8 @@ test('a prévia é igual ao efeito aplicado', () => {
     const g = newGame({ personality, difficulty: 'normal' });
     Object.assign(g.state.attrs, { energy: 60, happiness: 40, health: 50, hunger: 90, stress: 50, knowledge: 30, social: 40 });
     g.state.moneyCents = 900000;
-    g.state.period = act.when?.[0] ?? 0;
+    const from = act.student ? 1140 : act.job ? 440 : Math.max(420, act.from ?? 0, data.config.hours[act.place]?.[0] ?? 0);
+    at(g.state, from); g.state.eventsToday = 99;
     const row = g.activities().find((a) => a.act.id === act.id);
     if (!row.ok) continue;
     const res = g.perform(act.id);
@@ -210,7 +213,7 @@ test('eventos: 60 ou mais, ids únicos, referências válidas e sempre com saíd
   const flat = [...data.events.flatMap((e) => e.choices.flatMap((c) => (c.risk ? c.outcomes : [c]))), ...data.chats.flatMap((c) => c.replies)];
   for (const { effects } of flat) {
     for (const s of effects.schedule ?? []) assert.ok(data.events.some((e) => e.id === s.event), s.event);
-    for (const id of Object.keys(effects.affinity ?? {})) assert.ok(id === 'par' || data.npcs.some((n) => n.id === id), id);
+    for (const id of Object.keys(effects.affinity ?? {})) assert.ok(id === 'par' || id === 'quem' || data.npcs.some((n) => n.id === id), id);
     if (effects.item) assert.ok(data.items.some((i) => i.id === effects.item));
   }
   for (const event of data.events) {
@@ -226,7 +229,7 @@ test('todas as opções de todos os eventos funcionam', () => {
   for (const event of data.events) event.choices.forEach((_, i) => {
     const g = newGame();
     g.state.moneyCents = 1_000_000;
-    const res = resolveChoice(g.state, data, event, i);
+    const res = resolveChoice(g.state, data, castWho(eventFor(g.state, event, data), 'rafa'), i);
     assert.equal(res.ok, true, event.id);
     assert.ok(res.result.length > 3);
   });
@@ -380,7 +383,7 @@ test('o segundo mês mantém dinheiro e cobra as parcelas', () => {
 });
 
 test('todo lugar tem pelo menos uma atividade', () => {
-  const places = ['quarto', 'cozinha', 'sala', 'escritorio', 'faculdade', 'academia', 'supermercado', 'shopping', 'barzinho', 'balada', 'ponto', 'praca'];
+  const places = ['quarto', 'banheiro', 'cozinha', 'sala', 'escritorio', 'faculdade', 'academia', 'supermercado', 'shopping', 'barzinho', 'balada', 'ponto', 'praca'];
   for (const p of places) assert.ok(data.activities.some((a) => a.place === p), p);
   for (const a of data.activities) assert.ok(places.includes(a.place), a.id);
 });

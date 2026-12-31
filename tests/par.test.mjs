@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { data, newGame, goToDay } from './util.mjs';
+import { data, newGame, goToDay, at } from './util.mjs';
 import { Game } from '../js/gameEngine.js';
 import { SAVE_VERSION } from '../js/gameState.js';
 import { SaveSystem, validateState } from '../js/saveSystem.js';
@@ -61,9 +61,9 @@ test('paquerar e pedir têm limite, e um não custa pouco', () => {
 
 test('terminar desmarca o que era a dois e guarda o nome certo no histórico', () => {
   const g = newGame({ seed: 'fim', social: { love: 'namorando' } }); const ex = g.state.social.with; const name = g.person(ex).name;
-  g.state.period = 1; g.state.pending = [{ id: 'par_convite' }]; g.choose(1); g.state.period = 1;
+  at(g.state, 840); g.state.pending = [{ id: 'par_convite' }]; g.choose(1); at(g.state, 840);
   const title = g.state.stats.decisions.at(-1).title; assert.ok(!title.includes('{par'));
-  g.state.invites.inbox = [{ id: 'c_encontro_luna', on: 4, period: 2, cheap: false, tried: false, moved: false }]; g.state.invites.plans = [{ id: 'c_feirinha_luna', on: 6, period: 1, cheap: false, guest: null, asked: [] }]; g.state.chat.inbox = [{ id: 'luna_oi', month: 1, day: 1 }]; g.state.scheduled = [{ event: 'par_remarcado', on: 5 }]; g.state.pending = [];
+  g.state.invites.inbox = [{ id: 'c_encontro_luna', on: 4, at: 1200, cheap: false, tried: false, moved: false }]; g.state.invites.plans = [{ id: 'c_feirinha_luna', on: 6, at: 840, cheap: false, guest: null, asked: [] }]; g.state.chat.inbox = [{ id: 'luna_oi', month: 1, day: 1 }]; g.state.scheduled = [{ event: 'par_remarcado', on: 5 }]; g.state.pending = [];
   assert.equal(g.interact(ex, 'amizade').ok, true);
   assert.deepEqual([g.state.invites.inbox, g.state.invites.plans, g.state.chat.inbox, g.state.scheduled], [[], [], [], []]);
   assert.ok(g.say(title).includes(name)); assert.ok(g.state.npcs[ex].history.every((h) => !h.text.includes('{par')));
@@ -101,7 +101,7 @@ test('partidas reais da versão 5 migram, e a Luna continua com quem já jogava'
     const res = new SaveSystem(data, store).load(1); assert.equal(res.ok, true, `${f}: ${res.reason}`); const s = res.state; assert.equal(s.version, SAVE_VERSION);
     assert.equal(personOf(s, data, 'luna').name, old.people.luna?.name ?? 'Luna');
     const want = ['namorando', 'casado', 'complicado'].includes(old.social.love) || (old.social.love === 'solteiro' && old.npcs.luna.affinity >= 40) ? 'luna' : null; assert.equal(s.social.with, want, f);
-    for (const k of ['npcs', 'invites', 'pending', 'moneyCents', 'attrs', 'gender', 'flags']) assert.deepEqual(s[k], old[k], `${f}: ${k}`);
+    for (const k of ['npcs', 'pending', 'moneyCents', 'attrs', 'gender', 'flags']) assert.deepEqual(s[k], old[k], `${f}: ${k}`);
     for (const id of data.npcs.filter((n) => n.meet && n.id !== 'luna').map((n) => n.id)) assert.ok(personOf(s, data, id).name);
     const g = new Game(data, s); goToDay(g, 31); assert.equal(g.state.finished, true, f); assert.deepEqual(validateState(json(g.state), data), [], f);
   }

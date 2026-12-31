@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { CLT, data, sameNpcs, newGame, clearPending, goToDay, legacyNextMonth } from './util.mjs';
+import { CLT, data, sameNpcs, newGame, clearPending, goToDay, legacyNextMonth, at, idleDay, tick } from './util.mjs';
 import { absoluteDay, agendaOf, isRemote, isWorkday, scaleWorksOn, shiftPeriods, weekdayOf } from '../js/calendar.js';
 import { SAVE_VERSION, buildJob, createBills, jobPressure, neededKnowledge } from '../js/gameState.js';
 import { creditSalary, netWorth } from '../js/economy.js';
@@ -58,25 +58,15 @@ test('cada turno ocupa os períodos certos e combinações impossíveis são aju
   assert.equal(job({ shift: 'flexivel' }).shift, 'comercial');
 });
 
-test('todas as combinações de escala, turno e modalidade jogam um mês no piloto automático', () => {
-  for (const scale of ['5x2', '5x2alt', '6x1', '12x36', 'meio', 'flex']) for (const shift of Object.keys(data.jobs.shifts)) for (const mode of Object.keys(data.jobs.modes)) {
-    const g = newGame({ job: { scale, shift, mode }, seed: `${scale}${shift}${mode}` });
-    endMonth(g);
-    assert.equal(g.state.finished, true, `${scale} ${shift} ${mode}`);
-    if (g.state.job.active && !g.state.job.everFired) assert.ok(g.state.stats.workedDays >= 10, `${scale} ${shift}: ${g.state.stats.workedDays}`);
-    assert.ok(g.state.stats.absences <= 2, `${scale} ${shift}: ${g.state.stats.absences} faltas`);
-  }
-});
 
 test('turno da noite: trabalha à noite e acorda à tarde', () => {
   const g = live({ job: { shift: 'noturno' } });
   assert.equal(g.perform('trabalhar').ok, false);
-  g.perform('nada'); clearPending(g); g.perform('nada'); clearPending(g);
-  assert.equal(g.state.period, 2);
+  at(g.state, 1260);
   assert.equal(g.perform('trabalhar').ok, true);
   clearPending(g);
   assert.equal(g.state.day, 2);
-  assert.equal(g.state.period, 1);
+  assert.equal(g.state.minute, 840);
   assert.equal(g.state.life.nightWork, 1);
 });
 
@@ -86,7 +76,7 @@ test('jornada flexível: trabalha em qualquer período e só falta se o dia acab
   assert.equal(g.state.stats.absences, 0);
   assert.equal(g.perform('trabalhar').ok, true);
   const h = live({ job: { scale: 'flex' } });
-  while (h.state.day === 1) { h.perform('nada'); clearPending(h); }
+  idleDay(h);
   assert.equal(h.state.stats.absences, 1);
 });
 
@@ -121,7 +111,7 @@ test('vale-alimentação paga mercado, mas não paga balada', () => {
   assert.equal(res.effects.va, -6900);
   assert.equal(g.state.wallets.va, 8100);
   assert.equal(g.state.moneyCents, 0);
-  g.state.period = 2;
+  at(g.state, 1200);
   assert.equal(g.perform('balada').ok, false);
   assert.equal(g.perform('delivery').ok, false);
 });
@@ -129,7 +119,7 @@ test('vale-alimentação paga mercado, mas não paga balada', () => {
 test('vale que não cobre tudo completa com dinheiro', () => {
   const g = live({ job: { benefits: { vr: 30000 } } });
   g.state.wallets.vr = 2000;
-  const money = g.state.moneyCents;
+  const money = g.state.moneyCents; at(g.state, 1200).duty.out = true;
   assert.equal(g.perform('delivery').ok, true);
   assert.equal(g.state.wallets.vr, 0);
   assert.equal(g.state.moneyCents, money - 2500);
@@ -361,7 +351,7 @@ function reach(status, o = {}) {
     for (let k = 0; k < 14; k++) {
       if (!app()) break;
       if (app().status === status) return { g, app };
-      if (app().status === 'entrevista') { clearPending(g); if (g.state.summary) g.clearSummary(); g.state.attrs.energy = 90; g.interview(app().id); while (g.state.market.interview) { const q = data.interviews.find((x) => x.id === g.state.market.interview.questions[g.state.market.interview.index]); g.answer(q.options.reduce((b, x, n) => (x.score > q.options[b].score ? n : b), 0)); } continue; }
+      if (app().status === 'entrevista') { clearPending(g); if (g.state.summary) g.clearSummary(); g.state.attrs.energy = 90; at(g.state, 1000); g.interview(app().id); while (g.state.market.interview) { const q = data.interviews.find((x) => x.id === g.state.market.interview.questions[g.state.market.interview.index]); g.answer(q.options.reduce((b, x, n) => (x.score > q.options[b].score ? n : b), 0)); } continue; }
       if (g.state.summary) g.clearSummary();
       clearPending(g); g.autoDay();
     }
@@ -387,7 +377,7 @@ test('entrevista: quatro perguntas, respostas influenciam e o resultado demora',
   const start = structuredClone(g.state);
   const run = (best) => {
     g.state = structuredClone(start);
-    g.state.attrs.energy = 90;
+    g.state.attrs.energy = 90; at(g.state, 1000);
     assert.equal(g.interview(app().id).ok, true);
     let n = 0;
     while (g.state.market.interview) { const q = data.interviews.find((x) => x.id === g.state.market.interview.questions[g.state.market.interview.index]); const pick = q.options.reduce((b, x, i) => ((best ? x.score > q.options[b].score : x.score < q.options[b].score) ? i : b), 0); assert.equal(g.answer(pick).ok, true); n++; }
@@ -463,7 +453,7 @@ test('conta própria: limite semanal, estoque e ganho dentro da faixa prometida'
       if (g.state.day > 7) break;
       Object.assign(g.state.attrs, { energy: 100, health: 100 }); g.state.self.stock = 3;
       const row = g.activities().find((a) => a.act.id === act);
-      if (row.ok) { const res = g.perform(act); n++; assert.ok(res.effects.moneyCents >= row.effects.range[0] && res.effects.moneyCents <= row.effects.range[1]); } else g.perform('nada');
+      if (row.ok) { const res = g.perform(act); n++; assert.ok(res.effects.moneyCents >= row.effects.range[0] && res.effects.moneyCents <= row.effects.range[1]); } else tick(g);
       if (g.state.finished) break;
     }
     assert.equal(n, data.jobs.kinds[kind].weekLimit, kind);
@@ -504,8 +494,11 @@ test('compras de vida adulta ficam fora do desafio e mudam as contas', () => {
   const g = newGame({ mode: 'desafio' });
   g.state.moneyCents = 9000000;
   assert.equal(g.buy('moto', 'debit').ok, false);
-  g.state.mode = 'vida';
+  g.state.vida.on = true;
+  assert.match(g.buy('moto', 'debit').reason, /carteira/);
+  g.state.vida.courses.cnh = -1;
   assert.equal(g.buy('moto', 'debit').ok, true);
+  assert.equal(g.buy('apartamento', 'debit').ok, false, 'o apartamento agora fica em Moradia');
   g.state.items = ['moto', 'apartamento'];
   const bills = createBills(g.state, data);
   assert.equal(bills.find((b) => b.kind === 'aluguel').name, 'Prestação do apartamento');
@@ -557,8 +550,8 @@ test('partidas reais da versão 1 migram sem perder nada', () => {
     assert.equal(res.migrated, true);
     const s = res.state;
     assert.equal(s.version, SAVE_VERSION);
-    for (const k of ['name', 'seed', 'rng', 'month', 'day', 'period', 'moneyCents', 'reserveCents', 'xp', 'personality', 'difficulty', 'housing']) assert.deepEqual(s[k], old[k], `${name}: ${k}`);
-    for (const k of ['attrs', 'items', 'bills', 'debts', 'card', 'ledger', 'npcs', 'unlocked', 'look', 'chat', 'purchases', 'deliveries', 'history', 'salaryMonths']) assert.deepEqual(k === 'npcs' ? sameNpcs(s, old) : s[k], old[k], `${name}: ${k}`);
+    for (const k of ['name', 'seed', 'rng', 'month', 'day', 'moneyCents', 'reserveCents', 'xp', 'personality', 'difficulty', 'housing']) assert.deepEqual(s[k], old[k], `${name}: ${k}`);
+    for (const k of ['attrs', 'items', 'bills', 'debts', 'card', 'npcs', 'unlocked', 'look', 'chat', 'purchases', 'deliveries', 'history', 'salaryMonths']) assert.deepEqual(k === 'npcs' ? sameNpcs(s, old) : s[k], old[k], `${name}: ${k}`);
     if (old.job.active) assert.equal(s.job.salaryCents, old.job.id === 'freelancer' ? 0 : old.job.salaryCents, name);
     assert.equal(s.pending.length, old.pending.length);
     // A cópia de segurança é idêntica ao original

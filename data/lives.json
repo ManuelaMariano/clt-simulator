@@ -1,0 +1,1059 @@
+[
+ {
+  "id": "emprego_novo",
+  "kind": "trabalho",
+  "weight": 1.4,
+  "not": [
+   "mae",
+   "chefe",
+   "kaue"
+  ],
+  "steps": {
+   "inicio": {
+    "text": "{quem} anda mandando currículo escondido. Pediu segredo, no grupo errado.",
+    "go": [
+     {
+      "to": "passou",
+      "after": [
+       8,
+       16
+      ],
+      "weight": 3
+     },
+     {
+      "to": "nao",
+      "after": [
+       8,
+       16
+      ],
+      "weight": 2
+     }
+    ]
+   },
+   "passou": {
+    "text": "{quem} conseguiu um emprego novo e já reclama do ar-condicionado de lá.",
+    "post": "Primeiro dia na firma nova! O crachá ficou com cara de foto de procurado.",
+    "set": {
+     "job": "analista em uma firma nova",
+     "mood": "animação de crachá novo"
+    },
+    "event": "v_npc_emprego",
+    "go": [
+     {
+      "to": "gostou",
+      "after": [
+       30,
+       50
+      ],
+      "weight": 2
+     },
+     {
+      "to": "odiou",
+      "after": [
+       30,
+       50
+      ],
+      "weight": 1
+     }
+    ]
+   },
+   "nao": {
+    "text": "{quem} não passou na vaga. A empresa escolheu \"um perfil mais aderente\".",
+    "post": "Seguimos. O perfil aderente que lute.",
+    "tone": "ruim",
+    "set": {
+     "mood": "meio pra baixo"
+    }
+   },
+   "gostou": {
+    "text": "{quem} passou da experiência na firma nova e agora fala \"alinhamento\" até no churrasco.",
+    "post": "Três meses de casa. Já sei onde fica o café bom.",
+    "set": {
+     "mood": "de boa"
+    }
+   },
+   "odiou": {
+    "text": "{quem} descobriu que a firma nova é igual à velha, só que com pufe.",
+    "post": "O pufe não paga a hora extra.",
+    "tone": "ruim",
+    "set": {
+     "mood": "saudade do emprego antigo"
+    }
+   }
+  }
+ },
+ {
+  "id": "odiava_a_firma",
+  "kind": "trabalho",
+  "weight": 1.2,
+  "who": [
+   "duda"
+  ],
+  "steps": {
+   "inicio": {
+    "text": "{quem} passou a semana dizendo que odeia a empresa. Com planilha de motivos.",
+    "go": [
+     {
+      "to": "gerente",
+      "after": [
+       14,
+       25
+      ],
+      "weight": 1
+     }
+    ]
+   },
+   "gerente": {
+    "text": "{quem}, que odiava a empresa, virou coordenação. Já disse \"vestir a camisa\" duas vezes.",
+    "post": "Novo desafio profissional! Gratidão pela confiança. (Quem riu foi anotado.)",
+    "set": {
+     "job": "coordenação na sua firma",
+     "mood": "falando em sinergia"
+    },
+    "event": "v_duda_gerente",
+    "go": [
+     {
+      "to": "normal",
+      "after": [
+       40,
+       60
+      ],
+      "weight": 2
+     },
+     {
+      "to": "caiu",
+      "after": [
+       40,
+       60
+      ],
+      "weight": 1
+     }
+    ]
+   },
+   "normal": {
+    "text": "{quem} voltou a reclamar da empresa, agora com sala própria.",
+    "post": "Liderar é servir. Principalmente café.",
+    "set": {
+     "mood": "cansaço de chefia"
+    }
+   },
+   "caiu": {
+    "text": "{quem} pediu para sair da coordenação: \"eu era feliz e batia ponto\".",
+    "post": "Dei um passo para trás e dormi oito horas.",
+    "set": {
+     "job": "analista na sua firma",
+     "mood": "alívio puro"
+    }
+   }
+  }
+ },
+ {
+  "id": "namoro",
+  "kind": "amor",
+  "weight": 1.6,
+  "love": false,
+  "pair": true,
+  "steps": {
+   "inicio": {
+    "text": "{quem} e {outro} foram vistos dividindo uma porção de fritas. Dividindo mesmo, sem contar.",
+    "go": [
+     {
+      "to": "oficial",
+      "after": [
+       10,
+       20
+      ],
+      "weight": 3
+     },
+     {
+      "to": "nada",
+      "after": [
+       10,
+       20
+      ],
+      "weight": 2
+     }
+    ]
+   },
+   "oficial": {
+    "text": "{quem} e {outro} estão namorando. O grupo descobriu pela foto de perfil.",
+    "post": "Achei quem divide a conta e a batata.",
+    "set": {
+     "love": true,
+     "mood": "com o coração ocupado"
+    },
+    "event": "v_npc_casal",
+    "go": [
+     {
+      "to": "firme",
+      "after": [
+       60,
+       110
+      ],
+      "weight": 3
+     },
+     {
+      "to": "fim",
+      "after": [
+       50,
+       100
+      ],
+      "weight": 2
+     }
+    ]
+   },
+   "nada": {
+    "text": "{quem} e {outro} combinaram de \"ver no que dá\". Não deu.",
+    "post": "Solteirice é um estado de espírito e de geladeira.",
+    "tone": "ruim",
+    "set": {
+     "mood": "fingindo que tá tudo bem"
+    }
+   },
+   "firme": {
+    "text": "{quem} e {outro} fizeram aniversário de namoro e discutiram sobre o restaurante.",
+    "post": "Um ano contando os meses como se fosse bebê.",
+    "set": {
+     "mood": "fase boa"
+    },
+    "go": [
+     {
+      "to": "casam",
+      "after": [
+       80,
+       140
+      ],
+      "weight": 2
+     },
+     {
+      "to": "fim",
+      "after": [
+       80,
+       140
+      ],
+      "weight": 1
+     }
+    ]
+   },
+   "casam": {
+    "text": "{quem} e {outro} vão morar juntos. Já brigaram pelo lado da cama.",
+    "post": "Mudança feita! Se alguém tiver um sofá, eu aceito.",
+    "event": "v_npc_casamento",
+    "set": {
+     "mood": "vida de casal"
+    }
+   },
+   "fim": {
+    "text": "{quem} e {outro} terminaram. O grupo do ZapZap está em silêncio diplomático.",
+    "post": "Nem sempre o que começa com fritas termina em sobremesa.",
+    "tone": "ruim",
+    "set": {
+     "love": false,
+     "mood": "coração em obras"
+    },
+    "event": "v_npc_termino"
+   }
+  }
+ },
+ {
+  "id": "mudou_cidade",
+  "kind": "mudanca",
+  "weight": 0.7,
+  "not": [
+   "mae",
+   "chefe",
+   "duda"
+  ],
+  "affinity": [
+   45,
+   100
+  ],
+  "steps": {
+   "inicio": {
+    "text": "{quem} recebeu uma proposta em outra cidade e ainda não contou para quase ninguém.",
+    "go": [
+     {
+      "to": "foi",
+      "after": [
+       12,
+       20
+      ],
+      "weight": 3
+     },
+     {
+      "to": "ficou",
+      "after": [
+       12,
+       20
+      ],
+      "weight": 2
+     }
+    ]
+   },
+   "foi": {
+    "text": "{quem} se mudou de cidade. Deixou uma planta com você e três dívidas simbólicas.",
+    "post": "Cidade nova, CEP novo, mesma pessoa perdida no ônibus.",
+    "set": {
+     "away": "outra cidade",
+     "mood": "saudade de casa"
+    },
+    "event": "v_npc_mudou",
+    "go": [
+     {
+      "to": "volta",
+      "after": [
+       90,
+       170
+      ],
+      "weight": 1
+     }
+    ]
+   },
+   "ficou": {
+    "text": "{quem} recusou a proposta em outra cidade. \"Lá não tem pastel de feira\", disse.",
+    "post": "Pensei muito e escolhi o pastel.",
+    "set": {
+     "mood": "em paz com a escolha"
+    }
+   },
+   "volta": {
+    "text": "{quem} voltou para a cidade, com sotaque novo e a mesma mochila.",
+    "post": "Voltei. Cadê todo mundo?",
+    "set": {
+     "away": null,
+     "mood": "feliz de voltar"
+    },
+    "event": "v_npc_voltou"
+   }
+  }
+ },
+ {
+  "id": "negocio",
+  "kind": "trabalho",
+  "weight": 1,
+  "not": [
+   "mae",
+   "chefe",
+   "kaue"
+  ],
+  "steps": {
+   "inicio": {
+    "text": "{quem} quer abrir um negócio. Tem nome, tem logo e não tem mais nada.",
+    "post": "Vem aí. (Não posso falar ainda. É brigadeiro.)",
+    "event": "v_npc_negocio",
+    "go": [
+     {
+      "to": "abriu",
+      "after": [
+       12,
+       22
+      ],
+      "weight": 1
+     }
+    ]
+   },
+   "abriu": {
+    "text": "{quem} abriu o negócio. Os três primeiros clientes foram parentes.",
+    "post": "Aceitamos PIX, cartão e elogio.",
+    "set": {
+     "job": "tocando o próprio negócio",
+     "goal": "pagar o aluguel do ponto",
+     "mood": "olheira de empreendedorismo"
+    },
+    "go": [
+     {
+      "to": "cresceu",
+      "after": [
+       40,
+       70
+      ],
+      "weight": 1
+     },
+     {
+      "to": "fechou",
+      "after": [
+       40,
+       70
+      ],
+      "weight": 1
+     }
+    ]
+   },
+   "cresceu": {
+    "text": "O negócio de {quem} deu certo. Contratou gente e aprendeu a palavra \"fluxo de caixa\".",
+    "post": "Primeiro mês no azul. Emoldurei o extrato.",
+    "set": {
+     "mood": "orgulho com nota fiscal"
+    }
+   },
+   "fechou": {
+    "text": "{quem} fechou o negócio e vendeu a fritadeira. Você provavelmente vai ouvir essa história de novo.",
+    "post": "Fracassei rápido, como manda o livro.",
+    "tone": "ruim",
+    "set": {
+     "job": null,
+     "mood": "recomeço"
+    }
+   }
+  }
+ },
+ {
+  "id": "estudar_de_novo",
+  "kind": "estudo",
+  "weight": 1,
+  "not": [
+   "mae",
+   "chefe",
+   "kaue"
+  ],
+  "steps": {
+   "inicio": {
+    "text": "{quem} se matriculou em um curso e comprou quatro canetas coloridas.",
+    "post": "Voltei a estudar! As canetas são lindas.",
+    "set": {
+     "goal": "terminar o curso"
+    },
+    "go": [
+     {
+      "to": "formou",
+      "after": [
+       60,
+       100
+      ],
+      "weight": 2
+     },
+     {
+      "to": "largou",
+      "after": [
+       30,
+       60
+      ],
+      "weight": 1
+     }
+    ]
+   },
+   "formou": {
+    "text": "{quem} terminou o curso. Usou uma das quatro canetas.",
+    "post": "Terminei! Alguém contrata?",
+    "set": {
+     "goal": "usar o diploma",
+     "mood": "orgulho"
+    }
+   },
+   "largou": {
+    "text": "{quem} trancou o curso \"por enquanto\". As canetas continuam lindas.",
+    "post": "Trancado não é desistido.",
+    "tone": "ruim"
+   }
+  }
+ },
+ {
+  "id": "kaue_formou",
+  "kind": "estudo",
+  "weight": 1.5,
+  "who": [
+   "kaue"
+  ],
+  "steps": {
+   "inicio": {
+    "text": "{quem} está fazendo o TCC. O tema mudou três vezes nesta semana.",
+    "post": "TCC é sigla para Tomei Café Chorando.",
+    "set": {
+     "mood": "pânico acadêmico"
+    },
+    "go": [
+     {
+      "to": "formou",
+      "after": [
+       35,
+       60
+      ],
+      "weight": 1
+     }
+    ]
+   },
+   "formou": {
+    "text": "{quem} se formou. A foto oficial saiu com um pedaço de papel na testa.",
+    "post": "FORMATURA! Quem me emprestou a beca, amanhã eu devolvo.",
+    "set": {
+     "job": "diploma novo, à procura de vaga",
+     "goal": "arrumar emprego na área",
+     "mood": "e agora?"
+    },
+    "event": "v_kaue_formou",
+    "go": [
+     {
+      "to": "emprego",
+      "after": [
+       25,
+       45
+      ],
+      "weight": 1
+     }
+    ]
+   },
+   "emprego": {
+    "text": "{quem} conseguiu emprego na área. A área é planilha.",
+    "post": "Vaga na área! Passei quatro anos estudando para copiar e colar com excelência.",
+    "set": {
+     "job": "júnior na área",
+     "goal": "sobreviver ao primeiro salário",
+     "mood": "primeiro crachá"
+    }
+   }
+  }
+ },
+ {
+  "id": "bicho",
+  "kind": "familia",
+  "weight": 1,
+  "steps": {
+   "inicio": {
+    "text": "{quem} adotou um gato que apareceu na garagem. O gato discorda da versão.",
+    "post": "Ele me escolheu. E escolheu o meu travesseiro.",
+    "set": {
+     "mood": "pai ou mãe de bicho"
+    }
+   }
+  },
+  "not": [
+   "chefe"
+  ]
+ },
+ {
+  "id": "saude",
+  "kind": "saude",
+  "weight": 0.9,
+  "not": [
+   "chefe"
+  ],
+  "steps": {
+   "inicio": {
+    "text": "{quem} foi parar no pronto-socorro com uma crise de estresse. Está bem, mas de repouso.",
+    "tone": "ruim",
+    "set": {
+     "mood": "de molho"
+    },
+    "event": "v_npc_doente",
+    "go": [
+     {
+      "to": "melhor",
+      "after": [
+       8,
+       14
+      ],
+      "weight": 1
+     }
+    ]
+   },
+   "melhor": {
+    "text": "{quem} melhorou e agora distribui conselhos sobre dormir cedo.",
+    "post": "Descansar não é luxo. É manutenção.",
+    "set": {
+     "mood": "recuperação"
+    }
+   }
+  }
+ },
+ {
+  "id": "corrida",
+  "kind": "vida",
+  "weight": 1,
+  "not": [
+   "mae",
+   "chefe"
+  ],
+  "steps": {
+   "inicio": {
+    "text": "{quem} começou a correr de manhã. Todo mundo sabe porque {quem:ele} conta.",
+    "post": "5 km. O relógio marcou 3, mas o coração marcou 5.",
+    "set": {
+     "goal": "correr 10 km"
+    },
+    "go": [
+     {
+      "to": "prova",
+      "after": [
+       30,
+       50
+      ],
+      "weight": 1
+     },
+     {
+      "to": "parou",
+      "after": [
+       14,
+       28
+      ],
+      "weight": 2
+     }
+    ]
+   },
+   "prova": {
+    "text": "{quem} correu 10 km e quer saber se você viu a medalha.",
+    "post": "A medalha pesa 80 gramas e está comigo no jantar.",
+    "set": {
+     "mood": "atleta de fim de semana"
+    }
+   },
+   "parou": {
+    "text": "{quem} parou de correr. O tênis agora vai à padaria.",
+    "post": "Descobri que gosto do tênis, não da corrida."
+   }
+  }
+ },
+ {
+  "id": "briga_dos_dois",
+  "kind": "amizade",
+  "weight": 1,
+  "not": [
+   "mae",
+   "chefe"
+  ],
+  "pair": true,
+  "steps": {
+   "inicio": {
+    "text": "{quem} e {outro} brigaram por causa de um áudio ouvido em viva-voz.",
+    "post": "Tem gente que não merece meu áudio de 4 minutos.",
+    "tone": "ruim",
+    "set": {
+     "mood": "remoendo"
+    },
+    "event": "v_npc_briga",
+    "go": [
+     {
+      "to": "paz",
+      "after": [
+       12,
+       22
+      ],
+      "weight": 3
+     },
+     {
+      "to": "gelo",
+      "after": [
+       12,
+       22
+      ],
+      "weight": 1
+     }
+    ]
+   },
+   "paz": {
+    "text": "{quem} e {outro} fizeram as pazes depois de um pastel. Ninguém lembra do áudio.",
+    "post": "Amizade é escolher o recheio que o outro gosta.",
+    "set": {
+     "mood": "de boa"
+    }
+   },
+   "gelo": {
+    "text": "{quem} e {outro} se cumprimentam \"de longe, com respeito\". É guerra.",
+    "post": "Paz interior e bloqueio temporário.",
+    "tone": "ruim",
+    "set": {
+     "mood": "exigente com amizade"
+    }
+   }
+  }
+ },
+ {
+  "id": "piramide",
+  "kind": "dinheiro",
+  "weight": 0.8,
+  "who": [
+   "rafa",
+   "kaue",
+   "bia"
+  ],
+  "steps": {
+   "inicio": {
+    "text": "{quem} entrou em um \"clube de renda extra\". Fala muito em triângulo, mas diz que não é pirâmide.",
+    "post": "Bom dia só para quem quer liberdade financeira. Me chama no privado.",
+    "event": "v_npc_piramide",
+    "go": [
+     {
+      "to": "caiu",
+      "after": [
+       16,
+       28
+      ],
+      "weight": 1
+     }
+    ]
+   },
+   "caiu": {
+    "text": "{quem} perdeu R$ 600 no clube de renda extra. O fundador mudou de país e de nome.",
+    "post": "Sem comentários sobre renda extra. Obrigado.",
+    "tone": "ruim",
+    "set": {
+     "mood": "desconfiança de tudo",
+     "goal": "recuperar R$ 600"
+    }
+   }
+  }
+ },
+ {
+  "id": "mae_app",
+  "kind": "familia",
+  "weight": 1.4,
+  "who": [
+   "mae"
+  ],
+  "steps": {
+   "inicio": {
+    "text": "{quem} aprendeu a fazer figurinhas no ZapZap. Você é o tema de onze.",
+    "post": "Meu bebê (31 fotos)",
+    "set": {
+     "mood": "poder digital"
+    },
+    "go": [
+     {
+      "to": "digital",
+      "after": [
+       25,
+       45
+      ],
+      "weight": 1
+     }
+    ]
+   },
+   "digital": {
+    "text": "{quem} abriu uma loja on-line de crochê e já tem mais avaliações que o seu perfil profissional.",
+    "post": "Encomendas abertas! O gorro de abacaxi esgotou.",
+    "set": {
+     "job": "costureira com loja on-line",
+     "goal": "vencer o algoritmo"
+    }
+   }
+  }
+ },
+ {
+  "id": "mae_danca",
+  "kind": "vida",
+  "weight": 1.3,
+  "who": [
+   "mae"
+  ],
+  "steps": {
+   "inicio": {
+    "text": "{quem} entrou na dança de salão e chega em casa depois de você.",
+    "post": "Sexta é dia de bolero. Tem marmita na geladeira.",
+    "set": {
+     "mood": "mais social que você"
+    },
+    "go": [
+     {
+      "to": "amor",
+      "after": [
+       30,
+       60
+      ],
+      "weight": 1
+     },
+     {
+      "to": "baile",
+      "after": [
+       20,
+       40
+      ],
+      "weight": 1
+     }
+    ]
+   },
+   "amor": {
+    "text": "{quem} está \"conhecendo uma pessoa\" na dança. Pediu para você não fazer perguntas. Você fez.",
+    "post": "Quem dança seus males espanta. E às vezes arruma par.",
+    "event": "v_mae_namoro",
+    "set": {
+     "mood": "sorrindo para o celular"
+    }
+   },
+   "baile": {
+    "text": "{quem} ganhou o concurso de bolero do bairro. O troféu ocupou o lugar da sua foto.",
+    "post": "Primeiro lugar! Em casa ninguém acreditou.",
+    "set": {
+     "mood": "campeã"
+    }
+   }
+  }
+ },
+ {
+  "id": "chefe_crise",
+  "kind": "trabalho",
+  "weight": 1,
+  "who": [
+   "chefe"
+  ],
+  "steps": {
+   "inicio": {
+    "text": "Seu chefe descobriu a meditação. Agora as cobranças começam com \"respira\".",
+    "set": {
+     "mood": "zen por enquanto"
+    },
+    "go": [
+     {
+      "to": "zen",
+      "after": [
+       20,
+       35
+      ],
+      "weight": 1
+     },
+     {
+      "to": "volta",
+      "after": [
+       12,
+       25
+      ],
+      "weight": 1
+     }
+    ]
+   },
+   "zen": {
+    "text": "Seu chefe encurtou as reuniões para meia hora. Ninguém sabe a quem agradecer.",
+    "set": {
+     "mood": "calma suspeita"
+    },
+    "affinity": 3
+   },
+   "volta": {
+    "text": "Seu chefe largou a meditação no segundo e-mail da diretoria.",
+    "tone": "ruim",
+    "set": {
+     "mood": "normal, infelizmente"
+    }
+   }
+  }
+ },
+ {
+  "id": "sobrinho",
+  "kind": "trabalho",
+  "weight": 0.9,
+  "who": [
+   "chefe"
+  ],
+  "steps": {
+   "inicio": {
+    "text": "O sobrinho do dono foi contratado. A vaga nem tinha sido aberta.",
+    "tone": "ruim",
+    "event": "v_sobrinho",
+    "go": [
+     {
+      "to": "promovido",
+      "after": [
+       18,
+       30
+      ],
+      "weight": 1
+     }
+    ]
+   },
+   "promovido": {
+    "text": "O sobrinho do dono foi promovido depois de um mês. Ele agradeceu \"a meritocracia\".",
+    "tone": "ruim"
+   }
+  }
+ },
+ {
+  "id": "sumiu",
+  "kind": "amizade",
+  "weight": 0.8,
+  "not": [
+   "mae",
+   "chefe"
+  ],
+  "affinity": [
+   30,
+   70
+  ],
+  "steps": {
+   "inicio": {
+    "text": "{quem} sumiu do grupo. Visualiza e não responde.",
+    "tone": "ruim",
+    "set": {
+     "mood": "fora do radar"
+    },
+    "go": [
+     {
+      "to": "motivo",
+      "after": [
+       10,
+       18
+      ],
+      "weight": 1
+     }
+    ]
+   },
+   "motivo": {
+    "text": "{quem} reapareceu: estava sem dinheiro para os rolês e com vergonha de dizer.",
+    "post": "Voltei. Sem dinheiro, mas voltei.",
+    "event": "v_npc_sumiu",
+    "set": {
+     "mood": "alívio por ter contado"
+    }
+   }
+  }
+ },
+ {
+  "id": "viral",
+  "kind": "vida",
+  "weight": 0.8,
+  "not": [
+   "mae",
+   "chefe"
+  ],
+  "steps": {
+   "inicio": {
+    "text": "Um vídeo de {quem} tropeçando na feira passou de 200 mil visualizações.",
+    "post": "Sim, sou eu. Não, não vou dar entrevista. Tá, vou.",
+    "set": {
+     "mood": "quinze minutos de fama"
+    },
+    "go": [
+     {
+      "to": "fama",
+      "after": [
+       8,
+       14
+      ],
+      "weight": 1
+     },
+     {
+      "to": "fim",
+      "after": [
+       8,
+       14
+      ],
+      "weight": 2
+     }
+    ]
+   },
+   "fama": {
+    "text": "{quem} fechou parceria com uma marca de chinelo antiderrapante.",
+    "post": "#publi Este chinelo teria evitado tudo.",
+    "set": {
+     "goal": "viver de internet"
+    }
+   },
+   "fim": {
+    "text": "A fama de {quem} acabou na terça-feira. O apelido ficou.",
+    "post": "A internet esquece. O bairro, não."
+   }
+  }
+ },
+ {
+  "id": "ajuda_familia",
+  "kind": "familia",
+  "weight": 0.9,
+  "not": [
+   "mae",
+   "chefe"
+  ],
+  "steps": {
+   "inicio": {
+    "text": "{quem} está cuidando da avó e aparece menos. A avó manda lembranças para \"aquela pessoa simpática\".",
+    "set": {
+     "mood": "cansaço bom"
+    },
+    "go": [
+     {
+      "to": "bem",
+      "after": [
+       20,
+       35
+      ],
+      "weight": 1
+     }
+    ]
+   },
+   "bem": {
+    "text": "A avó de {quem} está ótima e já voltou a ganhar no buraco.",
+    "post": "Vó 3 x 0 família inteira.",
+    "set": {
+     "mood": "leve"
+    }
+   }
+  }
+ },
+ {
+  "id": "comprou_carro",
+  "kind": "dinheiro",
+  "weight": 0.8,
+  "not": [
+   "mae",
+   "chefe",
+   "kaue"
+  ],
+  "steps": {
+   "inicio": {
+    "text": "{quem} financiou um carro em 60 vezes. A primeira volta foi até o posto.",
+    "post": "Conquista! (É do banco até eu fazer 40 anos.)",
+    "set": {
+     "goal": "pagar o carro"
+    },
+    "go": [
+     {
+      "to": "vendeu",
+      "after": [
+       60,
+       100
+      ],
+      "weight": 1
+     },
+     {
+      "to": "carona",
+      "after": [
+       15,
+       30
+      ],
+      "weight": 2
+     }
+    ]
+   },
+   "carona": {
+    "text": "{quem} oferece carona para todo mundo, desde que alguém pague a gasolina.",
+    "post": "Carona solidária: eu dirijo, vocês abastecem.",
+    "event": "v_npc_carona"
+   },
+   "vendeu": {
+    "text": "{quem} vendeu o carro e voltou para o ônibus com três parcelas de saudade.",
+    "post": "O ônibus não pede IPVA.",
+    "tone": "ruim"
+   }
+  }
+ },
+ {
+  "id": "hobby",
+  "kind": "vida",
+  "weight": 1.1,
+  "not": [
+   "chefe"
+  ],
+  "steps": {
+   "inicio": {
+    "text": "{quem} começou a fazer cerâmica. Todos os amigos ganharão um cinzeiro. Ninguém fuma.",
+    "post": "É uma tigela. É UMA TIGELA.",
+    "set": {
+     "mood": "mãos de barro"
+    },
+    "go": [
+     {
+      "to": "feira",
+      "after": [
+       25,
+       45
+      ],
+      "weight": 1
+     }
+    ]
+   },
+   "feira": {
+    "text": "{quem} vendeu a primeira peça na feirinha. O comprador achou que era um pássaro.",
+    "post": "Vendi! Era uma tigela.",
+    "set": {
+     "mood": "artista"
+    }
+   }
+  }
+ }
+]

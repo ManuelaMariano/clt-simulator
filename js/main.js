@@ -33,10 +33,15 @@ async function main() {
       sound.unlock();
       if (ui.current !== 'game' || (ui.busy && !ui.playing) || document.querySelector('dialog[open]') || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || e.ctrlKey || e.metaKey || e.altKey) return;
       if (ui.tour) return;
-      if (e.key.toLowerCase() === 'c') ui.togglePhone();
-      if (e.key.toLowerCase() === 'p') ui.autopilot();
-      if (e.key.toLowerCase() === 'e') ui.moodAlbum();
-      if (e.key === 'Escape' && ui.phoneOpen) ui.togglePhone(false);
+      const key = e.key.toLowerCase();
+      if (key === 'c') ui.togglePhone();
+      if (key === 'p') ui.autopilot();
+      if (key === 'e') ui.moodAlbum();
+      const open = { m: 'mapa', j: 'missoes', i: 'mochila', v: 'voce', h: 'agora', l: 'lista' }[key];
+      if (open) ui.open(open);
+      const move = { arrowup: [-0.7, -0.7], w: [-0.7, -0.7], arrowdown: [0.7, 0.7], s: [0.7, 0.7], arrowleft: [-0.7, 0.7], a: [-0.7, 0.7], arrowright: [0.7, -0.7], d: [0.7, -0.7] }[key];
+      if (move && !ui.phoneOpen) { e.preventDefault(); ui.step(...move); }
+      if (key === 'escape') { if (ui.phoneOpen) ui.togglePhone(false); else ui.pause(); }
     });
     ui.loading(() => ui.menu());
     if (storage.temporary) ui.toast('Este navegador não permite salvar. Exporte a partida antes de fechar.', 'bad');

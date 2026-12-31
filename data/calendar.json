@@ -1,0 +1,21 @@
+[
+ {"id":"anonovo","name":"Ano-Novo","month":1,"day":1,"holiday":true},
+ {"id":"carnaval","name":"Carnaval","month":2,"day":14,"near":1,"holiday":true,"span":[-3,1]},
+ {"id":"mulher","name":"Dia da Mulher","month":3,"day":8},
+ {"id":"pascoa","name":"Páscoa","month":4,"day":12,"near":6,"span":[-2,0]},
+ {"id":"tiradentes","name":"Tiradentes","month":4,"day":21,"holiday":true},
+ {"id":"trabalhador","name":"Dia do Trabalho","month":5,"day":1,"holiday":true},
+ {"id":"maes","name":"Dia das Mães","month":5,"day":11,"near":6},
+ {"id":"namorados","name":"Dia dos Namorados","month":6,"day":12},
+ {"id":"junina","name":"Festa junina","month":6,"day":24,"near":5},
+ {"id":"ferias_julho","name":"Férias escolares","month":7,"day":10},
+ {"id":"pais","name":"Dia dos Pais","month":8,"day":11,"near":6},
+ {"id":"independencia","name":"Independência","month":9,"day":7,"holiday":true},
+ {"id":"criancas","name":"Dia das Crianças","month":10,"day":12,"holiday":true},
+ {"id":"finados","name":"Finados","month":11,"day":2,"holiday":true},
+ {"id":"consciencia","name":"Consciência Negra","month":11,"day":20,"holiday":true},
+ {"id":"blackfriday","name":"Black Friday","month":11,"day":26,"near":4,"span":[-1,1]},
+ {"id":"confraternizacao","name":"Confraternização da firma","month":12,"day":14,"near":4},
+ {"id":"natal","name":"Natal","month":12,"day":25,"holiday":true,"span":[-1,0]},
+ {"id":"reveillon","name":"Réveillon","month":12,"day":30}
+]

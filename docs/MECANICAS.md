@@ -3,20 +3,96 @@
 ## Tempo
 
 - A partida tem 30 dias e termina no dia 30. O dia 1 é uma segunda-feira.
-- Cada dia tem três períodos. O painel do topo e o celular marcam a mesma hora: 08:00 de manhã, 14:00 à tarde e 20:00 à noite.
-- Atividades gastam 0, 1 ou 2 períodos. Depois da noite, o personagem dorme e o dia termina.
+- O relógio anda em minutos. O painel do topo e o celular mostram a mesma hora.
+- Cada atividade tem a sua duração, e várias deixam escolher: estudar 30 minutos ou 2 horas, por exemplo. Antes de confirmar aparecem a hora atual, a hora em que termina, o custo, o que você ganha, o que você perde e o compromisso que isso atropela.
+- **Deslocamento:** de casa, 5 minutos até o ponto, 10 até a praça e o supermercado, 15 até a academia e o barzinho, 30 até a faculdade, o shopping e a balada, e 45 até o escritório. Bicicleta, moto, carro e moradia mudam o tempo do trabalho.
+- **Horário de funcionamento:** supermercado, shopping, academia, faculdade, barzinho e balada abrem e fecham.
+- **Madrugada:** o dia só vira quando o personagem dorme. Às 3h ele cai no sono onde estiver e acorda pior.
+- **Sono:** a energia recuperada depende das horas dormidas. Quem dorme menos de 7 horas acumula sono atrasado, que some dormindo bem.
 - Nos dias 9 e 23 há feriados fictícios. As avaliações são nos dias 11, 19 e 25, no horário da faculdade.
+
+### Rende menos quando se repete
+
+Estudo (2 horas), treino (1 hora), lazer (1h30) e descanso (2 horas) rendem inteiros até esse total por dia. Depois rendem cada vez menos. Dividir a atividade em pedaços não muda a conta.
+
+### Costume
+
+Quem já está bem aproveita menos um novo ganho, e à noite os extremos voltam um pouco para o lugar. Por isso nenhuma rotina mantém tudo no máximo. Perdas nunca encolhem.
+
+| Atributo | Ganho menor a partir de | Ganho bem menor a partir de |
+| --- | --- | --- |
+| Felicidade | 68 (55%) | 85 (25%) |
+| Vida social | 60 (60%) | 80 (30%) |
+| Alívio do estresse | estresse até 28 (60%) | estresse até 12 (25%) |
+
+## Rotina
+
+- **Hora de sair:** o jogo avisa. Dá para ir, avisar que vai atrasar, inventar uma desculpa, faltar ou continuar o que estava fazendo.
+- **Atraso:** até 10 minutos, ninguém nota. Depois custa reputação e estabilidade, conforme o tempo. Com mais de 90 minutos vira falta, ou 180 para quem avisou.
+- **Expediente em partes:** bater o ponto, escolher o ritmo até o almoço, escolher o almoço e escolher o ritmo até a saída, com pequenas pausas. Quem prefere resolve o dia todo em um ritmo só, com a mesma conta.
+- **Rotinas rápidas:** manhã, preparo para o trabalho, expediente e noite. Fazem as atividades de verdade, uma por uma, param se algo pedir uma decisão, e a prévia mostra o resultado exato.
+- **Automático:** resolve o dia sozinho, mas para em toda decisão.
+
+## Semanas
+
+| Semana | Dias | O que muda |
+| --- | --- | --- |
+| Adaptação | 1 a 7 | Menos problemas, tempo de aprender a rotina |
+| Oportunidades | 8 a 14 | Mais convites e propostas. Abrem a feirinha, a oficina e a monitoria |
+| Consequências | 15 a 21 | O que você decidiu começa a voltar |
+| Reta final | 22 a 30 | As histórias se fecham |
+
+Outras atividades abrem com o que você faz: karaokê depois de dois rolês e mutirão depois de conhecer duas pessoas.
+
+## Missões do dia
+
+- Toda manhã há um resumo com as **obrigações** da agenda, dois ou três **objetivos opcionais** e, às vezes, uma **oportunidade**.
+- Nenhuma missão aparece se for impossível naquele dia. Elas se completam sozinhas.
+- "Ir até lá" só leva até o lugar ou o aplicativo. Nunca executa, gasta ou confirma.
+- Missão perdida não tem castigo próprio. Quem cobra a falta e a multa são as regras de sempre.
+- **O que fazer agora?** mostra até três sugestões, da mais urgente à mais leve, com o motivo.
+
+## Histórias
+
+São 16, com 3 a 8 capítulos e 3 a 6 desfechos cada. Entram de 3 a 5 por partida, escolhidas pela situação do personagem.
+
+| História | Capítulos | Desfechos |
+| --- | ---: | ---: |
+| A promoção | 8 | 5 |
+| Uma nova amizade | 5 | 4 |
+| O empréstimo | 7 | 6 |
+| Um interesse | 5 | 4 |
+| No limite | 6 | 5 |
+| A pessoa nova do 3º andar | 6 | 4 |
+| O exame da Dona Cida | 3 | 3 |
+| A goteira | 5 | 5 |
+| Trabalho em grupo | 6 | 4 |
+| A sociedade do brownie | 6 | 6 |
+| Os amigos que não se falam | 5 | 3 |
+| O celular dos sonhos | 4 | 4 |
+| A conversa que ficou para depois | 5 | 3 |
+| A outra empresa | 5 | 4 |
+| O cliente grande | 4 | 4 |
+| A indicação | 4 | 3 |
+
+**Memória.** O jogo lembra do que você fez e com quem. Mais tarde isso libera eventos, muda falas e aparece como explicação: "Seu chefe lembrou que você fez uma escolha".
+
+## Pessoas nos lugares
+
+- Cada pessoa tem uma rotina própria e só está em um lugar por vez. Elas chegam pela porta, circulam e conversam entre si.
+- Tocar em alguém abre o que dá para fazer: se apresentar, puxar assunto, elogiar, pedir ajuda, flertar ou ignorar. O que aparece depende da intimidade e do que já aconteceu.
+- São 166 falas, por voz, proximidade e memória. A última dita não se repete em seguida.
 
 ## Atributos
 
-Vão de 0 a 100. Fome e estresse devem ficar baixos; os outros, altos. A cada período a fome sobe, e extremos cobram seu preço. A vida social cai 3 por dia, então amizade parada esfria.
+Vão de 0 a 100. Fome e estresse devem ficar baixos; os outros, altos. A fome sobe com as horas, e extremos cobram seu preço a cada parte do dia (manhã, tarde e noite). A vida social cai 3 por dia, então amizade parada esfria.
 
 | Situação | Consequência |
 | --- | --- |
-| Fome acima de 70 | Perde energia, saúde e felicidade a cada período |
-| Estresse acima de 70 | Perde felicidade a cada período |
+| Fome acima de 70 | Perde energia, saúde e felicidade a cada parte do dia |
+| Estresse acima de 70 | Perde felicidade a cada parte do dia |
 | Vida social de 20 a 34 | Perde felicidade ao virar a noite |
-| Vida social abaixo de 20 | Perde felicidade a cada período e recebe eventos de solidão |
+| Vida social abaixo de 20 | Perde felicidade a cada parte do dia e recebe eventos de solidão |
 | Energia abaixo de 15 | Atividades cansativas ficam bloqueadas |
 | Saúde abaixo de 20 | Só dá para descansar ou fazer coisas leves |
 | Estresse em 100 ou saúde até 10 | Evento de esgotamento ou pronto-socorro |
@@ -45,8 +121,8 @@ Todos os valores são inteiros em centavos.
 | 5x2 alternada | Dois dias de folga por semana, que mudam a cada semana |
 | 6x1 | Uma folga por semana, no dia escolhido, com trabalho em feriado |
 | 12x36 | Um dia sim, um dia não |
-| Meio período | Um período por dia, de segunda a sexta |
-| Flexível | Segunda a sexta, no período que você quiser |
+| Meio período | Cinco horas por dia, de segunda a sexta |
+| Flexível | Segunda a sexta, no horário que você quiser |
 
 **Turnos.** Matutino ocupa a manhã; vespertino, tarde e noite; comercial, manhã e tarde; noturno, a noite. Quem trabalha à noite acorda à tarde. A aula vai para um horário livre, e o dia de avaliação libera do expediente quando os horários batem.
 
@@ -101,7 +177,7 @@ São 28, calculadas a partir do que acontece na partida. As quatro mais importan
 
 - **Intensidade:** de 1 a 3, em traços embaixo do ícone. Seta para cima é bônus; para baixo, penalidade.
 - **Cor:** verde é bônus, azul é neutro, rosa é do coração, e amarelo, laranja e vermelho são os graus da penalidade. A cor nunca é o único sinal.
-- **Janela:** explica o motivo, o que a emoção faz por período e por noite, como melhorar e quando acaba. "Ver atividades" leva ao lugar certo e não executa nada.
+- **Janela:** explica o motivo, o que a emoção faz por parte do dia e por noite, como melhorar e quando acaba. "Ver atividades" leva ao lugar certo e não executa nada.
 - **Sem cobrança dupla:** as penalidades de fome, estresse, saúde, tristeza e solidão são as mesmas de antes, agora com nome.
 - **Teto:** bônus e tristezas somados mexem no máximo 2 pontos por noite em cada atributo. Contas atrasadas (3 de estresse por conta, até 9) e solidão ficam fora do teto.
 - **Álbum:** guarda as emoções já vividas na partida, em Pausa, Emoções.
@@ -226,12 +302,12 @@ Os 15 finais, na ordem em que são conferidos:
 - São oito personagens no começo. Nome, tratamento, gênero e visual valem só na partida em que foram escolhidos. A personalidade não muda.
 - **Relacionamento:** solteiro(a), ficando, namorando, casado(a), complicado ou sem interesse. A escolha define a afinidade inicial e quais eventos podem aparecer.
 - **Ex:** só existe para quem marcar que tem.
-- **Chamar alguém para sair:** exige afinidade 40, energia 10, tarde ou noite e intervalo de 4 dias por pessoa. A chance de sim cresce com a afinidade. Quem ouve um não, não paga nem perde o período.
+- **Chamar alguém para sair:** exige afinidade 40, energia 10, tarde ou noite e intervalo de 4 dias por pessoa. A chance de sim cresce com a afinidade. Quem ouve um não, não paga nem perde a noite.
 
 ### Gente nova
 
 - São 16 desconhecidos em nove lugares. Nome, gênero e visual saem da seed.
-- **Puxar papo:** uma vez por dia, com pelo menos 5 de energia. Não gasta período nem dinheiro.
+- **Puxar papo:** uma vez por dia, com pelo menos 5 de energia. Leva poucos minutos e não custa nada.
 - Há três jeitos de começar, com 90%, 70% e 50% de chance de engatar. A ordem na tela varia.
 - **Se engatar:** a pessoa entra no ZapZap, e você ganha felicidade e vida social. **Se não:** perde um pouco de felicidade e pode tentar no dia seguinte.
 - Depois de uma atividade, há 20% de chance de alguém puxar papo com você, com três dias de intervalo.
@@ -286,7 +362,7 @@ As compras chegam em 1 a 3 dias e podem ser devolvidas até 3 dias depois.
 
 ## Eventos
 
-São 203 eventos em `data/events.json`. Depois de cada atividade que gasta tempo, o motor sorteia se algo acontece, filtra pelas condições e escolhe pelo peso.
+São 215 eventos em `data/events.json`. Com o passar das horas, o motor sorteia se algo acontece, filtra pelas condições e escolhe pelo peso.
 
 ```json
 {
@@ -305,6 +381,7 @@ São 203 eventos em `data/events.json`. Depois de cada atividade que gasta tempo
 
 - **Consequência futura:** `flags` libera outros eventos e falas; `schedule` marca um evento para daqui a alguns dias.
 - **Contexto:** `hasBoss`, `self`, `unemployed`, `workday`, `dayOff`, `mode` (modalidade) e `shift` definem para quem o evento aparece.
+- **Memória:** `memory` só libera o evento para quem fez aquilo, e `{porque}` escreve o motivo.
 - **Risco:** com `"risk": true`, a opção tem `outcomes` com pesos, e o jogador vê que o resultado é incerto.
 - **Regra:** todo evento precisa de uma opção que não dependa de saldo. Os testes conferem isso.
 

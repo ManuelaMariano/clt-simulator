@@ -1,5 +1,5 @@
 /** Vida profissional: expediente, advertências, promoções, demissão, vagas, entrevistas e trabalho por conta própria. */
-import { absoluteDay, hasBoss, isSelf, isWorkday, monthOfYear, shiftPeriods, weekdayOf } from './calendar.js';
+import { absoluteDay, hasBoss, isSelf, isWorkday, monthOfYear, shiftClock, shiftPeriods, weekdayOf } from './calendar.js';
 import { random, randomInt, weightedPick } from './rng.js';
 import { buildJob, clamp, jobPressure, kindOf, neededKnowledge, studyPeriodFor, updateAttributes, updateJob } from './gameState.js';
 import { addNpcHistory, applyEffects, count, resolveEffects } from './effects.js';
@@ -7,6 +7,11 @@ import { creditOnce, pay, receive } from './economy.js';
 import { queueEvent } from './events.js';
 import { extraLimit, markExtra } from './activities.js';
 import { startMood } from './moods.js';
+import { knows } from './study.js';
+import { companyId, companyOf } from './company.js';
+import { inflation } from './inflation.js';
+/** Dias até o corpo pedir socorro de novo no Modo Vida. */
+export const BURNOUT_GAP = 45;
 
 const today = (s) => absoluteDay(s.month, s.day);
 const fail = (reason) => ({ ok: false, reason });
@@ -27,14 +32,14 @@ export const tenureDays = (state) => (state.job.active ? Math.max(0, today(state
 /** Resumo de um contrato em texto, igual na criação, nas vagas e no emprego atual. */
 /** Horário mostrado ao jogador: meio período tem 4 horas e a 12x36, 12. */
 export function shiftHours(job, data) {
-  const short = { meio: { matutino: '8h às 12h', vespertino: '13h às 17h', noturno: '18h às 22h' }, '12x36': { comercial: '7h às 19h', noturno: '19h às 7h' } }[job.scale];
-  return short?.[job.shift] ?? data.jobs.shifts[job.shift].hours;
+  const clock = shiftClock(job);
+  return clock ? clock.map((m) => `${(m / 60) % 24}h`).join(' às ') : data.jobs.shifts[job.shift].hours;
 }
 
 export function describeJob(job, data) {
   const { scales, shifts, modes, kinds } = data.jobs;
   if (kinds[job.kind]?.self || job.kind === 'desempregado') return kinds[job.kind].name;
-  return `${kinds[job.kind].name} · ${scales[job.scale].short} · ${shifts[job.shift].name} (${shiftHours(job, data)}) · ${modes[job.mode].name}`;
+  return `${kinds[job.kind].name} · ${scales[job.scale].short} · ${shifts[job.shift].name} (${shiftHours(job, data)}) · ${modes[job.mode].name}${companyId(job) === 'comum' ? '' : ` · ${companyOf(job).name}`}`;
 }
 
 // ---------- Advertências e saída
@@ -103,9 +108,9 @@ export function settleEffects(s, data, fx) {
 
 // ---------- Fim de expediente e de dia
 /** Risco e pedido de aumento do comportamento escolhido. Devolve o texto do que aconteceu. */
-export function resolveBehavior(s, data, behavior) {
+export function resolveBehavior(s, data, behavior, share = 1) {
   if (behavior.raise) return askRaise(s, data);
-  if (!behavior.risk || random(s) >= behavior.risk.chance * data.config.difficulties[s.difficulty].pressure) return null;
+  if (!behavior.risk || random(s) >= behavior.risk.chance * share * data.config.difficulties[s.difficulty].pressure) return null;
   const fx = resolveEffects(s, data, behavior.risk.effects);
   applyEffects(s, data, fx, { desc: behavior.name });
   settleEffects(s, data, fx);
@@ -137,7 +142,7 @@ export function dailyJob(s, data, worked) {
   if (worked && job.prod < 25 && random(s) < 0.14) addWarning(s, data, 'produtividade baixa.');
   if (!hasBoss(s)) return;
   if (job.satisfaction < 25) updateAttributes(s, { happiness: -2 });
-  if (job.burnout >= 90) { updateAttributes(s, { stress: 12 }); job.burnout = 55; queueEvent(s, 'burnout', { counts: false }); }
+  if (job.burnout >= 90) { updateAttributes(s, { stress: 12 }); job.burnout = 55; const last = s.eventDays.burnout; if (!s.vida.on || last === undefined || absoluteDay(s.month, s.day) - last >= BURNOUT_GAP) queueEvent(s, 'burnout', { counts: false }); }
 }
 
 export function checkFiring(s, data) {
@@ -153,12 +158,13 @@ export function promotionNeeds(s, data) {
   if (!hasBoss(s)) return [];
   if (job.kind === 'clt' && job.level >= 9) return [{ text: 'Você já está no topo', ok: false }];
   const next = job.kind === 'clt' ? job.level + 1 : 1;
-  const need = (text, ok) => ({ text, ok });
+  const need = (text, ok) => ({ text, ok }), know = Math.max(5, next * 9 - (knows(s, 'lideranca') ? 6 : 0));
   const xp = job.kind === 'clt' ? data.jobs.levelXp[next] : 90;
-  const days = job.kind === 'clt' ? 28 + job.level * 12 : 45;
+  // No primeiro mês a subida é rápida. Depois, cada degrau pede meses de casa, senão a carreira acabaria em um semestre
+  const days = job.kind !== 'clt' ? 45 : s.vida.on ? 75 + job.level * 30 : 28 + job.level * 12;
   const waited = today(s) - Math.max(s.job.startAbs, job.promotedAbs);
   return [
-    need(`Experiência ${xp}`, s.xp >= xp), need(`Conhecimento ${next * 9}`, s.attrs.knowledge >= next * 9), need(`Reputação ${54 + next * 2}`, s.attrs.reputation >= 54 + next * 2),
+    need(`Experiência ${xp}`, s.xp >= xp), need(`Conhecimento ${know}`, s.attrs.knowledge >= know), need(`Reputação ${54 + next * 2}`, s.attrs.reputation >= 54 + next * 2),
     need('Produtividade 65', job.prod >= 65), need(`${days} dias no cargo`, waited >= days), need('Até 2 faltas', job.absences <= 2), need('Relação 40 com os colegas', job.team >= 40),
     need('Sem advertência formal', job.warnings < 2),
   ];
@@ -217,7 +223,8 @@ const LEVEL_PAY = [135000, 175000, 225000, 310000, 420000, 560000, 740000, 95000
 export function makeVacancy(s, data, { better = false } = {}) {
   const { jobs } = data;
   const mine = Math.max(0, jobs.levelXp.findLastIndex((x) => s.xp >= x));
-  const level = clamp(mine + (better ? randomInt(s, 0, 1) : randomInt(s, -1, 2)), 0, 9);
+  // No Modo Vida a experiência sozinha não basta: o mercado paga no máximo um cargo acima do maior que você já teve
+  const level = clamp(mine + (better ? randomInt(s, 0, 1) : randomInt(s, -1, 2)), 0, s.vida.on ? Math.min(9, Math.max(1, s.vida.peak) + 1) : 9);
   const small = !better && level === 0 && random(s) < 0.4 ? (random(s) < 0.5 ? 'estagio' : 'aprendiz') : 'clt';
   const kind = jobs.kinds[small];
   const scale = small !== 'clt' ? 'meio' : weightedPick(s, [['5x2', 9], ['5x2alt', 4], ['6x1', 6], ['12x36', 3], ['meio', 2], ['flex', 2]].map(([id, weight]) => ({ id, weight }))).id;
@@ -226,7 +233,7 @@ export function makeVacancy(s, data, { better = false } = {}) {
   const env = weightedPick(s, [2, 5, 3, 1].map((weight, id) => ({ id, weight }))).id;
   // Condições piores pagam um pouco mais
   const premium = 1 + (scale === '6x1' ? 0.06 : scale === '12x36' ? 0.04 : scale === 'meio' ? -0.35 : 0) + (shift === 'noturno' ? 0.12 : 0) + (mode === 'home' ? -0.06 : 0) + (env - 1) * 0.06;
-  let cents = LEVEL_PAY[level] * premium * (0.9 + random(s) * 0.25);
+  let cents = LEVEL_PAY[level] * inflation(s.month) * premium * (0.9 + random(s) * 0.25);
   if (small !== 'clt') cents = kind.salaryCents * (0.9 + random(s) * 0.3);
   if (better && hasBoss(s)) cents = Math.max(cents, s.job.salaryCents * (1.06 + random(s) * 0.14));
   const benefits = {};
@@ -239,7 +246,7 @@ export function makeVacancy(s, data, { better = false } = {}) {
 export const generateVacancies = (s, data) => Array.from({ length: 6 }, (_, i) => makeVacancy(s, data, { better: i === 5 && random(s) < 0.3 }));
 
 export function interviewChance(s, v) {
-  return clamp(0.46 + Math.min(0.25, (s.attrs.knowledge - v.minKnowledge) / 90) + Math.min(0.15, (s.xp - v.minXp) / 500) + (s.attrs.reputation - 50) / 200 + (s.flags.includes('indicada') ? 0.15 : 0) + (s.flags.includes('curriculo') ? 0.08 : 0), 0.06, 0.95);
+  return clamp(0.46 + Math.min(0.25, (s.attrs.knowledge - v.minKnowledge) / 90) + Math.min(0.15, (s.xp - v.minXp) / 500) + (s.attrs.reputation - 50) / 200 + (s.flags.includes('indicada') ? 0.15 : 0) + (s.flags.includes('curriculo') ? 0.08 : 0) + (knows(s, 'ingles') ? 0.06 : 0), 0.06, 0.95);
 }
 const open = (a) => ['enviada', 'entrevista', 'resultado', 'proposta'].includes(a.status);
 
@@ -276,11 +283,15 @@ export function processMarket(s, data) {
 
 // ---------- Entrevistas
 const QUESTIONS = 4;
+/** Conversa, café aguado e a volta para casa. */
+export const INTERVIEW_MINUTES = 90;
 export function startInterview(s, data, id) {
   const app = s.market.applications.find((a) => a.id === id && a.status === 'entrevista');
   if (!app) return fail('Essa entrevista não está disponível.');
   if (s.market.interview) return s.market.interview.app === id ? { ok: true } : fail('Termine a outra entrevista primeiro.');
-  if (s.pending.length || s.finished || s.period > 2) return fail('Agora não dá.');
+  if (s.pending.length || s.finished) return fail('Agora não dá.');
+  if (s.shift) return fail('Você está no expediente.');
+  if (s.minute < 480 || s.minute > 1200) return fail('Entrevistas são das 08:00 às 20:00.');
   if (s.attrs.energy < 10) return fail('Você dormiria na cadeira. Descanse antes.');
   const pool = data.interviews.map((q) => q.id);
   const questions = Array.from({ length: QUESTIONS }, () => pool.splice(Math.floor(random(s) * pool.length), 1)[0]);
@@ -418,15 +429,20 @@ export function yearlyPayments(s, data) {
 
 // ---------- Bicos
 export function checkGig(s, data, gig) {
-  if (s.pending.length || s.finished || s.period > 2) return 'Agora não dá.';
+  if (s.pending.length || s.finished) return 'Agora não dá.';
+  if (s.shift) return 'Você está no expediente.';
+  if (s.minute < 420) return 'Bicos começam às 07:00.';
+  if (s.minute + (gig?.minutes ?? 60) > 1440) return 'Não dá tempo de terminar hoje.';
   const limit = extraLimit(s, data);
   if (limit) return limit;
   if (s.attrs.energy < 15) return 'Cansado(a) demais.';
   if (s.attrs.health < 20) return 'Sua saúde pede descanso.';
   return gig ? '' : 'Bico indisponível.';
 }
+/** No Modo Vida, quem vive de bico satura a praça: do 11º em diante, o mês paga menos. */
+const GIG_FULL = 10;
 /** Quem está sem emprego pega o bico inteiro e recebe um pouco mais. */
-export const gigEffects = (s, data, gig) => resolveEffects(s, data, { ...gig.effects, moneyCents: Math.round(gig.payCents * (s.job.active ? 1 : 1.2)) }, ['extra']);
+export const gigEffects = (s, data, gig) => resolveEffects(s, data, { ...gig.effects, moneyCents: Math.round(gig.payCents * (s.job.active ? 1 : 1.2) * (s.vida.on && (s.stats.counters.gigs ?? 0) >= GIG_FULL ? 0.6 : 1)) }, ['extra']);
 
 export function doGig(s, data, gigId) {
   const gig = s.gigs.includes(gigId) ? data.gigs.find((g) => g.id === gigId) : null;
@@ -434,7 +450,8 @@ export function doGig(s, data, gigId) {
   if (reason) return fail(reason);
   const res = applyEffects(s, data, gigEffects(s, data, gig), { desc: gig.name });
   markExtra(s);
-  return { ok: true, text: `${gig.name}: feito!`, effects: { ...res.applied, moneyCents: res.moneyCents } };
+  count(s, 'gigs');
+  return { ok: true, text: `${gig.name}: feito!`, minutes: gig.minutes, effects: { ...res.applied, moneyCents: res.moneyCents } };
 }
 
 export { isWorkday, jobPressure };

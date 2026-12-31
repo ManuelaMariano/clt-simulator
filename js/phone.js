@@ -1,9 +1,10 @@
-/** O celular do jogador e seus dez aplicativos. */
+/** O celular do jogador e seus onze aplicativos. */
 import { avatar, el, button, effectChips } from './dom.js';
 import { icon } from './art.js';
-import { agendaOf, clockOf, PERIODS, WEEKDAYS, weekdayOf } from './calendar.js';
+import { CLASS_START, agendaOf, clockOf, WEEKDAYS, weekdayOf, examOn, examsOf } from './calendar.js';
 import { inviteOf, inviteTitle, whenText } from './invites.js';
 import * as eco from './economy.js';
+import { durationText, hhmm } from './time.js';
 import { POSTS } from './gameEngine.js';
 import { expectedGrade } from './gameState.js';
 import { marketBadge, renderTrampoJa } from './trampoja.js';
@@ -13,22 +14,30 @@ import { bondOf, loveChance, mood } from './relationships.js';
 import { resolveEffects } from './effects.js';
 import { namesOf } from './people.js';
 import { editPerson } from './peopleEditor.js';
+import { renderLife } from './lifeApp.js';
+import { renderFeed } from './feedApp.js';
+import { renderFuture } from './futureTab.js';
+import { financeReason, planFor } from './lifeActions.js';
+import { lifeHints } from './today.js';
+import { festivalsIn } from './seasons.js';
+import { monthName } from './yearbook.js';
 
 export const APPS = [
   ['banco', 'Banco do Sofrimento'], ['zap', 'ZapZap'], ['fome', 'FomeJá'], ['loja', 'Carrinho Cheio'], ['trampos', 'TrampoJá'],
-  ['calendario', 'Calendário'], ['academia', 'Academia'], ['faculdade', 'Faculdade'], ['socialapp', 'Social'], ['calculadora', 'Calculadora'],
+  ['calendario', 'Calendário'], ['academia', 'Academia'], ['faculdade', 'Faculdade'], ['socialapp', 'Espia'], ['calculadora', 'Calculadora'], ['vida', 'Minha Vida'],
 ];
 /** Dica curta da primeira visita a cada aplicativo. Banco e ZapZap são ensinados no tutorial; aqui é o reforço para quem pulou. */
 export const APP_TIPS = {
   banco: 'Seus boletos ficam em Conta, na parte de Contas. Toque em Pagar antes do vencimento e confira no Extrato.',
   zap: 'Convites chegam aqui e esperam a sua resposta. Para chamar alguém, não precisa esperar mensagem: desça até Contatos, escolha a pessoa e toque em Chamar para sair.',
-  fome: 'Peça comida sem gastar período. Sai mais caro que cozinhar, mas a fome não espera.',
+  fome: 'Peça comida quando a fome não espera. Leva 45 minutos e sai mais caro que cozinhar.',
   loja: 'Compre no débito ou parcele no cartão. Tudo chega em até 3 dias, e várias coisas dão bônus.',
   trampos: 'Vagas, entrevistas, propostas e bicos moram aqui. As respostas demoram alguns dias.',
   calendario: 'Toque em um dia para ver contas, provas e trabalho. As cores estão na legenda.',
   academia: 'Com o plano ativo, treinar melhora saúde e humor. A mensalidade entra nas contas.',
   faculdade: 'Veja as datas das avaliações e quanto você tiraria hoje. A média é 6.',
-  socialapp: 'Uma publicação por dia. Rende vida social, humor ou vergonha.',
+  socialapp: 'O Espia é a rede do bairro. Uma publicação por dia, que rende vida social, humor ou vergonha.',
+  vida: 'Aqui fica o que dura mais de um dia: seu jeito, suas escolhas em aberto e a linha do tempo. Depois do primeiro mês, também sonhos, moradia e viagens.',
   calculadora: 'Some sem medo. O botão de baixo traz a sobra do mês, já com as contas descontadas.',
 };
 const { formatMoney } = eco;
@@ -64,7 +73,8 @@ export class Phone {
     if (id === 'zap') return s.chat.inbox.length + s.invites.inbox.length;
     if (id === 'banco') return eco.urgentBills(s).length;
     if (id === 'trampos') return marketBadge(s);
-    if (id === 'faculdade' && s.study.active) return this.data.config.exams[s.day] || this.data.config.exams[s.day + 1] ? 1 : 0;
+    if (id === 'vida') return lifeHints(s, this.data).filter((h) => ['boato', 'acordo'].includes(h.id) || h.id.startsWith('niver-')).length;
+    if (id === 'faculdade' && s.study.active) return examOn(s, this.data) || examOn(s, this.data, s.day + 1) ? 1 : 0;
     return 0;
   }
 
@@ -111,10 +121,11 @@ export class Phone {
   banco() {
     const { s, ui } = this;
     const g = ui.game;
-    const tabs = [['conta', 'Conta'], ['cartao', 'Cartão'], ['extrato', 'Extrato']];
+    const tabs = [['conta', 'Conta'], ['cartao', 'Cartão'], ['extrato', 'Extrato'], ...(s.vida.on ? [['futuro', 'Futuro']] : [])];
     const tab = this.view ?? 'conta';
     const nav = el('div', { class: 'tabs', role: 'tablist' }, tabs.map(([id, t]) => el('button', { type: 'button', role: 'tab', data: { tab: id }, 'aria-selected': String(tab === id), onClick: () => { this.view = id === 'conta' ? null : id; ui.renderPhone(); } }, t)));
-    if (tab === 'extrato') return [nav, s.ledger.length ? el('ul', { class: 'ledger' }, s.ledger.slice(-60).reverse().map((l) => el('li', {}, el('div', { class: 'grow' }, el('strong', {}, g.say(l.desc)), el('small', {}, `Dia ${l.day}${l.month > 1 ? ` · mês ${l.month}` : ''} · ${l.method}`)), el('b', { class: l.cents < 0 ? 'neg' : 'pos' }, formatMoney(l.cents))))) : el('p', { class: 'muted center' }, 'Nada por aqui ainda. Aproveite.')];
+    if (tab === 'futuro' && s.vida.on) return [nav, renderFuture(this)];
+    if (tab === 'extrato') return [nav, s.ledger.length ? el('ul', { class: 'ledger' }, s.ledger.slice(-60).reverse().map((l) => el('li', {}, el('div', { class: 'grow' }, el('strong', {}, g.say(l.desc)), el('small', {}, `Dia ${l.day}${l.month > 1 ? ` · ${monthName(l.month)}` : ''} · ${l.method}`)), el('b', { class: l.cents < 0 ? 'neg' : 'pos' }, formatMoney(l.cents))))) : el('p', { class: 'muted center' }, 'Nada por aqui ainda. Aproveite.')];
     if (tab === 'cartao') {
       const used = eco.usedLimit(s);
       const current = s.card.charges.filter((c) => c.invoice <= s.month);
@@ -161,7 +172,7 @@ export class Phone {
     const { s, ui } = this;
     const st = eco.billStatus(s, b);
     const ok = s.moneyCents >= b.cents;
-    const when = `dia ${b.day}${b.month !== s.month ? ` do mês ${b.month}` : ''}`;
+    const when = `dia ${b.day}${b.month !== s.month ? ` de ${monthName(b.month).toLowerCase()}` : ''}`;
     return el('div', { class: `row bill ${st.id} ${this.focusBill === b.id ? 'found' : ''}`, data: { bill: b.id } },
       el('div', { class: 'grow' }, el('strong', {}, b.name, ' ', el('b', { class: 'bill-value' }, formatMoney(b.cents))),
         el('span', { class: 'bill-when' }, icon(st.icon, 14), st.id === 'aberta' ? `Vence ${when}` : st.id === 'atrasada' ? `Atrasada, venceu ${when}` : st.label),
@@ -229,7 +240,7 @@ export class Phone {
       ui.renderPhone();
       ui.phoneBox.querySelector('.replies, .phone-body > .btn')?.scrollIntoView({ block: 'nearest' });
     } });
-    return [chat, el('div', { class: 'offer' }, el('strong', {}, item.cheap ? def.cheap.title : def.title), el('span', {}, `${when[0].toUpperCase()}${when.slice(1)}`), el('span', {}, `${cents ? formatMoney(cents) : 'De graça'}, pago só no dia, e 1 período.${how}`), clash ? el('span', { class: 'why' }, clash) : null, el('small', {}, 'Se você for:'), effectChips(preview, names)),
+    return [chat, el('div', { class: 'offer' }, el('strong', {}, item.cheap ? def.cheap.title : def.title), el('span', {}, `${when[0].toUpperCase()}${when.slice(1)}`), el('span', {}, `${cents ? formatMoney(cents) : 'De graça'}, pago só no dia. Dura ${durationText(def.minutes)}.${how}`), clash ? el('span', { class: 'why' }, clash) : null, el('small', {}, 'Se você for:'), effectChips(preview, names)),
       el('div', { class: 'replies' }, options.map((o) => el('button', { type: 'button', class: 'reply', disabled: !o.ok, data: { reply: o.key }, onClick: () => answer(o) }, el('span', {}, o.text), o.preview ? effectChips(o.preview, names) : null, o.ok ? null : el('small', { class: 'why' }, o.reason))))];
   }
 
@@ -260,7 +271,7 @@ export class Phone {
     const p = this.ui.game.invitePreview(id);
     const { s } = this;
     const how = p.cents > s.moneyCents ? ' Seu saldo não cobre, então vai para o cartão.' : '';
-    return el('div', { class: 'invite' }, el('small', {}, `Se aceitar: ${formatMoney(p.cents)} e 1 período. Chance de sim: ${Math.round(p.chance * 100)}%. Se recusar, você não paga nada.${how}`), effectChips(p.effects, names));
+    return el('div', { class: 'invite' }, el('small', {}, `Se aceitar: ${formatMoney(p.cents)} e umas 2 horas. Chance de sim: ${Math.round(p.chance * 100)}%. Se recusar, você não paga nada.${how}`), effectChips(p.effects, names));
   }
 
   fome() {
@@ -279,18 +290,29 @@ export class Phone {
       const total = eco.installmentTotal(price, n);
       const buy = (method, k) => ({ then: () => { this.view = null; ui.renderPhone(); }, quiet: true, sfx: 'money', done: `${item.name} comprado! Chega em até 3 dias.`, confirm: `Comprar ${item.name} ${method === 'debit' ? `por ${formatMoney(price)} no débito` : `em ${k}x, total de ${formatMoney(total)}`}?` });
       return [el('h3', {}, item.name), el('p', {}, item.desc), el('p', { class: 'price' }, formatMoney(price)),
+        item.vehicle ? this.finance(item) : null,
         this.act('Pagar no débito', () => ui.game.buy(item.id, 'debit'), { ok: s.moneyCents >= price, reason: 'Saldo insuficiente.', cls: 'wide', ...buy('debit') }),
         el('label', { class: 'field' }, 'Parcelas no cartão', el('select', { onChange: (e) => { this.view = { item: item.id, n: Number(e.target.value) }; ui.renderPhone(); } }, [1, 2, 3, 5, 10].map((k) => el('option', { value: k, selected: k === n }, `${k}x de ${formatMoney(Math.floor(eco.installmentTotal(price, k) / k))}${k > 3 ? ' com juros' : ' sem juros'}`)))),
         this.act(`Pagar ${formatMoney(total)} no crédito`, () => ui.game.buy(item.id, 'credit', n), { ok: eco.availableLimit(s) >= total, reason: `Limite disponível: ${formatMoney(eco.availableLimit(s))}.`, cls: 'wide', ...buy('credit', n) })];
     }
     const own = (i) => s.items.includes(i.id);
-    return data.items.filter((i) => !i.life || own(i)).map((i) => {
+    const shown = data.items.filter((i) => !i.life || own(i) || (s.vida.on && !i.old));
+    return shown.map((i) => {
       const coming = s.deliveries.find((d) => d.item === i.id);
       const returned = s.purchases.some((p) => p.item === i.id && p.returnedMonth === s.month);
-      const right = own(i) && i.life ? el('span', { class: 'tag' }, 'É seu') : own(i) ? (canReturn(s, i.id) ? this.act('Devolver', () => ui.game.returnItem(i.id), { confirm: `Devolver ${i.name}? O valor volta para você.`, done: 'Devolvido. O dinheiro voltou.' }) : el('span', { class: 'tag' }, 'É seu')) : coming ? el('span', { class: 'tag' }, 'A caminho') : returned ? el('span', { class: 'tag' }, 'Devolvido') : button('Ver', () => this.open('loja', { item: i.id }), { cls: 'small' });
+      const right = own(i) && i.vehicle && s.vida.on ? this.act('Vender', () => ui.game.life('sell', i.id), { confirm: `Vender ${i.name.toLowerCase()} por cerca de 60% do preço? Se houver parcelas, elas são quitadas na hora.`, showText: true, sfx: 'money' }) : own(i) && i.life ? el('span', { class: 'tag' }, 'É seu') : own(i) ? (canReturn(s, i.id) ? this.act('Devolver', () => ui.game.returnItem(i.id), { confirm: `Devolver ${i.name}? O valor volta para você.`, done: 'Devolvido. O dinheiro voltou.' }) : el('span', { class: 'tag' }, 'É seu')) : coming ? el('span', { class: 'tag' }, 'A caminho') : returned ? el('span', { class: 'tag' }, 'Devolvido') : button('Ver', () => this.open('loja', { item: i.id }), { cls: 'small' });
       return this.row(i.name, `${formatMoney(priceOf(s, i))} · ${i.desc}`, right);
     });
   }
+
+  /** Compra grande em parcelas do banco, com a conta inteira à vista antes de assinar. */
+  finance(item) {
+    const plan = planFor(this.s, item), why = financeReason(this.s, item);
+    return el('div', { class: 'offer' }, el('strong', {}, 'Financiar'), el('span', {}, `Entrada de ${formatMoney(plan.entry)} e ${plan.months} parcelas de ${formatMoney(plan.cents)}. Total: ${formatMoney(plan.total)}.`), el('small', {}, 'Três parcelas atrasadas e o banco leva de volta.'),
+      this.act('Financiar', () => this.ui.game.life('finance', item.id), { ok: !why, reason: why, cls: 'wide', confirm: `Financiar ${item.name.toLowerCase()} em ${plan.months} vezes?`, showText: true, sfx: 'money', then: () => { this.view = null; this.ui.renderPhone(); } }));
+  }
+
+  vida() { return renderLife(this); }
 
   trampos() { return renderTrampoJa(this); }
 
@@ -305,7 +327,8 @@ export class Phone {
       cells.push(el('button', { type: 'button', class: `cell ${d < s.day ? 'past' : ''} ${d === s.day ? 'today' : ''} ${d === day ? 'sel' : ''}`, 'aria-label': `Dia ${d}, ${types.length ? types.join(', ') : 'livre'}`, onClick: () => { this.view = { day: d }; this.ui.renderPhone(); } }, String(d), el('i', {}, types.slice(0, 3).map((t) => el('b', { class: `dot ${t}` })))));
     }
     const list = agendaOf(s, data, day);
-    return [s.objectives.length ? el('div', { class: 'objectives' }, el('h3', {}, 'Objetivos do mês'), el('ul', { class: 'plain checks' }, s.objectives.map((id) => { const ok = OBJECTIVES[id].done(s); return el('li', { class: ok ? 'pos' : '' }, `${ok ? '✓' : '○'} ${OBJECTIVES[id].text}`); }))) : null, el('div', { class: 'calendar' }, WEEKDAYS.map((w) => el('small', {}, w.slice(0, 3))), cells), el('h3', {}, `Dia ${day}, ${WEEKDAYS[weekdayOf(s.month, day)].toLowerCase()}`),
+    const dates = s.vida.on ? festivalsIn(data, s.month) : [];
+    return [s.vida.on ? el('h3', { class: 'first' }, monthName(s.month)) : null, s.objectives.length ? el('div', { class: 'objectives' }, el('h3', {}, 'Objetivos do mês'), el('ul', { class: 'plain checks' }, s.objectives.map((id) => { const ok = OBJECTIVES[id].done(s); return el('li', { class: ok ? 'pos' : '' }, `${ok ? '✓' : '○'} ${OBJECTIVES[id].text}`); }))) : null, el('div', { class: 'calendar' }, WEEKDAYS.map((w) => el('small', {}, w.slice(0, 3))), cells), dates.length ? el('p', { class: 'muted' }, `Datas do mês: ${dates.map((f) => `${f.name} (${f.on})`).join(', ')}.`) : null, el('h3', {}, `Dia ${day}, ${WEEKDAYS[weekdayOf(s.month, day)].toLowerCase()}`),
       list.length ? el('ul', { class: 'plain' }, list.map((a) => el('li', {}, el('b', { class: `dot ${a.type}` }), ` ${a.text}${a.paid ? ' (pago)' : ''}`))) : el('p', { class: 'muted' }, 'Nada marcado. Suspeito.'),
       el('p', { class: 'legend' }, [['trabalho', 'trabalho'], ['folga', 'folga especial'], ['conta', 'conta'], ['pagamento', 'pagamento'], ['prova', 'avaliação'], ['feriado', 'feriado'], ['entrega', 'entrega'], ['convite', 'combinado']].map(([c, t]) => el('span', {}, el('b', { class: `dot ${c}` }), t)))];
   }
@@ -317,20 +340,21 @@ export class Phone {
     return [el('div', { class: 'banner' }, icon('academia', 56), el('div', {}, el('strong', {}, s.gym ? 'Matrícula ativa' : 'Sem matrícula'), el('small', {}, `${n} treino(s) neste mês`))),
       el('div', { class: 'meter' }, el('i', { style: `width:${Math.min(100, n * 12.5)}%` })), el('p', { class: 'muted' }, n >= 8 ? 'Já te chamam pelo nome na recepção.' : n > 1 ? 'Constância é tudo. Ou quase.' : 'A esteira está com saudade.'),
       this.row('Saúde', 'Sobe com treino e caminhada', el('b', {}, String(s.attrs.health))),
-      s.gym ? [effectChips(row.effects), this.act('Treinar (1 período)', () => ui.game.perform('treinar'), { ok: row.ok, reason: row.reason, cls: 'wide', skipsWork: true }), this.act('Cancelar matrícula', () => ui.game.setGym(false), { cls: 'small wide ghost', confirm: 'Cancelar? A mensalidade deste mês continua valendo.', done: 'Matrícula cancelada a partir do próximo mês.' })]
+      s.gym ? [effectChips(row.effects), this.act(`Treinar (${durationText(row.minutes + row.travel)})`, () => ui.game.perform('treinar'), { ok: row.ok, reason: row.reason, cls: 'wide', skipsWork: row.minutes + row.travel }), this.act('Cancelar matrícula', () => ui.game.setGym(false), { cls: 'small wide ghost', confirm: 'Cancelar? A mensalidade deste mês continua valendo.', done: 'Matrícula cancelada a partir do próximo mês.' })]
         : this.act('Fazer matrícula', () => ui.game.setGym(true), { cls: 'wide', confirm: 'A mensalidade é cobrada agora, se você ainda não pagou neste mês. Continuar?', done: 'Bem-vindo(a) ao time!' })];
   }
 
   faculdade() {
     const { s, data } = this;
-    if (!s.study.active) return [el('p', { class: 'muted center' }, 'Você não está na faculdade nesta vida. A biblioteca continua aberta para todos.'), this.row('Conhecimento', `${s.stats.studySessions} sessões de estudo no mês`, el('b', {}, String(s.attrs.knowledge)))];
+    if (!s.study.active) return [el('p', { class: 'muted center' }, s.vida.degree ? 'Você já se formou. A biblioteca continua aberta para todos.' : 'Você não está na faculdade nesta vida. A biblioteca continua aberta para todos.'), this.row('Conhecimento', `${s.stats.studySessions} sessões de estudo no mês`, el('b', {}, String(s.attrs.knowledge)))];
     return [this.row('Conhecimento', `${s.stats.studySessions} sessões de estudo · ${s.stats.counters.classes ?? 0} aulas`, el('b', {}, String(s.attrs.knowledge))), el('h3', {}, 'Avaliações'),
-      Object.entries(data.config.exams).map(([day, e]) => { const g = s.stats.exams[e.id]; const x = expectedGrade(s, e.id); return this.row(e.name, g === undefined ? `Dia ${day}, ${PERIODS[s.study.period].toLowerCase()}. Se fosse hoje: entre ${Math.max(0, x - 1.2).toFixed(1).replace('.', ',')} e ${Math.min(10, x + 1.2).toFixed(1).replace('.', ',')}` : g >= 6 ? 'Aprovado(a)' : 'Abaixo da média', el('b', { class: g === undefined ? '' : g >= 6 ? 'pos' : 'neg' }, g === undefined ? '--' : g.toLocaleString('pt-BR', { minimumFractionDigits: 1 }))); }),
+      examsOf(s, data).map(([day, e]) => { const g = s.stats.exams[e.id]; const x = expectedGrade(s, e.id); return this.row(e.name, g === undefined ? `Dia ${day}, às ${hhmm(CLASS_START[s.study.period])}. Se fosse hoje: entre ${Math.max(0, x - 1.2).toFixed(1).replace('.', ',')} e ${Math.min(10, x + 1.2).toFixed(1).replace('.', ',')}` : g >= 6 ? 'Aprovado(a)' : 'Abaixo da média', el('b', { class: g === undefined ? '' : g >= 6 ? 'pos' : 'neg' }, g === undefined ? '--' : g.toLocaleString('pt-BR', { minimumFractionDigits: 1 }))); }),
       el('p', { class: 'muted' }, 'A média é 6. Contam conhecimento, energia, estresse e presença. No PI, conta também sua amizade com ' + this.ui.game.say('{kaue:o}.'))];
   }
 
   socialapp() {
     const { s, ui } = this;
+    if (s.vida.on) return renderFeed(this);
     return [el('h3', {}, s.posted ? 'Você já publicou hoje' : 'Publicar'), s.posted ? null : POSTS.map((p) => this.act(p.text, () => ui.game.post(p.id), { cls: 'small wide', sfx: 'phone', showText: true })), el('h3', {}, 'Feed'),
       s.feed.length ? s.feed.map((f) => el('div', { class: 'block' }, el('strong', {}, f.me ? s.name : ui.game.say(f.who)), el('span', {}, ui.game.say(f.text)), el('small', {}, `${f.likes} curtidas · dia ${f.day}`))) : el('p', { class: 'muted' }, 'O feed está vazio. Que saudade da timeline cronológica.')];
   }

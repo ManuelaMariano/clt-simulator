@@ -1,0 +1,9 @@
+[
+ {"id":"cnh","name":"Autoescola","classes":8,"priceCents":95000,"text":"Baliza, placas e um instrutor que suspira.","gives":"Libera comprar moto e carro.","xp":10,"knowledge":2},
+ {"id":"excel","name":"Planilhas do zero ao desespero","classes":6,"priceCents":9000,"text":"PROCV: ame ou deixe-o.","gives":"Trabalho rende 1 de produtividade a mais.","xp":40,"knowledge":5},
+ {"id":"ingles","name":"Inglês de verdade","classes":14,"priceCents":22000,"text":"The book is on the table, mas agora com contexto.","gives":"Melhora a chance de ser chamado(a) para entrevistas e libera a viagem para outro continente.","xp":60,"knowledge":8},
+ {"id":"programacao","name":"Programação","classes":14,"priceCents":18000,"text":"Funcionou. Ninguém sabe por quê. Não mexe.","gives":"Freelas pagam 20% a mais.","xp":70,"knowledge":9},
+ {"id":"culinaria","name":"Cozinha de boteco","classes":5,"priceCents":7000,"text":"Do ovo frito ao ovo frito com intenção.","gives":"Cozinhar rende mais 3 de felicidade.","xp":15,"knowledge":2},
+ {"id":"lideranca","name":"Liderança sem slide motivacional","classes":8,"priceCents":26000,"text":"Como dar retorno sem parecer uma ameaça.","gives":"Promoções pedem 6 de conhecimento a menos.","xp":80,"knowledge":5},
+ {"id":"financas","name":"Finanças para quem tem medo","classes":5,"priceCents":6000,"text":"Juros compostos explicados com calma e um copo d'água.","gives":"Libera as Ações da Bolsa no banco.","xp":25,"knowledge":4}
+]

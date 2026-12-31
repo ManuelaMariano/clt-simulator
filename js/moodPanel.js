@@ -10,33 +10,31 @@ import { careFor } from './moodCare.js';
 export const PANEL_MAX = 4;
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 const toneText = (m) => (m.kind === 'debuff' ? `${TONE_NAMES[m.tone]}, intensidade ${m.level} de 3` : m.kind === 'buff' ? `Bônus, intensidade ${m.level} de 3` : 'Neutro, sem bônus e sem penalidade');
-const leftText = (n) => `Dura mais ${plural(n, 'período', 'períodos')}, se nada mudar antes.`;
+const leftText = (n) => `Dura mais ${plural(Math.ceil(n / 60), 'hora', 'horas')}, se nada mudar antes.`;
 
-function clockPanel(state) {
+/** Relógio e data. O número da hora muda durante as ações, e o celular lê o mesmo minuto. */
+export function clockPanel(state) {
   const c = clockOf(state);
-  return el('div', { class: `clock ${c.icon}`, role: 'group', 'aria-label': `${c.time}, ${c.period.toLowerCase()} de ${c.weekday.toLowerCase()}, ${c.day} de ${c.month}, ano ${c.year}` },
-    el('span', { class: 'clock-ico' }, icon(c.icon, 36)),
-    el('div', { class: 'clock-text' },
-      el('div', { class: 'clock-now' }, el('b', { class: 'clock-time' }, c.time), el('span', { class: 'clock-period' }, c.period)),
-      el('strong', { class: 'clock-week' }, c.weekday), el('span', { class: 'clock-date' }, `${c.day} de ${c.month} • Ano ${c.year}`)));
+  return el('div', { class: `clock ${c.icon}`, role: 'group', 'aria-label': `${c.time}, ${c.period.toLowerCase()} de ${c.weekday.toLowerCase()}, ${state.vida.on ? `${state.day} de ${c.month.toLowerCase()}` : `dia ${state.day} de 30`}` },
+    el('span', { class: 'clock-ico' }, icon(c.icon, 30)),
+    el('div', { class: 'clock-text' }, el('b', { class: 'clock-time' }, c.time), el('span', { class: 'clock-date' }, state.vida.on ? `${c.weekday.slice(0, 3)}, ${state.day} ${c.month.slice(0, 3).toLowerCase()}` : `${c.weekday.slice(0, 3)}, dia ${c.day}/30`)));
 }
 
 /** Botão com o ícone, a intensidade em traços e uma seta que diz se ajuda ou atrapalha. */
-function badge(ui, m, { fresh, named }) {
-  return el('button', { type: 'button', class: `mood ${m.tone} ${m.kind} ${fresh ? 'fresh' : ''} ${named ? 'named' : ''}`, title: m.name, data: { mood: m.id, key: `mood-${m.id}` }, 'aria-label': `${m.name}. ${toneText(m)}. Ver detalhes`, onClick: () => moodDialog(ui, m.id) },
-    icon(`mood_${m.id}`, 30), el('i', { class: 'pips', 'aria-hidden': 'true' }, [1, 2, 3].map((n) => el('b', { class: n <= m.level ? 'on' : '' }))), el('i', { class: 'side', 'aria-hidden': 'true' }), named ? el('span', {}, m.name) : null);
+function badge(ui, m, { fresh }) {
+  return el('button', { type: 'button', class: `mood ${m.tone} ${m.kind} ${fresh ? 'fresh' : ''}`, title: m.name, data: { mood: m.id, key: `mood-${m.id}` }, 'aria-label': `${m.name}. ${toneText(m)}. Ver detalhes`, onClick: () => moodDialog(ui, m.id) },
+    icon(`mood_${m.id}`, 30), el('i', { class: 'pips', 'aria-hidden': 'true' }, [1, 2, 3].map((n) => el('b', { class: n <= m.level ? 'on' : '' }))), el('i', { class: 'side', 'aria-hidden': 'true' }));
 }
 
-/** Relógio e emoções, no canto de cima. `ui.felt` guarda o que já estava lá para destacar só o que é novo. */
-export function vitals(ui) {
+/** Emoções mais urgentes. `ui.felt` guarda o que já estava lá para destacar só o que é novo. */
+export function moodStrip(ui) {
   const { state } = ui.game;
   const list = ui.game.moods();
   const before = ui.felt?.seed === state.seed ? ui.felt.ids : list.map((m) => m.id);
   ui.felt = { seed: state.seed, ids: list.map((m) => m.id) };
   const extra = list.length - PANEL_MAX;
-  return el('div', { class: 'vitals' }, clockPanel(state),
-    el('div', { class: 'moods', role: 'group', 'aria-label': 'Emoções' }, list.slice(0, PANEL_MAX).map((m, i) => badge(ui, m, { fresh: !before.includes(m.id), named: !i })),
-      el('button', { type: 'button', class: 'mood more', data: { key: 'mood-more' }, title: 'Todas as emoções', 'aria-label': extra > 0 ? `Ver todas as emoções, mais ${extra}` : 'Ver todas as emoções', onClick: () => albumDialog(ui) }, extra > 0 ? `+${extra}` : '...')));
+  return el('div', { class: 'moods', role: 'group', 'aria-label': 'Emoções' }, list.slice(0, PANEL_MAX).map((m) => badge(ui, m, { fresh: !before.includes(m.id) })),
+    el('button', { type: 'button', class: 'mood more', data: { key: 'mood-more' }, title: 'Todas as emoções (E)', 'aria-label': extra > 0 ? `Ver todas as emoções, mais ${extra}` : 'Ver todas as emoções', onClick: () => albumDialog(ui) }, extra > 0 ? `+${extra}` : '...'));
 }
 
 function valueRow(state, m) {
@@ -47,7 +45,7 @@ function valueRow(state, m) {
 
 function effectsBlock(fx) {
   const has = (o) => Object.values(o).some(Boolean);
-  const rows = [has(fx.period) && ['A cada período', effectChips(fx.period)], has(fx.night) && ['Na virada do dia', effectChips(fx.night)]].filter(Boolean);
+  const rows = [has(fx.strain) && ['A cada 2 horas acordado(a)', effectChips(fx.strain)], has(fx.night) && ['Na virada do dia', effectChips(fx.night)]].filter(Boolean);
   if (!rows.length && !fx.notes.length) return el('p', { class: 'muted' }, 'Por enquanto, não muda nenhum número. É um aviso.');
   return [rows.map(([when, chips]) => el('div', { class: 'mood-fx' }, el('small', {}, when), chips)), fx.notes.length ? el('ul', { class: 'plain' }, fx.notes.map((t) => el('li', {}, t))) : null];
 }

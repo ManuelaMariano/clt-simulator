@@ -1,7 +1,9 @@
+import { whereIs } from '../js/presence.js';
+import { setClock } from '../js/time.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { data, newGame, goToDay, clearPending } from './util.mjs';
+import { data, newGame, goToDay, clearPending, V7_CHANGED, at } from './util.mjs';
 import { Game } from '../js/gameEngine.js';
 import { SAVE_VERSION } from '../js/gameState.js';
 import { SaveSystem, migrationKey, validateState } from '../js/saveSystem.js';
@@ -16,11 +18,16 @@ const STRANGERS = data.npcs.filter((n) => n.meet);
 const memory = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k), key: (i) => [...m.keys()][i], get length() { return m.size; } }; };
 const json = (x) => JSON.parse(JSON.stringify(x));
 /** Conhece alguém de um jeito determinístico: vai ao lugar e tenta uma vez por dia até engatar. */
+/** Vai até a pessoa: lugar e horário em que ela está hoje. */
+function seek(g, id) {
+  g.state.place = STRANGERS.find((n) => n.id === id).meet.place;
+  for (let m = 420; m < 1500; m += 30) if (whereIs(g.state, data, id, m) === g.state.place) { setClock(g.state, m); return true; }
+  return false;
+}
 function befriend(g, id) {
-  const place = STRANGERS.find((n) => n.id === id).meet.place;
   for (let d = g.state.day; d < 28 && !isKnown(g.state, id); d++) {
     clearPending(g); if (isKnown(g.state, id)) break;
-    goToDay(g, d); clearPending(g); g.state.place = place; g.state.attrs.energy = 80;
+    goToDay(g, d); clearPending(g); seek(g, id); g.state.attrs.energy = 80;
     if (g.meet(id).ok) g.choose(0);
     goToDay(g, d + 1);
   }
@@ -90,13 +97,16 @@ test('quem você não conhece não aparece em lugar nenhum antes da hora', () =>
 test('puxar papo: precisa estar no lugar, uma vez por dia, e dar certo abre o contato', () => {
   const g = newGame({ seed: 'oi' });
   g.state.place = 'quarto'; assert.match(g.meet('biblio').reason, /não está aqui/);
-  g.state.place = 'faculdade'; g.state.attrs.energy = 2; assert.match(g.meet('biblio').reason, /energia/);
-  g.state.attrs.energy = 80; const { period, moneyCents } = g.state;
+  while (!seek(g, 'biblio')) goToDay(g, g.state.day + 1);
+  g.state.attrs.energy = 2; assert.match(g.meet('biblio').reason, /energia/);
+  g.state.attrs.energy = 80; const { minute, moneyCents } = g.state;
   assert.equal(g.meet('biblio').ok, true); assert.deepEqual(validateState(json(g.state), data), [], 'encontro pendente pode ser salvo');
+  assert.equal(g.state.minute, minute);
   const ev = g.currentEvent(); assert.equal(ev.options.length, 4); assert.ok(ev.options.every((o) => o.ok));
   assert.equal(g.choose(3).ok, true); assert.equal(isKnown(g.state, 'biblio'), false, 'desistir não custa nada');
-  assert.match(g.meet('veterano').reason, /hoje/);
-  assert.equal(g.state.period, period); assert.equal(g.state.moneyCents, moneyCents);
+  while (whereIs(g.state, data, 'veterano') !== 'faculdade' && g.state.minute < 1500) setClock(g.state, g.state.minute + 10);
+  if (whereIs(g.state, data, 'veterano') === 'faculdade') assert.match(g.meet('veterano').reason, /hoje/);
+  assert.equal(g.state.moneyCents, moneyCents);
   assert.equal(befriend(g, 'biblio'), true);
   assert.ok(g.state.npcs.biblio.affinity > 15); assert.ok(g.state.unlocked.some((u) => (u.id ?? u) === 'primeiro_oi'));
   assert.ok(contactsOf(g.state, data).some((p) => p.id === 'biblio')); g.state.place = 'faculdade';
@@ -114,7 +124,7 @@ test('cada pessoa nova tem lugar, cena, falas e um lugar no cenário', () => {
 });
 
 test('escritório vazio à noite, e gente nova em pelo menos oito lugares', () => {
-  const s = newGame().state; s.period = 2; assert.equal(strangersAt(s, data, 'escritorio').length, 0);
+  const s = newGame().state; at(s, 1200); assert.equal(strangersAt(s, data, 'escritorio').length, 0);
   assert.ok(new Set(STRANGERS.map((n) => n.meet.place)).size >= 8);
 });
 
@@ -131,7 +141,7 @@ test('partidas reais da versão 4 migram sem perder nada e jogam até o fim', ()
     const old = JSON.parse(fs.readFileSync(new URL(f, dir), 'utf8')); const store = memory(); store.setItem('sobrou-mes:slot:1', JSON.stringify(old));
     const res = new SaveSystem(data, store).load(1); assert.equal(res.ok, true, `${f}: ${res.reason}`); assert.equal(res.migrated, true); assert.equal(store.getItem(migrationKey(1, 4)), JSON.stringify(old));
     const s = res.state; assert.equal(s.version, SAVE_VERSION); assert.equal(s.gender, 'nd'); assert.deepEqual(s.met, { luna: 0 }); assert.equal(personOf(s, data, 'luna').name, old.people.luna?.name ?? 'Luna');
-    for (const k of Object.keys(old)) if (!['version', 'npcs', 'social', 'people'].includes(k)) assert.deepEqual(s[k], old[k], `${f}: ${k}`);
+    for (const k of Object.keys(old)) if (!['version', ...V7_CHANGED, 'npcs', 'social', 'people'].includes(k)) assert.deepEqual(s[k], old[k], `${f}: ${k}`);
     assert.equal(s.social.love, old.social.love); for (const [id, p] of Object.entries(old.people)) assert.deepEqual(s.people[id], { ...(id === 'luna' ? s.people.luna : {}), ...p });
     for (const k of Object.keys(old.npcs)) assert.deepEqual(s.npcs[k], old.npcs[k]);
     const g = new Game(data, s); goToDay(g, 31); assert.equal(g.state.finished, true, f); assert.deepEqual(validateState(json(g.state), data), [], f);

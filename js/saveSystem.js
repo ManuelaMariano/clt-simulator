@@ -1,9 +1,17 @@
 /** Saves em LocalStorage: três slots, cópia de segurança, versão, importação e exportação. */
 import { ATTRIBUTES, JOB_STATS, MODES, SAVE_VERSION, buildJob, clamp, startHelp, startInvites, startMoods } from './gameState.js';
-import { DURATION, MOOD_IDS, slotOf } from './moods.js';
+import { DURATION, MOOD_IDS, nowOf } from './moods.js';
+import { startDuty } from './duty.js';
+import { planStories, startStories } from './stories.js';
+import { startMissions } from './missions.js';
+import { PASS_OUT, periodAt } from './time.js';
 import { GENDERS, LOVE, canDate, hasPartner, isKnown, validPerson } from './people.js';
 import { LOOKS } from './look.js';
-import { absoluteDay } from './calendar.js';
+import { startVida } from './vidaState.js';
+import { SUBS, FUNDS } from './wealth.js';
+import { MAX_DREAMS } from './dreams.js';
+import { absoluteDay, examOn, hasBoss, isFlexible, isWorkday, shiftClock, shiftPeriods } from './calendar.js';
+import { travelMinutes } from './routine.js';
 import { importProblem } from './saveShape.js';
 import { OBJECTIVES, pickObjectives } from './objectives.js';
 
@@ -134,8 +142,52 @@ function migrateV5(old) {
   return s;
 }
 
+/** Que horas eram em cada período até a versão 6. O 3 era o dia que já tinha acabado, esperando uma decisão. */
+const OLD_HOURS = [480, 840, 1200, 1430];
+/** Versão 6 para 7: o relógio passa a contar minutos. A partida continua na hora em que parou, sem cobrar nada do que já passou. */
+function migrateV6(old, data) {
+  const s = structuredClone(old);
+  s.version = 7;
+  s.minute = OLD_HOURS[s.period] ?? OLD_HOURS[0];
+  // O turno que começava no período atual ainda dá para pegar: o relógio volta para a hora de sair de casa
+  const [first] = hasBoss(s) && !isFlexible(s.job) ? shiftPeriods(s.job) : [];
+  const waiting = first === s.period && isWorkday(s, data) && !s.limits.day.trabalhar;
+  if (waiting) s.minute = Math.min(s.minute, shiftClock(s.job)[0] - travelMinutes({ ...s, place: 'quarto' }, data, 'quarto', 'escritorio'));
+  // Quem já perdeu a hora no período antigo já levou a falta, e não é cobrado de novo
+  s.duty = { ...startDuty(), out: first < s.period && !s.limits.day.trabalhar };
+  s.period = periodAt(s.minute);
+  s.shift = null;
+  s.sleep = null;
+  s.sleepDebt = 0;
+  const { month, day } = s, today = absoluteDay(month, day);
+  s.moods.until = Object.fromEntries(Object.entries(s.moods.until).filter(([id]) => DURATION[id]).map(([id, slot]) => [id, Math.min(nowOf(s) + DURATION[id], slot * 480)]));
+  const timed = (i) => { const def = data.invites.find((x) => x.id === i.id); const { period, ...rest } = i; const at = def?.times.find((t) => periodAt(t) === period) ?? def?.times.at(-1) ?? 1200; return { ...rest, at: i.on === today && !s.pending.some((p) => p.invite === i.id) ? Math.max(at, Math.min(1380, s.minute + 60)) : at }; };
+  s.invites = { ...s.invites, inbox: s.invites.inbox.map(timed), plans: s.invites.plans.map(timed) };
+  s.ledger = s.ledger.map(({ period, ...l }) => (period === undefined ? l : { ...l, minute: OLD_HOURS[Math.min(2, period)] }));
+  delete s.workedNight;
+  // O que ainda cabe no mês: histórias novas a partir de amanhã. As missões chegam na próxima manhã
+  s.memory = [];
+  s.missions = startMissions();
+  s.vida ??= startVida();
+  s.stories = s.finished ? startStories() : planStories(s, data);
+  return s;
+}
+
+/** Versão 7 para 8: a vida depois do dia 30. Nada do que já existia muda, e quem terminou o mês pode continuar de onde parou. */
+function migrateV7(old) {
+  const s = structuredClone(old);
+  s.version = 8;
+  s.vida = startVida();
+  // Partidas antigas que já tinham passado do primeiro mês seguem com as regras da vida que continua
+  if (s.month > 1) s.vida.on = true;
+  s.stories.done = s.stories.done.map((x) => ({ month: s.month, ...x }));
+  return s;
+}
+
 /** MIGRATIONS[n] leva um save da versão n para a n + 1. */
-const MIGRATIONS = { 1: migrateV1, 2: migrateV2, 3: migrateV3, 4: migrateV4, 5: migrateV5 };
+const MIGRATIONS = { 1: migrateV1, 2: migrateV2, 3: migrateV3, 4: migrateV4, 5: migrateV5, 6: migrateV6, 7: migrateV7 };
+/** O turno mais longo acaba às 7h do dia seguinte, e ainda tem o caminho de volta. */
+const CLOCK_MAX = PASS_OUT + 720;
 
 const isInt = Number.isSafeInteger;
 const isObj = (o) => o !== null && typeof o === 'object' && !Array.isArray(o);
@@ -151,7 +203,8 @@ export function validateState(state, data) {
   need(isInt(state.rng) && state.rng >= 0, 'Seed inválida.');
   need(isInt(state.month) && state.month >= 1 && state.month < 1000, 'Mês inválido.');
   need(isInt(state.day) && state.day >= 1 && state.day <= data.config.days, 'Dia inválido.');
-  need(isInt(state.period) && state.period >= 0 && state.period <= 3, 'Período inválido.');
+  need(isInt(state.minute) && state.minute >= 0 && state.minute <= CLOCK_MAX && state.period === periodAt(state.minute), 'Horário inválido.');
+  need(isInt(state.sleepDebt) && state.sleepDebt >= 0 && isObj(state.duty) && (state.duty.ask === null || isInt(state.duty.ask)) && (state.shift === null || (isObj(state.shift) && state.job?.active && ['from', 'to', 'work'].every((k) => isInt(state.shift[k])) && state.shift.work > 0 && Array.isArray(state.shift.done) && (state.shift.lunch === null || (Array.isArray(state.shift.lunch) && state.shift.lunch.length === 2 && state.shift.lunch.every(isInt))))), 'Rotina inválida.');
   need(isObj(state.attrs) && ATTRIBUTES.every((k) => isInt(state.attrs[k]) && state.attrs[k] >= 0 && state.attrs[k] <= 100), 'Atributos fora dos limites.');
   need(isInt(state.xp) && state.xp >= 0, 'Experiência inválida.');
   need(isInt(state.moneyCents) && state.moneyCents >= 0 && isInt(state.reserveCents) && state.reserveCents >= 0, 'Dinheiro inválido.');
@@ -179,13 +232,18 @@ const jobs = data.jobs;
   need(listOf(state.debts, (d) => isObj(d) && isInt(d.cents) && d.cents >= 0 && typeof d.dailyRate === 'number'), 'Dívidas inválidas.');
   need(listOf(state.ledger, (l) => isObj(l) && isInt(l.cents) && typeof l.desc === 'string'), 'Extrato inválido.');
   need(listOf(state.items, (i) => data.items.some((x) => x.id === i)), 'Itens inválidos.');
-  need(listOf(state.pending, (p) => isObj(p) && ((p.exam && data.config.exams[state.day]) || (['promocao', 'efetivacao'].includes(p.work) && isInt(p.salaryCents)) || (p.invite && state.invites?.plans?.some((x) => x.id === p.invite)) || (p.meet && isStranger(p.meet) && state.met?.[p.meet] === undefined) || data.events.some((e) => e.id === p.id))), 'Eventos inválidos.');
+  need(listOf(state.pending, (p) => isObj(p) && ((p.exam && examOn(state, data)) || (['promocao', 'efetivacao'].includes(p.work) && isInt(p.salaryCents)) || (p.invite && state.invites?.plans?.some((x) => x.id === p.invite)) || (p.duty && state.job?.active) || (p.story && state.stories?.active?.some((x) => x.id === p.story)) || (p.meet && isStranger(p.meet) && state.met?.[p.meet] === undefined) || data.events.some((e) => e.id === p.id))), 'Eventos inválidos.');
   const inMonth = (on) => isInt(on) && on > (state.month - 1) * data.config.days - 1 && on <= state.month * data.config.days;
-  const validWhen = (x) => isObj(x) && data.invites.some((i) => i.id === x.id) && inMonth(x.on) && [0, 1, 2].includes(x.period) && typeof x.cheap === 'boolean';
+  const validWhen = (x) => isObj(x) && data.invites.some((i) => i.id === x.id) && inMonth(x.on) && isInt(x.at) && x.at >= 0 && x.at < 1440 && typeof x.cheap === 'boolean';
   need(isObj(state.invites) && listOf(state.invites.inbox, validWhen) && isObj(state.invites.seen) && Object.values(state.invites.seen).every(isInt) && isInt(state.invites.last)
     && listOf(state.invites.plans, (p) => validWhen(p) && Array.isArray(p.asked) && (p.guest === null || data.npcs.some((n) => n.id === p.guest))), 'Convites inválidos.');
+  const isStory = (id) => data.stories.some((x) => x.id === id);
+  need(isObj(state.stories) && listOf(state.stories.plan, (x) => isObj(x) && isStory(x.id) && isInt(x.on)) && listOf(state.stories.active, (x) => { const story = isObj(x) && data.stories.find((y) => y.id === x.id); return !!story && Object.hasOwn(story.stages, x.stage ?? '') && isInt(x.on) && isInt(x.points) && (story.novo ? isStranger(x.who) : x.who === null); })
+    && listOf(state.stories.done, (x) => { const story = isObj(x) && data.stories.find((y) => y.id === x.id); return !!story && (x.outcome === 'interrompida' || Object.hasOwn(story.endings, x.outcome ?? '')) && (!story.novo || isStranger(x.who)); }), 'Histórias inválidas.');
+  need(listOf(state.memory, (m) => isObj(m) && isInt(m.day) && typeof m.key === 'string' && typeof m.text === 'string' && (m.who === null || data.npcs.some((n) => n.id === m.who))), 'Memória inválida.');
+  need(isObj(state.missions) && isObj(state.missions.seen) && listOf(state.missions.items, (m) => isObj(m) && isObj(m.base) && typeof m.ref === 'string' && ['obrigacao', 'opcional', 'especial'].includes(m.kind) && ['aberta', 'feita', 'perdida', 'adiada'].includes(m.state) && (m.type === 'modelo' ? data.missions.some((d) => d.id === m.ref) : ['trabalho', 'aula', 'prova', 'conta', 'convite'].includes(m.type)) && (m.type !== 'convite' || data.invites.some((i) => i.id === m.ref)) && (['trabalho', 'conta', 'modelo'].includes(m.type) || isInt(m.at))), 'Missões inválidas.');
   // Uma emoção nunca pode durar mais do que o jogo daria
-  need(isObj(state.moods) && isObj(state.moods.until) && Object.entries(state.moods.until).every(([id, v]) => Object.hasOwn(DURATION, id) && isInt(v) && v >= 0 && v <= slotOf(state) + DURATION[id])
+  need(isObj(state.moods) && isObj(state.moods.until) && Object.entries(state.moods.until).every(([id, v]) => Object.hasOwn(DURATION, id) && isInt(v) && v >= 0 && v <= nowOf(state) + DURATION[id])
     && listOf(state.moods.seen, (id) => MOOD_IDS.includes(id)), 'Emoções inválidas.');
   need(isObj(state.npcs) && data.npcs.every((n) => isObj(state.npcs[n.id]) && isInt(state.npcs[n.id].affinity) && Array.isArray(state.npcs[n.id].history)), 'Relacionamentos inválidos.');
   need(isObj(state.social) && Object.hasOwn(LOVE, state.social.love ?? '') && typeof state.social.ex === 'boolean' && typeof state.social.together === 'boolean'
@@ -199,8 +257,26 @@ const jobs = data.jobs;
     && isObj(state.stats.invites) && ['received', 'accepted', 'refused', 'missed'].every((k) => isInt(state.stats.invites[k])) && isInt(state.stats.impulseCents) && isObj(state.stats.moodDays) && Array.isArray(state.stats.money) && isObj(state.stats.startAffinity), 'Estatísticas inválidas.');
   need(isObj(state.limits) && isObj(state.limits.day) && isObj(state.limits.week) && isObj(state.limits.last), 'Limites inválidos.');
   need(isObj(state.today) && Array.isArray(state.today.notes) && isObj(state.eventDays) && isObj(state.routine), 'Dados do dia inválidos.');
+  need(validVida(state.vida, data), 'Vida contínua inválida.');
   for (const f of ['deliveries', 'purchases', 'flags', 'scheduled', 'feed', 'gigs', 'history', 'notifications', 'unlocked', 'salaryMonths', 'paidOnce']) need(Array.isArray(state[f]), `Lista ausente: ${f}.`);
   return errors;
+}
+
+/** Confere os ids e os limites do Modo Vida: nada que venha de um arquivo pode apontar para o que não existe. */
+function validVida(v, data) {
+  const has = (list) => (id) => list.some((x) => x.id === id), npc = has(data.npcs), int = (n) => isInt(n) && n >= 0;
+  const all = (list, test) => Array.isArray(list) && list.every(test);
+  return isObj(v) && typeof v.on === 'boolean' && isObj(v.seen) && isObj(v.traits) && Object.entries(v.traits).every(([id, n]) => has(data.traits)(id) && int(n) && n <= 1000)
+    && isObj(v.fame) && ['social', 'familia', 'cred'].every((k) => int(v.fame[k]) && v.fame[k] <= 100)
+    && all(v.later, (x) => isObj(x) && has(data.events)(x.event) && int(x.on) && int(x.made) && int(x.until) && typeof x.from === 'string' && typeof x.choice === 'string' && (x.who === null || npc(x.who)))
+    && all(v.rumors, (r) => isObj(r) && all(r.knows, npc) && typeof r.text === 'string' && (r.about === 'eu' || npc(r.about)) && (r.event === null || has(data.events)(r.event)))
+    && isObj(v.people) && Object.entries(v.people).every(([id, p]) => npc(id) && isObj(p) && (!p.arc || data.lives.some((a) => a.id === p.arc.id && a.steps[p.arc.step])) && (!p.love || npc(p.love)))
+    && all(v.news, (n) => isObj(n) && (n.who === 'eu' || npc(n.who)) && int(n.on)) && all(v.recent, isObj)
+    && all(v.subs, has(SUBS)) && isObj(v.invest) && Object.keys(FUNDS).every((id) => int(v.invest[id])) && all(v.loans, (l) => isObj(l) && ['cents', 'months', 'left'].every((k) => int(l[k])) && typeof l.name === 'string' && (l.item === 'acordo' || has(data.items)(l.item) || Object.hasOwn(data.config.housing, l.item)))
+    && all(v.dreams, has(data.dreams)) && v.dreams.length <= MAX_DREAMS && all(v.doneDreams, (d) => isObj(d) && has(data.dreams)(d.id) && int(d.on))
+    && isObj(v.courses) && Object.entries(v.courses).every(([id, n]) => has(data.courses)(id) && isInt(n) && n >= -1) && int(v.credits) && typeof v.degree === 'boolean'
+    && all(v.pets, (p) => isObj(p) && ['cachorro', 'gato'].includes(p.id) && typeof p.name === 'string' && p.name.length <= 20) && all(v.chronicle, (c) => isObj(c) && int(c.on) && typeof c.text === 'string')
+    && all(v.places, has(data.trips)) && (v.plan === null || (isObj(v.plan) && ['semana', 'fds'].every((k) => all(v.plan[k], has(data.activities))))) && ['movedMonth', 'loveDays', 'calmDays'].every((k) => int(v[k])) && int(v.dealOn ?? 0) && int(v.peak) && v.peak <= 9;
 }
 
 function parse(text, data) {

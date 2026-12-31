@@ -1,0 +1,375 @@
+[
+ {
+  "id": "carro",
+  "name": "Ter um carro",
+  "icon": "car",
+  "text": "Trocar o ponto de ônibus pelo engarrafamento próprio.",
+  "steps": [
+   {
+    "text": "Tirar a carteira na autoescola",
+    "is": "course",
+    "of": "cnh"
+   },
+   {
+    "text": "Juntar R$ 5.000",
+    "is": "money",
+    "min": 5000
+   },
+   {
+    "text": "Comprar o carro",
+    "is": "item",
+    "of": "carro"
+   }
+  ],
+  "reward": {
+   "happiness": 20,
+   "social": 5
+  }
+ },
+ {
+  "id": "moto",
+  "name": "Ter uma moto",
+  "icon": "car",
+  "text": "Vento no rosto, boleto no bolso.",
+  "steps": [
+   {
+    "text": "Tirar a carteira na autoescola",
+    "is": "course",
+    "of": "cnh"
+   },
+   {
+    "text": "Juntar R$ 2.000",
+    "is": "money",
+    "min": 2000
+   },
+   {
+    "text": "Comprar a moto",
+    "is": "item",
+    "of": "moto"
+   }
+  ],
+  "reward": {
+   "happiness": 18
+  }
+ },
+ {
+  "id": "sair_de_casa",
+  "name": "Morar em um canto só meu",
+  "icon": "home",
+  "text": "Liberdade, silêncio e a descoberta do preço do sabão em pó.",
+  "steps": [
+   {
+    "text": "Juntar R$ 1.500",
+    "is": "money",
+    "min": 1500
+   },
+   {
+    "text": "Alugar ou comprar um lugar só seu",
+    "is": "home",
+    "of": [
+     "sozinho",
+     "casa",
+     "apartamento",
+     "casa_propria"
+    ]
+   }
+  ],
+  "reward": {
+   "happiness": 18,
+   "stress": -10
+  }
+ },
+ {
+  "id": "casa_propria",
+  "name": "Comprar uma casa",
+  "icon": "home",
+  "text": "Um lugar em que você pode furar a parede sem pedir.",
+  "steps": [
+   {
+    "text": "Investir R$ 10.000",
+    "is": "invested",
+    "min": 10000
+   },
+   {
+    "text": "Juntar R$ 30.000",
+    "is": "money",
+    "min": 30000
+   },
+   {
+    "text": "Assinar o contrato",
+    "is": "home",
+    "of": [
+     "apartamento",
+     "casa_propria"
+    ]
+   }
+  ],
+  "reward": {
+   "happiness": 30,
+   "stress": -15,
+   "reputation": 5
+  }
+ },
+ {
+  "id": "faculdade",
+  "name": "Terminar a faculdade",
+  "icon": "knowledge",
+  "text": "Oito meses de notas azuis e um capelo alugado.",
+  "steps": [
+   {
+    "text": "Ter 3 meses aprovados",
+    "is": "credits",
+    "min": 3
+   },
+   {
+    "text": "Ter 6 meses aprovados",
+    "is": "credits",
+    "min": 6
+   },
+   {
+    "text": "Pegar o diploma",
+    "is": "degree"
+   }
+  ],
+  "reward": {
+   "happiness": 25,
+   "xp": 60
+  }
+ },
+ {
+  "id": "amor",
+  "name": "Encontrar um relacionamento",
+  "icon": "heart",
+  "text": "Alguém para dividir o streaming e as opiniões sobre o vizinho.",
+  "steps": [
+   {
+    "text": "Conhecer 3 pessoas novas",
+    "is": "met",
+    "min": 3
+   },
+   {
+    "text": "Viver 4 momentos a dois",
+    "is": "dates",
+    "min": 4
+   },
+   {
+    "text": "Namorar",
+    "is": "love",
+    "of": [
+     "namorando",
+     "casado"
+    ]
+   }
+  ],
+  "reward": {
+   "happiness": 20,
+   "social": 8
+  }
+ },
+ {
+  "id": "familia",
+  "name": "Construir uma família",
+  "icon": "heart",
+  "text": "Do seu jeito: com gente, com bicho ou com os dois.",
+  "steps": [
+   {
+    "text": "Ficar 90 dias com a mesma pessoa",
+    "is": "loveDays",
+    "min": 90
+   },
+   {
+    "text": "Ter um bicho em casa",
+    "is": "pets"
+   },
+   {
+    "text": "Morar fora da casa dos pais",
+    "is": "away"
+   },
+   {
+    "text": "Chegar a 90 de afinidade",
+    "is": "bond",
+    "min": 90
+   }
+  ],
+  "reward": {
+   "happiness": 30,
+   "stress": -15
+  }
+ },
+ {
+  "id": "exterior",
+  "name": "Viajar para outro país",
+  "icon": "plane",
+  "text": "Passaporte, tomada diferente e saudade de feijão.",
+  "steps": [
+   {
+    "text": "Aprender inglês",
+    "is": "course",
+    "of": "ingles"
+   },
+   {
+    "text": "Fazer uma viagem por aqui",
+    "is": "trips"
+   },
+   {
+    "text": "Embarcar para fora",
+    "is": "abroad"
+   }
+  ],
+  "reward": {
+   "happiness": 30,
+   "knowledge": 6
+  }
+ },
+ {
+  "id": "negocio",
+  "name": "Abrir um negócio",
+  "icon": "work",
+  "text": "Ser o próprio chefe. E o próprio RH. E o próprio café.",
+  "steps": [
+   {
+    "text": "Fazer o curso de finanças",
+    "is": "course",
+    "of": "financas"
+   },
+   {
+    "text": "Abrir o negócio",
+    "is": "business"
+   },
+   {
+    "text": "Chegar a 80 de clientela",
+    "is": "clients",
+    "min": 80
+   }
+  ],
+  "reward": {
+   "happiness": 22,
+   "reputation": 8
+  }
+ },
+ {
+  "id": "cem_mil",
+  "name": "Juntar R$ 100 mil",
+  "icon": "money",
+  "text": "Seis dígitos. Contando com o último centavo do cofrinho.",
+  "steps": [
+   {
+    "text": "Juntar R$ 10.000",
+    "is": "money",
+    "min": 10000
+   },
+   {
+    "text": "Juntar R$ 40.000",
+    "is": "money",
+    "min": 40000
+   },
+   {
+    "text": "Juntar R$ 100.000",
+    "is": "money",
+    "min": 100000
+   }
+  ],
+  "reward": {
+   "happiness": 25,
+   "stress": -10
+  }
+ },
+ {
+  "id": "independencia",
+  "name": "Independência financeira",
+  "icon": "money",
+  "text": "O dia em que o rendimento paga o aluguel e a coxinha.",
+  "steps": [
+   {
+    "text": "Investir R$ 5.000",
+    "is": "invested",
+    "min": 5000
+   },
+   {
+    "text": "Investir R$ 50.000",
+    "is": "invested",
+    "min": 50000
+   },
+   {
+    "text": "Patrimônio de R$ 150.000",
+    "is": "patrimony",
+    "min": 150000
+   }
+  ],
+  "reward": {
+   "happiness": 25,
+   "stress": -20
+  }
+ },
+ {
+  "id": "sair_clt",
+  "name": "Sair da CLT",
+  "icon": "work",
+  "text": "Trocar o ponto eletrônico pela incerteza com autonomia.",
+  "steps": [
+   {
+    "text": "Juntar R$ 3.000 de colchão",
+    "is": "money",
+    "min": 3000
+   },
+   {
+    "text": "Trabalhar por conta própria",
+    "is": "self"
+   },
+   {
+    "text": "Passar 3 meses por conta própria",
+    "is": "selfMonths",
+    "min": 3
+   }
+  ],
+  "reward": {
+   "happiness": 20,
+   "stress": -8
+  }
+ },
+ {
+  "id": "tranquilo",
+  "name": "Ter uma vida tranquila",
+  "icon": "sun",
+  "text": "Dormir cedo, dever pouco e saber o nome das plantas.",
+  "steps": [
+   {
+    "text": "Ficar 15 dias seguidos em paz",
+    "is": "calmDays",
+    "min": 15
+   },
+   {
+    "text": "Ficar 60 dias seguidos em paz",
+    "is": "calmDays",
+    "min": 60
+   }
+  ],
+  "reward": {
+   "happiness": 15,
+   "stress": -20,
+   "health": 10
+  }
+ },
+ {
+  "id": "lugares",
+  "name": "Conhecer novos lugares",
+  "icon": "plane",
+  "text": "Sair do trajeto casa, trabalho e mercado.",
+  "steps": [
+   {
+    "text": "Conhecer 3 destinos",
+    "is": "places",
+    "min": 3
+   },
+   {
+    "text": "Conhecer 6 destinos",
+    "is": "places",
+    "min": 6
+   }
+  ],
+  "reward": {
+   "happiness": 22,
+   "social": 6
+  }
+ }
+]

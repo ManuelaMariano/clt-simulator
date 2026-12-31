@@ -28,7 +28,7 @@ test('treino completo não muda nada na partida, em todas as situações e modos
     assert.equal(all.count, 1); assert.equal(all.left, 1);
     t.toAfternoon();
     const res = t.interact(TRAINING_FRIEND, 'invite');
-    assert.equal(res.ok, true); assert.equal(res.periods, 1);
+    assert.equal(res.ok, true); assert.equal(res.minutes, 120);
     assert.equal(JSON.stringify(g.state), before, `${mode} ${kind}`);
     assert.equal(saved, 0);
   }
@@ -44,7 +44,7 @@ test('a partida segue idêntica com ou sem o treino no meio', () => {
 
 test('treino funciona com evento pendente, sem dinheiro e no fim do mês', () => {
   const g = newGame({ seed: 'aperto' });
-  Object.assign(g.state, { moneyCents: 0, day: 30, period: 2, pending: [{ id: 'fam_almoco' }] });
+  Object.assign(g.state, { moneyCents: 0, day: 30, minute: 1200, period: 2, pending: [{ id: 'fam_almoco' }] });
   g.state.attrs.energy = 0; g.state.npcs.rafa.affinity = 0;
   const t = new TrainingGame(data, g.state);
   assert.equal(t.payBill(TRAINING_BILL).ok, true);
@@ -97,7 +97,7 @@ test('ajuda: categorias usadas, passos curtos e atalhos válidos', () => {
 // ---------- Dicas
 test('dicas: uma por vez, com intervalo, e só enquanto a situação existe', () => {
   const g = newGame({ job: { kind: 'desempregado' }, seed: 'dicas' });
-  Object.assign(g.state, { pending: [], day: 6, period: 0 });
+  Object.assign(g.state, { pending: [], day: 6, minute: 480, period: 0 });
   g.state.attrs.hunger = 80; g.state.attrs.social = 10; g.state.study.active = false;
   const before = JSON.stringify(g.state);
   assert.equal(pickTip(g.state, data).id, 'fome');
@@ -118,7 +118,7 @@ test('dicas: uma por vez, com intervalo, e só enquanto a situação existe', ()
 
 test('dica social nunca sugere ex e cita quem está disponível', () => {
   const g = newGame({ social: { love: 'solteiro', ex: true, people: { rafa: { name: 'Joca' } } } });
-  Object.assign(g.state, { pending: [], day: 6, period: 1 });
+  Object.assign(g.state, { pending: [], day: 6, minute: 840, period: 1 });
   g.state.attrs.social = 5; g.state.attrs.hunger = 10; g.state.attrs.energy = 90; g.state.study.active = false;
   const tip = pickTip(g.state, data);
   assert.equal(tip.id, 'social');

@@ -86,6 +86,9 @@ export const POSES = {
   brindar: { frames: 4, ms: 420, sit: true, prop: 'copo', at: (p) => ({ arms: [[0.5 + 0.35 * Math.max(0, Math.sin(TAU * p)), 0.15, 1.15], [0.6, 0.15, 0.7]], nod: 0 }) },
   dancar: { frames: 8, ms: 110, at: (p) => { const s = Math.sin(TAU * p); return { legs: [[0.1 + 0.35 * Math.max(0, s), 0.2 + 0.7 * Math.max(0, s), 0.14], [0.1 + 0.35 * Math.max(0, -s), 0.2 + 0.7 * Math.max(0, -s), 0.14]], arms: [[1.9 + 0.6 * s, 0.45, 0.7], [1.9 - 0.6 * s, 0.45, 0.7]], sway: 1.6 * s, lean: 0 }; } },
   celular: { frames: 2, ms: 1100, prop: 'celular', at: (p) => ({ ...stand, arms: [[0.55, 0.02, 1.35], [0.05, 0.16, 0.2]], nod: 1.8, breath: p ? 1 : 0 }) },
+  vestir: { frames: 4, ms: 260, at: (p) => { const k = [0, 1, 1, 0][Math.round(p * 4) % 4]; return { ...stand, arms: [[0.5 + k * 1.5, 0.3, 0.7], [0.5 + k * 1.5, 0.3, 0.7]] }; } },
+  banho: { frames: 4, ms: 220, at: (p) => ({ ...stand, arms: [[2.5, 0.2 + 0.2 * Math.sin(TAU * p), 1.1], [2.5, 0.2 - 0.2 * Math.sin(TAU * p), 1.1]] }) },
+  escovar: { frames: 4, ms: 150, prop: 'lapis', at: (p) => ({ ...stand, arms: [[0.7, 0.05 + 0.12 * Math.sin(TAU * p), 1.7], [0.05, 0.16, 0.2]], nod: 0.4 }) },
   comemorar: { frames: 4, ms: 130, at: (p) => { const up = [0, 1, 1, 0][Math.round(p * 4) % 4]; return { ...stand, legs: [[0.15, 0.3 + up * 0.5, 0.16], [0.15, 0.3 + up * 0.5, 0.16]], arms: [[2.6 + up * 0.25, 0.45, 0.25], [2.6 + up * 0.25, 0.45, 0.25]], jump: up * 5 }; } },
   dormir: { frames: 2, ms: 1200, headOnly: true, at: (p) => ({ ...stand, breath: p ? 1 : 0 }) },
 };

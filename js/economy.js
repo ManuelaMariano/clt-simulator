@@ -9,7 +9,7 @@ function assertCents(cents) {
 }
 
 function record(state, { desc, category, cents, method }) {
-  state.ledger.push({ month: state.month, day: state.day, period: state.period, desc, category, cents, method, balance: state.moneyCents });
+  state.ledger.push({ month: state.month, day: state.day, minute: state.minute, desc, category, cents, method, balance: state.moneyCents });
 }
 
 export function receive(state, cents, desc, category = 'renda') {
@@ -126,7 +126,7 @@ export function spendWallet(state, wallet, cents, desc) {
   assertCents(cents);
   if ((state.wallets[wallet] ?? 0) < cents) throw new Error('Saldo de vale insuficiente.');
   state.wallets[wallet] -= cents;
-  state.ledger.push({ month: state.month, day: state.day, period: state.period, desc, category: 'beneficio', cents: -cents, method: wallet === 'va' ? 'vale-alimentação' : 'vale-refeição', balance: state.moneyCents });
+  state.ledger.push({ month: state.month, day: state.day, minute: state.minute, desc, category: 'beneficio', cents: -cents, method: wallet === 'va' ? 'vale-alimentação' : 'vale-refeição', balance: state.moneyCents });
 }
 
 /** Ajuda da família: uma vez por mês, só para quem está sem dinheiro. */
@@ -192,9 +192,10 @@ export function processOverdue(state) {
       bill.cents += Math.round(bill.baseCents * 0.1);
       state.stats.lateBills += 1;
       newlyLate.push(bill);
-    } else bill.cents += Math.round(bill.baseCents * 0.01);
+    } else if (bill.cents < bill.baseCents * 1.5) bill.cents += Math.round(bill.baseCents * 0.01);
   }
-  for (const debt of state.debts) debt.cents += Math.round(debt.cents * debt.dailyRate);
+  // Juros têm fim: seis meses para a dívida e metade do valor para o boleto. Sem isso, uma partida longa viraria beco sem saída
+  for (const debt of state.debts) if (state.month - Number(debt.id.split('-')[1]) < 6 || !/^\w+-\d+/.test(debt.id)) debt.cents += Math.round(debt.cents * debt.dailyRate);
   return newlyLate;
 }
 
@@ -243,7 +244,7 @@ export function committedThisMonth(state) {
 
 /** Patrimônio: o que você tem menos tudo o que deve, inclusive parcelas futuras. */
 export const netWorth = (state) =>
-  state.moneyCents + state.reserveCents
+  state.moneyCents + state.reserveCents + (state.vida ? state.vida.invest.cdb + state.vida.invest.acoes : 0)
   - state.bills.filter((b) => !b.paid).reduce((s, b) => s + b.cents, 0)
   - state.debts.reduce((s, d) => s + d.cents, 0)
   - state.card.charges.reduce((s, c) => s + c.cents, 0);

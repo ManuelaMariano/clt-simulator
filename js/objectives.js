@@ -24,7 +24,7 @@ export const OBJECTIVES = {
 
 /** Três objetivos sorteados pela seed, sem mexer no sorteio principal da partida. */
 export function pickObjectives(state) {
-  const holder = { rng: hashSeed(`${state.seed}:objetivos`) };
+  const holder = { rng: hashSeed(`${state.seed}:objetivos${state.month > 1 ? `:${state.month}` : ''}`) };
   const pool = Object.keys(OBJECTIVES).filter((id) => OBJECTIVES[id].when?.(state) ?? true);
   const list = [];
   if (!state.job.active) list.push(...pool.splice(pool.indexOf('emprego'), 1));

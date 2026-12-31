@@ -54,7 +54,7 @@ export function endingOf(state) {
 export const isVictory = (state) => state.bills.every((b) => b.paid) && netWorth(state) >= 0;
 
 /** Linha do histórico mensal. */
-export const monthRecord = (state, title) => ({ month: state.month, incomeCents: state.stats.incomeCents, spentCents: state.stats.spentCents, netCents: netWorth(state), salaryCents: state.job.active ? state.job.salaryCents : 0, title, workedDays: state.stats.workedDays, lateBills: state.stats.lateBills, ending: endingOf(state) });
+export const monthRecord = (state, title) => ({ month: state.month, incomeCents: state.stats.incomeCents, spentCents: state.stats.spentCents, netCents: netWorth(state), salaryCents: state.job.active ? state.job.salaryCents : 0, title, workedDays: state.stats.workedDays, lateBills: state.stats.lateBills, ending: endingOf(state), score: scoreOf(state).total, rank: scoreOf(state).rank });
 
 /** Soma os meses de cada ano para o histórico de partidas antigas, que passavam do dia 30. */
 export function yearlyStats(months) {

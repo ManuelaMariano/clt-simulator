@@ -173,13 +173,13 @@
   "meio": {
    "name": "Meio período",
    "short": "Meio período",
-   "desc": "Um período por dia, de segunda a sexta.",
+   "desc": "Quatro horas por dia, de segunda a sexta.",
    "holiday": true
   },
   "flex": {
    "name": "Jornada flexível",
    "short": "Flexível",
-   "desc": "De segunda a sexta, no período que você escolher. A entrega é cobrada.",
+   "desc": "De segunda a sexta, no horário que você escolher. A entrega é cobrada.",
    "holiday": true
   },
   "custom": {
@@ -213,7 +213,7 @@
   "flexivel": {
    "name": "Flexível",
    "hours": "você escolhe",
-   "desc": "Um período por dia, quando preferir."
+   "desc": "Algumas horas por dia, quando preferir."
   }
  },
  "modes": {
@@ -474,6 +474,163 @@
    "effects": {
     "stress": 4
    }
+  }
+ ],
+ "breaks": [
+  {
+   "id": "cafe",
+   "name": "Tomar um café",
+   "desc": "A máquina geme, mas entrega.",
+   "minutes": 15,
+   "effects": {
+    "energy": 5,
+    "stress": -2,
+    "job": {
+     "prod": -1
+    }
+   },
+   "result": "Café aguado, pausa perfeita."
+  },
+  {
+   "id": "papo",
+   "name": "Conversar com um colega",
+   "desc": "Cinco minutos que viram quinze.",
+   "minutes": 15,
+   "presence": true,
+   "effects": {
+    "social": 2,
+    "happiness": 2,
+    "stress": -1,
+    "job": {
+     "team": 3,
+     "prod": -1
+    },
+    "affinity": {
+     "duda": 2
+    }
+   },
+   "result": "Vocês resolveram o mundo. O relatório, não."
+  },
+  {
+   "id": "pausa",
+   "name": "Pedir uma pausa",
+   "desc": "Esticar as pernas e olhar para longe da tela.",
+   "minutes": 20,
+   "effects": {
+    "stress": -6,
+    "energy": 3,
+    "job": {
+     "prod": -2,
+     "burnout": -2
+    }
+   },
+   "result": "Você olhou pela janela por vinte minutos. A janela não cobrou nada."
+  },
+  {
+   "id": "tarefa",
+   "name": "Aceitar uma tarefa a mais",
+   "desc": "\"Você que é bom nisso...\" E era mais uma planilha.",
+   "minutes": 30,
+   "effects": {
+    "energy": -6,
+    "stress": 5,
+    "xp": 4,
+    "reputation": 2,
+    "job": {
+     "prod": 4,
+     "burnout": 2
+    },
+    "affinity": {
+     "chefe": 2
+    }
+   },
+   "result": "Entregue. Seu chefe disse \"show\". É o máximo que ele dá."
+  },
+  {
+   "id": "chefe",
+   "name": "Mostrar serviço para o chefe",
+   "desc": "Passa na mesa dele com cara de quem resolveu algo.",
+   "minutes": 15,
+   "presence": true,
+   "effects": {
+    "stress": 2,
+    "job": {
+     "stability": 2
+    },
+    "affinity": {
+     "chefe": 3
+    }
+   },
+   "result": "\"Continue assim.\" Você vai repetir essa frase por semanas."
+  }
+ ],
+ "lunches": [
+  {
+   "id": "prato",
+   "name": "Almoçar no quilo",
+   "desc": "Você sempre passa de 500 gramas.",
+   "cents": 1800,
+   "effects": {
+    "hunger": -42,
+    "happiness": 2,
+    "stress": -2
+   },
+   "result": "Tinha estrogonofe. O dia melhorou 30%."
+  },
+  {
+   "id": "marmita",
+   "name": "Comer a marmita de casa",
+   "desc": "Usa 1 porção da sua despensa.",
+   "portion": true,
+   "effects": {
+    "hunger": -38,
+    "stress": -1
+   },
+   "result": "O micro-ondas tinha fila, mas valeu a economia."
+  },
+  {
+   "id": "colegas",
+   "name": "Almoçar com a turma",
+   "desc": "Mais caro, mais demorado e com fofoca.",
+   "cents": 2600,
+   "effects": {
+    "hunger": -42,
+    "happiness": 4,
+    "social": 4,
+    "stress": -3,
+    "job": {
+     "team": 3
+    }
+   },
+   "result": "Dividiram a conta por igual. Você só tomou água."
+  },
+  {
+   "id": "correndo",
+   "name": "Um salgado e de volta ao trabalho",
+   "desc": "Adianta serviço. O estômago reclama por escrito.",
+   "cents": 700,
+   "effects": {
+    "hunger": -16,
+    "energy": -3,
+    "stress": 3,
+    "xp": 2,
+    "job": {
+     "prod": 3,
+     "burnout": 1
+    }
+   },
+   "result": "Coxinha em uma mão, mouse na outra."
+  },
+  {
+   "id": "descanso",
+   "name": "Pular o almoço e descansar",
+   "desc": "Uma soneca na cadeira. A fome continua lá.",
+   "cents": 0,
+   "effects": {
+    "energy": 7,
+    "stress": -4
+   },
+   "result": "Você acordou com a marca do teclado na bochecha."
   }
  ]
 }

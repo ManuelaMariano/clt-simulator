@@ -1,43 +1,72 @@
 # Relatório de testes
 
-Execução de 31/12/2026, versão 3.2.0, com Node.js 22 e Chromium.
+Execução de 31/12/2026, versão 5.0.0 em teste, com Node.js 22 e Chromium.
 
 | Suíte | Resultado | Como repetir |
 | --- | --- | --- |
-| Regras do motor | 179 de 179 | `npm test` |
-| Navegador, versão modular | 159 de 159 | `npm start` e, em outro terminal, `python3 tests/navegador.py` |
-| Navegador, arquivo único | 159 de 159 | `python3 tests/navegador.py file:///caminho/clt-simulator-jogar.html`, sem servidor |
-| Simulação econômica | 968 partidas de 30 dias, 0 erros | `npm run simular -- 2` |
+| Regras do motor | 263 de 263 | `npm test` |
+| Navegador, arquivo único | 29 de 29 | `node tests/navegador.mjs file:///caminho/clt-simulator-jogar.html` |
+| Simulação econômica | 484 partidas de 30 dias, 0 erros | `npm run simular -- 1` |
+| Modo Vida, 14 meses | 40 partidas, 0 erros | `node tools/simular-vida.mjs caotico 14 a1` |
+| Modo Vida, 5 anos | 10 estilos, 0 erros na versão final | `node tools/simular-vida.mjs todos 60` |
+
+O teste no navegador precisa de `npm install --no-save playwright-core`.
+
+## Modo Vida em partidas longas
+
+Em cada dia de cada partida simulada, o robô confere: saldo inteiro e nunca negativo, atributos entre 0 e 100, um salário por mês, boletos sem repetição, tempo sempre para a frente, evento com ao menos uma saída, texto sem marcador sobrando e ninguém em cena estando longe. No fim, o save precisa abrir de novo.
+
+| Estilo, 5 anos | Patrimônio | Eventos diferentes | Metade das repetições veio depois de |
+| --- | ---: | ---: | ---: |
+| Automático | R$ 276 mil | 281 | 203 dias |
+| Econômico | R$ 109 mil | 277 | 207 dias |
+| Consumista | R$ 118 mil | 267 | 196 dias |
+| Carreira | R$ 70 mil | 263 | 210 dias |
+| Relacionamentos | R$ 190 mil | 310 | 209 dias |
+| Desempregado | R$ 25 mil | 183 | 127 dias |
+| Endividado | R$ 129 mil | 286 | 205 dias |
+| Ignora convites | R$ 250 mil | 272 | 200 dias |
+| Caótico | R$ 289 mil | 315 | 216 dias |
+| Sonhador, que muda de casa, viaja e financia | R$ 13 mil | 286 | 210 dias |
+
+Também houve rodadas de 3, 6, 12, 24, 36 e 48 meses durante os ajustes. O save de cinco anos fica entre 120 e 143 KB. Um robô leva cerca de 40 segundos para jogar cinco anos sozinho no computador de teste.
+
+**Falhas que só apareceram nessas partidas, já corrigidas:** mural do Espia sem limite, lembrança com pessoa inválida, capítulo órfão depois de viagem, resposta sobre o expediente depois de perder o emprego, evento repetido no mesmo dia depois de viagem, vaga alta demais depois de demissão, aluguel diferente do mostrado e lucro em não pagar contas.
+
+**O que os robôs não medem:** se é divertido, se uma piada cansa e se uma conversa soa natural.
 
 ## O que foi verificado
 
-- **Relógio:** hora, data e período iguais no painel e no celular, durante o mês inteiro.
-- **Emoções:** cada uma liga e desliga no limite certo, tem ícone, frases e caminho de melhora. O que a janela mostra é o que o motor cobra, uma vez só. "Ver atividades" não muda a partida.
-- **Convites novos:** custo da prévia igual ao cobrado, choque com trabalho e prova, versão barata, companhia, furo e convite ignorado.
-- **Eventos de gasto:** 42 novos, com 3 a 5 opções e pelo menos uma de graça.
-- **Fim da partida:** nada avança depois do dia 30, os 15 finais e as 62 conquistas são alcançáveis, e a imagem é gerada no aparelho.
-- **Escalas:** folgas certas em todas as escalas, inclusive na virada do mês, e um mês inteiro em cada combinação de escala, turno e modalidade.
-- **Dinheiro:** salário, vales, bônus, férias e décimo terceiro entram uma única vez. O extrato fecha com o saldo.
-- **Dinheiro infinito:** um ano no automático com cada situação sem chefe, com teto de renda por mês.
-- **Carreira:** promoção aceita e recusada, efetivação do estágio, advertências, demissão, desemprego por seis meses e troca de emprego.
-- **TrampoJá:** candidatura com espera, entrevista, proposta, negociação e recusa. A entrevista continua de onde parou ao recarregar a página.
-- **Tutorial:** os 25 passos em 360, 390, 820, 1366 e 1920 px, com o balão sempre fora do destaque. O estado antes e depois do treino é igual, fora o andamento do tutorial. Pular, voltar, continuar depois de recarregar e refazer.
-- **Contas:** avisos de amanhã, hoje e atrasada, saldo insuficiente, nenhuma conta, débito automático e atalho até o boleto certo.
-- **Convites:** bloqueado, aceito e recusado, com o custo igual ao da prévia. Recusa não cobra.
-- **Vida social:** sem ex, ex com nome próprio, parceria, sem romance e nomes diferentes em duas partidas.
-- **Gênero:** cada opção mostra o visual correspondente, nenhum visual some e nenhum texto sobra com "(a)" para mulher ou homem.
-- **Amizade, ficar e namorar:** funciona com amigos e gente nova, a história cita a pessoa certa e terminar desmarca o que era a dois.
-- **Gente nova:** muda entre partidas, não muda dentro da mesma, não aparece antes de ser conhecida e entra no ZapZap depois.
-- **Personagem:** oito direções, quadros sem corte, poses, prioridade das expressões, caminhos sem atravessar móveis e ordem de desenho. O resultado vem antes da animação e não se repete. A comemoração do salário não volta ao recarregar.
-- **Migração:** 11 partidas criadas pela versão 1, 12 pela versão 2 11 pela versão 3, 8 pela versão 4 e 6 pela versão 5 abrem, mantêm dinheiro, atributos, conquistas, relações e eventos pendentes, e seguem até o fim do mês. A cópia do original fica idêntica.
-- **Regras antigas:** prévia igual ao efeito, eventos com saída sem dinheiro, seed reproduzível e saves validados.
-- **Desafio:** salário inicial travado, promoção, troca de emprego e partidas antigas com o salário que já tinham.
-- **Segurança:** saves importados com tipos errados, textos enormes, referências falsas ou `__proto__` são recusados. Script injetado não roda, e a página não chama outros sites.
-- **Telas:** 12 cenários, 10 aplicativos, teclado e larguras de 360, 390, 820 e 1920 px.
+**Automático, nas regras**
+
+- **Tempo:** soma de minutos, virada da meia-noite, sono, deslocamento, horário de funcionamento, conflito com compromisso e hora igual no painel e no celular.
+- **Rotina:** ir, avisar, faltar, atraso, expediente em partes igual ao expediente inteiro, e rotina rápida com prévia idêntica ao resultado.
+- **Histórias:** todos os caminhos das 27 histórias chegam a um desfecho, sem capítulo órfão e sempre com uma opção de graça.
+- **Missões:** nenhuma impossível, conclusão automática e nenhum efeito ao tocar em "Ir até lá".
+- **Pessoas:** uma pessoa em um lugar por vez, falas sem marcador sobrando e sem repetição seguida, desconhecido nunca fala como íntimo.
+- **Cenário:** toda porta tem saída e ninguém atravessa móvel.
+- **Emoções, convites, eventos, carreira, dinheiro, escalas, vida social e gênero:** as verificações das versões anteriores continuam, adaptadas aos minutos.
+- **Migração:** 71 partidas das versões 1 a 7 abrem, mantêm o que tinham e seguem até o fim do mês. O original fica guardado.
+- **Segurança:** saves com tipos errados, textos enormes, referências falsas ou `__proto__` são recusados.
+
+**Automático, no navegador**
+
+- Oito telas em 360x800, 390x844, 412x915, 768x1024, 1366x768 e 1920x1080: nada sobra para o lado, a página não rola e nenhum botão é menor que 34 px.
+- Modo Vida nos mesmos seis tamanhos: as três opções do fim do mês, a virada, onze telas de Minha Vida, Futuro, Espia, um objeto do quarto e a conversa sobre a novidade.
+- Tutorial inteiro no celular e no computador, criação de partida, recarregar a página, teclado e script injetado bloqueado.
+- Toques ao acaso. Durante o desenvolvimento foram mais de 14 mil, sem erro.
+
+**Manual, por captura de tela**
+
+- As telas principais foram olhadas uma a uma em 360, 390 e 1366 px, e por amostra nos outros tamanhos.
+
+**Não feito:** aparelhos físicos, Firefox e Safari.
+
+**Desempenho:** o motor resolve um mês inteiro em cerca de 0,2 segundo.
 
 ## Mudanças nos testes antigos
 
-As situações que usavam profissões foram reescritas para as novas condições. O teste "demissão, vaga nova e promoção" virou vários testes em `tests/trabalho.test.mjs`, porque a vaga deixou de ser imediata.
+As situações que usavam três períodos passaram a usar horas. O teste de navegador em Python foi trocado por `tests/navegador.mjs`, porque a tela antiga não existe mais. Ele cobre menos casos que o antigo no TrampoJá e no ZapZap. As regras desses aplicativos seguem cobertas em `npm test`.
 
 ## Falhas encontradas e corrigidas
 
@@ -57,76 +86,83 @@ As situações que usavam profissões foram reescritas para as novas condições
 | Gráfico final sem valores no eixo | Captura de tela | Os textos do gráfico voltaram |
 | Cenário encolhia no celular | Capturas de antes e depois | Em telas densas ele usa a largura toda |
 | Avisos da partida anterior cobriam o menu | Captura de tela | O menu limpa os avisos |
+| Dia cheio de atividades curtas deixava felicidade e saúde no máximo | Simulação | Ganhos menores para quem já está bem e volta à média à noite |
+| Sugestão apontava para um aplicativo que não existia | Teste no navegador | Os atalhos usam os nomes reais, e um teste confere |
+| O valor que sobra no mês era cortado em 360 px | Captura de tela | A barra do topo ganhou outra divisão |
+| Saldo grande quebrava em duas linhas no resumo do dia | Captura de tela | As colunas se ajustam ao valor |
+| A mesma fala saía duas vezes seguidas | Teste das conversas | A última fala dita fica de fora do sorteio |
 
 ## Balanceamento
 
 Terminar no azul é ter tudo pago e não dever mais do que se tem. O que os números mostram:
 
-- **Aceitar tudo** termina com felicidade 95 e quase sempre no vermelho.
-- **Só economizar** termina com mais dinheiro, mas com vida social perto de 20 e, na maioria das vezes, no final "Eremita com saldo".
-- **Equilibrar** guarda menos e tira mais notas S.
+- **Aceitar tudo** termina com vida social alta e sempre no vermelho.
+- **Só economizar** fecha no azul com felicidade perto de 46 e estresse perto de 55.
+- **Quem namora e sai** passa no Normal na maioria das vezes, e aperta no Difícil e no Caótico.
+- **Nenhum estilo** termina com tudo no máximo.
 
-Partidas de 30 dias: 968 | erros: 0 | tempo: 35 s
+Partidas de 30 dias: 484 | erros: 0 | tempo: 49 s
 
 Cada coluna de dificuldade mostra quantas partidas terminaram no azul.
 
 | Estratégia | Fácil | Normal | Difícil | Caótico | Saldo final | Felicidade | Vida social | Estresse | Lazer | Convites aceitos | Pontos |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| prudente | 100% | 100% | 95% | 100% | R$ 1.434 | 88 | 39 | 6 | R$ 36 | 9.9 de 17.9 | 832 |
-| equilibrado | 100% | 100% | 86% | 91% | R$ 994 | 97 | 93 | 5 | R$ 441 | 12.7 de 17.6 | 832 |
-| mao de vaca | 100% | 100% | 95% | 100% | R$ 2.353 | 66 | 23 | 22 | R$ 38 | 1.7 de 18.3 | 842 |
-| acumulador | 100% | 100% | 100% | 95% | R$ 2.044 | 36 | 8 | 22 | R$ 35 | 1.6 de 18.1 | 769 |
-| aceita tudo | 5% | 0% | 0% | 0% | R$ -1.557 | 96 | 94 | 13 | R$ 1.797 | 15.6 de 18.5 | 537 |
-| romantico | 100% | 86% | 50% | 68% | R$ 589 | 99 | 97 | 1 | R$ 753 | 15.2 de 18.4 | 766 |
-| previdente | 100% | 100% | 100% | 95% | R$ 2.246 | 78 | 21 | 5 | R$ 27 | 1.6 de 18.1 | 828 |
-| vitrine | 5% | 0% | 0% | 5% | R$ -1.129 | 98 | 88 | 8 | R$ 357 | 8.3 de 18.6 | 648 |
-| encostado | 100% | 100% | 73% | 50% | R$ 1.012 | 91 | 17 | 3 | R$ 168 | 4.1 de 18.2 | 625 |
-| festeiro | 0% | 0% | 0% | 0% | R$ -1.663 | 87 | 87 | 4 | R$ 1.871 | 14.9 de 17.9 | 380 |
-| aleatorio | 45% | 32% | 5% | 0% | R$ -1.182 | 96 | 93 | 4 | R$ 954 | 8.5 de 18.3 | 488 |
+| prudente | 100% | 100% | 100% | 100% | R$ 1.646 | 73 | 48 | 19 | R$ 29 | 10.0 de 17.8 | 818 |
+| equilibrado | 91% | 91% | 82% | 100% | R$ 780 | 80 | 73 | 14 | R$ 762 | 12.1 de 17.8 | 776 |
+| mao de vaca | 100% | 100% | 91% | 100% | R$ 2.518 | 46 | 37 | 55 | R$ 29 | 1.9 de 18.5 | 775 |
+| acumulador | 100% | 100% | 100% | 100% | R$ 2.565 | 55 | 28 | 40 | R$ 29 | 1.6 de 18.5 | 795 |
+| aceita tudo | 0% | 0% | 0% | 0% | R$ -1.709 | 74 | 69 | 33 | R$ 1.914 | 15.2 de 18.3 | 505 |
+| romantico | 100% | 82% | 64% | 36% | R$ 639 | 85 | 81 | 14 | R$ 835 | 14.9 de 18.4 | 781 |
+| previdente | 100% | 100% | 100% | 100% | R$ 2.967 | 71 | 44 | 25 | R$ 23 | 1.3 de 18.2 | 873 |
+| vitrine | 0% | 0% | 0% | 0% | R$ -1.189 | 86 | 69 | 18 | R$ 476 | 8.4 de 18.5 | 640 |
+| encostado | 100% | 91% | 64% | 55% | R$ 888 | 67 | 33 | 28 | R$ 264 | 4.4 de 18.2 | 602 |
+| festeiro | 0% | 0% | 0% | 0% | R$ -2.018 | 70 | 63 | 25 | R$ 1.945 | 15.4 de 19.1 | 349 |
+| aleatorio | 0% | 0% | 0% | 0% | R$ -1.828 | 83 | 73 | 18 | R$ 1.678 | 8.6 de 18.4 | 448 |
 
 Por situação profissional, com as estratégias prudente, equilibrado e acumulador:
 
 | Vida profissional | Fácil | Normal | Difícil | Caótico | Renda média | Saldo final | Dívida média | Pontos | Estresse |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Desempregado | 100% | 100% | 83% | 100% | R$ 1.141 | R$ 882 | R$ 3 | 772 | 10 |
-| Estágio 1.400 | 100% | 100% | 83% | 100% | R$ 2.015 | R$ 1.000 | R$ 56 | 809 | 8 |
-| Jovem aprendiz 1.000 | 100% | 100% | 83% | 83% | R$ 1.533 | R$ 687 | R$ 5 | 780 | 5 |
-| Freelancer | 100% | 100% | 100% | 100% | R$ 3.763 | R$ 2.309 | R$ 0 | 833 | 12 |
-| Autônomo | 100% | 100% | 100% | 100% | R$ 4.218 | R$ 2.280 | R$ 0 | 839 | 9 |
-| Empreendedor | 100% | 100% | 100% | 83% | R$ 6.501 | R$ 2.563 | R$ 40 | 843 | 12 |
-| CLT 2.000 5x2 | 100% | 100% | 100% | 100% | R$ 2.424 | R$ 1.499 | R$ 0 | 811 | 14 |
-| CLT 2.000 6x1 | 100% | 100% | 100% | 100% | R$ 2.388 | R$ 1.387 | R$ 0 | 830 | 20 |
-| CLT 2.000 12x36 noturno | 100% | 100% | 100% | 83% | R$ 2.416 | R$ 1.384 | R$ 56 | 785 | 5 |
-| CLT 2.000 home office | 100% | 100% | 100% | 100% | R$ 2.446 | R$ 1.330 | R$ 0 | 810 | 16 |
-| CLT 2.000 sem benefícios | 100% | 100% | 83% | 100% | R$ 2.585 | R$ 1.078 | R$ 3 | 808 | 10 |
+| Desempregado | 100% | 100% | 100% | 100% | R$ 1.322 | R$ 934 | R$ 0 | 761 | 24 |
+| Estágio 1.400 | 100% | 67% | 67% | 100% | R$ 2.184 | R$ 1.000 | R$ 32 | 769 | 24 |
+| Jovem aprendiz 1.000 | 67% | 100% | 100% | 100% | R$ 1.806 | R$ 833 | R$ 14 | 813 | 24 |
+| Freelancer | 100% | 100% | 100% | 100% | R$ 4.230 | R$ 2.644 | R$ 0 | 830 | 15 |
+| Autônomo | 100% | 100% | 100% | 100% | R$ 4.975 | R$ 2.706 | R$ 0 | 826 | 13 |
+| Empreendedor | 100% | 100% | 100% | 100% | R$ 7.148 | R$ 2.803 | R$ 15 | 850 | 13 |
+| CLT 2.000 5x2 | 100% | 100% | 100% | 100% | R$ 2.814 | R$ 1.654 | R$ 0 | 771 | 33 |
+| CLT 2.000 6x1 | 100% | 100% | 100% | 100% | R$ 2.730 | R$ 1.575 | R$ 0 | 790 | 36 |
+| CLT 2.000 12x36 noturno | 100% | 100% | 100% | 100% | R$ 2.640 | R$ 1.490 | R$ 0 | 775 | 20 |
+| CLT 2.000 home office | 100% | 100% | 100% | 100% | R$ 2.824 | R$ 1.565 | R$ 0 | 792 | 35 |
+| CLT 2.000 sem benefícios | 100% | 100% | 67% | 100% | R$ 2.749 | R$ 1.096 | R$ 6 | 783 | 28 |
 
 | Estratégia | Notas | Finais mais comuns |
 |---|---|---|
-| prudente | S 18%, A 52%, B 30%, C 0%, D 0% | equilibrio 39%, eremita 35%, ceo 11%, adulto 9% |
-| equilibrado | S 22%, A 50%, B 27%, C 1%, D 0% | equilibrio 85%, endividado 5%, roles 3%, romance 2% |
-| mao de vaca | S 16%, A 56%, B 24%, C 5%, D 0% | eremita 66%, equilibrio 15%, ceo 9%, adulto 6% |
-| acumulador | S 6%, A 34%, B 55%, C 6%, D 0% | eremita 83%, ceo 6%, firma 5%, adulto 3% |
-| aceita tudo | S 0%, A 0%, B 16%, C 68%, D 16% | memorias 51%, mae 47%, consumista 2% |
-| romantico | S 9%, A 39%, B 41%, C 11%, D 0% | romance 49%, memorias 23%, equilibrio 16%, roles 10% |
-| previdente | S 15%, A 43%, B 42%, C 0%, D 0% | eremita 69%, firma 15%, adulto 8%, ceo 5% |
-| vitrine | S 0%, A 11%, B 43%, C 44%, D 1% | mae 50%, memorias 28%, endividado 15%, consumista 6% |
-| encostado | S 0%, A 9%, B 41%, C 47%, D 3% | eremita 51%, adulto 17%, endividado 9%, ceo 9% |
-| festeiro | S 0%, A 0%, B 0%, C 36%, D 64% | mae 48%, memorias 41%, serasa 8%, consumista 3% |
-| aleatorio | S 0%, A 0%, B 14%, C 51%, D 35% | memorias 50%, mae 28%, roles 20%, endividado 1% |
+| prudente | S 14%, A 55%, B 32%, C 0%, D 0% | equilibrio 64%, eremita 20%, adulto 7%, sobrevivente 5% |
+| equilibrado | S 5%, A 45%, B 48%, C 2%, D 0% | equilibrio 68%, roles 16%, romance 7%, endividado 7% |
+| mao de vaca | S 11%, A 32%, B 55%, C 2%, D 0% | adulto 39%, eremita 30%, rico 16%, equilibrio 9% |
+| acumulador | S 23%, A 23%, B 50%, C 5%, D 0% | eremita 55%, adulto 18%, equilibrio 11%, ceo 7% |
+| aceita tudo | S 0%, A 0%, B 9%, C 73%, D 18% | mae 59%, memorias 18%, consumista 16%, serasa 7% |
+| romantico | S 11%, A 34%, B 55%, C 0%, D 0% | romance 41%, equilibrio 25%, memorias 18%, endividado 7% |
+| previdente | S 39%, A 36%, B 25%, C 0%, D 0% | equilibrio 55%, eremita 23%, ceo 9%, adulto 7% |
+| vitrine | S 0%, A 2%, B 57%, C 41%, D 0% | mae 50%, endividado 20%, memorias 18%, consumista 11% |
+| encostado | S 0%, A 5%, B 39%, C 43%, D 14% | eremita 32%, adulto 25%, mae 11%, endividado 7% |
+| festeiro | S 0%, A 0%, B 2%, C 25%, D 73% | mae 70%, consumista 14%, serasa 9%, memorias 7% |
+| aleatorio | S 0%, A 0%, B 2%, C 50%, D 48% | memorias 57%, mae 39%, consumista 5% |
 
-Finais: eremita 268, memorias 172, mae 162, equilibrio 141, romance 45, adulto 39, ceo 37, roles 30, endividado 27, firma 17, consumista 10, serasa 9, sobrevivente 7, paz 3, rico 1
-Emoção principal do dia: solitario 18.4%, desesperado 14.9%, fome 12.7%, realizado 9.4%, motivado 6.7%, apaixonado 6.6%, focado 5.7%, pos_role 4.7%, frustrado 3.7%, bateria_social 3.3%, preocupado 3.2%, economizou 3.0%, empolgado 2.2%, na_bad 1.4%, doente 1.1%, arrependido 0.8%, alto_astral 0.6%, estressado 0.6%, ressaca 0.5%, de_boa 0.3%, em_paz 0.1%, tranquilo 0.0%, cansado 0.0%, coracao_partido 0.0%, esgotado 0.0%, confuso 0.0%
-Emoções vistas: 27 de 28. Não vistas: sobrecarga | por partida: 13.7
-Demissões: 173 | desempregados que conseguiram vaga: 100% | eventos diferentes por partida: 38.5
+Finais: mae 104, equilibrio 103, eremita 70, memorias 53, adulto 42, romance 21, consumista 21, endividado 18, ceo 10, roles 10, serasa 8, sobrevivente 8, rico 8, firma 4, paz 4
+Emoção principal do dia: desesperado 21.0%, realizado 14.6%, descansado 9.1%, apaixonado 8.8%, bateria_social 7.0%, solitario 6.0%, preocupado 4.8%, estressado 4.5%, economizou 4.2%, frustrado 3.8%, pos_role 3.4%, fome 3.0%, focado 2.8%, empolgado 1.9%, de_boa 1.6%, arrependido 0.9%, motivado 0.8%, coracao_partido 0.5%, ressaca 0.4%, na_bad 0.2%, tranquilo 0.2%, cansado 0.1%, confuso 0.1%, em_paz 0.1%, alto_astral 0.1%, doente 0.0%, esgotado 0.0%
+Emoções vistas: 28 de 28. Não vistas: nenhuma | por partida: 15.7
+Demissões: 90 | desempregados que conseguiram vaga: 100% | eventos diferentes por partida: 40.1
 
-Conquistas obtidas pelos robôs: 62 de 62. Não vistas: nenhuma
+Conquistas obtidas pelos robôs: 60 de 62. Não vistas: fitness_janeiro, zen. Depois desta rodada, "Modo zen" passou a pedir até 8 de estresse, porque 0 tinha ficado inalcançável.
 
 ## Limitações conhecidas
 
 - **Dá para ficar ou namorar uma pessoa por vez.**
 - **Quem controla bem os gastos quase sempre fecha no azul, mesmo no Difícil.** O que muda é a nota e o final.
-- **A pontuação média de quem equilibra e de quem só economiza é parecida**, por volta de 830. A diferença aparece na nota S, no final e nas conquistas.
+- **A pontuação média de quem equilibra e de quem só economiza é parecida**, entre 775 e 875. A diferença aparece na nota S, no final e nas conquistas.
 - Os testes usaram Chromium. As larguras de celular foram emuladas, com toque. Firefox, Safari e aparelhos físicos ainda não foram testados.
 - O botão Compartilhar só aparece onde o navegador aceita enviar imagens. O envio para um aplicativo de verdade não foi testado.
+- A conquista "Fitness de janeiro" não apareceu nesta rodada dos robôs. Ela pede treinar uma única vez no mês.
 - Os robôs da simulação não usam tutorial, dicas nem nomes personalizados, que não mudam os números da economia.
 - O som não foi avaliado por ouvido humano.

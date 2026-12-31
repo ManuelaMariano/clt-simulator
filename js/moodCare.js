@@ -9,6 +9,7 @@ import { formatMoney, openBills } from './economy.js';
 import { EX, contactsOf } from './people.js';
 import { strangersAt } from './meet.js';
 import { npcActions } from './relationships.js';
+import { durationText } from './time.js';
 import { placeName } from './scenes.js';
 
 const MAX = 4;
@@ -45,7 +46,7 @@ const SHORTCUTS = {
   bico: ({ state: s, data }) => {
     if (!s.gigs.length) return null;
     const reason = checkGig(s, data, data.gigs.find((g) => g.id === s.gigs[0]));
-    return { label: 'Fazer um bico', sub: 'TrampoJá, 1 período', ok: !reason, reason, go: { app: 'trampos', view: { tab: 'bicos' } } };
+    return { label: 'Fazer um bico', sub: 'TrampoJá', ok: !reason, reason, go: { app: 'trampos', view: { tab: 'bicos' } } };
   },
   vagas: ({ state: s }) => (hasBoss(s) ? null : { label: 'Procurar vagas', sub: 'TrampoJá, na hora', ok: true, go: { app: 'trampos', view: { tab: 'vagas' } } }),
   familia: ({ state: s, data }) => {
@@ -60,7 +61,7 @@ function activity(game, row) {
   const place = placeOf(s, row.act);
   const cents = row.act.job ? 0 : -(row.effects.moneyCents ?? 0);
   const cost = cents > 0 ? `, ${formatMoney(cents)}` : '';
-  const time = row.periods ? `${row.periods} período${row.periods > 1 ? 's' : ''}` : 'na hora';
+  const time = durationText(row.minutes + row.travel);
   return { label: game.say(row.act.name), sub: `${placeName(s, place)}, ${time}${cost}`, ok: row.ok, reason: row.reason, go: { place, act: row.act.id } };
 }
 

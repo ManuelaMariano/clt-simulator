@@ -2,10 +2,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { data, sameNpcs, newGame, goToDay, clearPending } from './util.mjs';
+import { data, sameNpcs, newGame, goToDay, clearPending, at , V7_CHANGED } from './util.mjs';
 import { Game } from '../js/gameEngine.js';
 import { clockOf } from '../js/calendar.js';
-import { DURATION, MOOD_IDS, TONE_NAMES, moodsOf, nightEffects, periodEffects, phraseOf, slotOf, startMood, timeLeft } from '../js/moods.js';
+import { DURATION, MOOD_IDS, TONE_NAMES, moodsOf, nightEffects, strainEffects, phraseOf, startMood, timeLeft, nowOf } from '../js/moods.js';
 import { careFor } from '../js/moodCare.js';
 import { inviteEvent, inviteOptions, slotProblem } from '../js/invites.js';
 import { resolveEffects } from '../js/effects.js';
@@ -33,22 +33,22 @@ const memory = () => { const m = new Map(); return { getItem: (k) => m.get(k) ??
 // ---------- Relógio
 test('relógio: hora, período e ícone acompanham o período da partida', () => {
   const g = calm();
-  assert.deepEqual(clockOf(g.state), { time: '08:00', icon: 'sun', period: 'Manhã', weekday: 'Segunda-feira', day: '01', month: 'Janeiro', year: 1 });
-  for (const [period, time, icon] of [[1, '14:00', 'afternoon'], [2, '20:00', 'moon'], [3, '23:59', 'moon']]) { g.state.period = period; const c = clockOf(g.state); assert.equal(c.time, time); assert.equal(c.icon, icon); }
+  assert.deepEqual(clockOf(g.state), { time: '07:00', icon: 'sun', period: 'Manhã', weekday: 'Segunda-feira', day: '01', month: 'Janeiro', year: 1 });
+  for (const [minute, time, icon] of [[845, '14:05', 'afternoon'], [1200, '20:00', 'moon'], [1530, '01:30', 'moon']]) { at(g.state, minute); const c = clockOf(g.state); assert.equal(c.time, time); assert.equal(c.icon, icon); }
 });
 test('relógio: dia, mês e ano viram nos limites, e a semana continua', () => {
-  const at = (month, day) => clockOf({ month, day, period: 0 });
-  assert.equal(at(1, 30).weekday, 'Terça-feira'); assert.equal(at(2, 1).weekday, 'Quarta-feira');
-  assert.deepEqual([at(2, 1).day, at(2, 1).month, at(2, 1).year], ['01', 'Fevereiro', 1]);
-  assert.deepEqual([at(12, 30).month, at(12, 30).year, at(13, 1).month, at(13, 1).year], ['Dezembro', 1, 'Janeiro', 2]);
+  const on = (month, day) => clockOf({ month, day, minute: 480 });
+  assert.equal(on(1, 30).weekday, 'Terça-feira'); assert.equal(on(2, 1).weekday, 'Quarta-feira');
+  assert.deepEqual([on(2, 1).day, on(2, 1).month, on(2, 1).year], ['01', 'Fevereiro', 1]);
+  assert.deepEqual([on(12, 30).month, on(12, 30).year, on(13, 1).month, on(13, 1).year], ['Dezembro', 1, 'Janeiro', 2]);
 });
 test('relógio: só anda com atividade que gasta período, e o dia vira depois da noite', () => {
   const g = newGame({ seed: 'relogio', job: { kind: 'desempregado' } });
-  g.set('place', 'cozinha'); assert.equal(clockOf(g.state).time, '08:00');
-  g.perform('mercado'); clearPending(g); assert.equal(clockOf(g.state).time, '08:00');
-  g.perform('serie'); assert.equal(clockOf(g.state).time, '14:00'); clearPending(g);
-  g.perform('caminhar'); clearPending(g); assert.equal(clockOf(g.state).time, '20:00');
-  g.perform('dormir'); clearPending(g); assert.equal(g.state.day, 2); assert.deepEqual([clockOf(g.state).time, clockOf(g.state).weekday], ['08:00', 'Terça-feira']);
+  g.state.eventsToday = 99; g.set('place', 'cozinha'); assert.equal(clockOf(g.state).time, '08:00');
+  g.perform('mercado'); assert.equal(clockOf(g.state).time, '08:50', '10 de caminho e 40 de compras');
+  g.perform('serie'); assert.equal(clockOf(g.state).time, '10:00', '10 de volta e uma hora de série');
+  g.perform('serie', { minutes: 120 }); assert.equal(clockOf(g.state).time, '12:00');
+  g.waitUntil(1380); g.perform('dormir'); clearPending(g); assert.equal(g.state.day, 2); assert.deepEqual([clockOf(g.state).time, clockOf(g.state).weekday], ['07:00', 'Terça-feira']);
 });
 
 // ---------- Emoções
@@ -102,9 +102,9 @@ test('prioridade: crítico primeiro, bônus depois, e cada tom tem nome além da
 });
 test('duração: conta por período, renova sem somar e some sozinha', () => {
   const g = calm();
-  startMood(g.state, 'realizado'); assert.equal(timeLeft(g.state, 'realizado'), 6);
-  startMood(g.state, 'realizado'); assert.equal(timeLeft(g.state, 'realizado'), 6);
-  g.state.day += 1; assert.equal(timeLeft(g.state, 'realizado'), 3);
+  startMood(g.state, 'realizado'); assert.equal(timeLeft(g.state, 'realizado'), 2880);
+  startMood(g.state, 'realizado'); assert.equal(timeLeft(g.state, 'realizado'), 2880);
+  g.state.day += 1; assert.equal(timeLeft(g.state, 'realizado'), 1440);
   g.state.day += 1; assert.ok(!ids(g).includes('realizado'));
   startMood(g.state, 'coracao_partido'); startMood(g.state, 'apaixonado'); assert.equal(g.state.moods.until.coracao_partido, undefined);
   assert.throws(() => startMood(g.state, 'fome'));
@@ -112,11 +112,11 @@ test('duração: conta por período, renova sem somar e some sozinha', () => {
 test('penalidades: a janela mostra o mesmo que o motor cobra, uma vez só', () => {
   const g = calm({ hunger: 80, stress: 80, health: 20, happiness: 15, social: 10 });
   const sum = {};
-  for (const m of g.moods()) for (const [k, v] of Object.entries(g.moodEffects(m.id).period)) sum[k] = (sum[k] ?? 0) + v;
-  assert.deepEqual(sum, periodEffects(g.state));
-  assert.deepEqual(sum, { energy: -10, health: -3, happiness: -9, stress: 3 });
+  for (const m of g.moods()) for (const [k, v] of Object.entries(g.moodEffects(m.id).strain)) sum[k] = (sum[k] ?? 0) + v;
+  assert.deepEqual(sum, strainEffects(g.state));
+  assert.deepEqual(sum, { energy: -4, health: -1, happiness: -4, stress: 1 });
   // Os níveis leves avisam antes e ainda não cobram nada
-  assert.deepEqual(periodEffects(calm({ hunger: 70, stress: 70, social: 20 }).state), {});
+  assert.deepEqual(strainEffects(calm({ hunger: 70, stress: 70, social: 20 }).state), {});
 });
 test('virada do dia: bônus e tristezas têm teto; atraso e solidão contam à parte', () => {
   const g = calm(); for (const id of ['apaixonado', 'realizado', 'empolgado']) startMood(g.state, id);
@@ -140,7 +140,7 @@ test('ler as emoções não muda a partida nem gasta sorteio, e a frase varia', 
   const g = calm({ hunger: 90, social: 10 }); const before = JSON.stringify(g.state); const seen = new Set();
   for (const m of g.moods()) { g.moodEffects(m.id); careFor(g, m); phraseOf(g.state, m); }
   assert.equal(JSON.stringify(g.state), before);
-  const [m] = g.moods(); for (let p = 0; p < 3; p++) { g.state.period = p; seen.add(phraseOf(g.state, m)); } assert.equal(seen.size, 3);
+  const [m] = g.moods(); for (const m2 of [480, 840, 1200]) { at(g.state, m2); seen.add(phraseOf(g.state, m)); } assert.equal(seen.size, 3);
 });
 test('cuidados: no máximo quatro, só destinos reais, e o que não dá explica o motivo', () => {
   const places = new Set(Object.keys(PLACES)), apps = new Set(APPS.map(([id]) => id));
@@ -161,16 +161,16 @@ test('cuidados: no máximo quatro, só destinos reais, e o que não dá explica 
 const invited = (id, more = {}) => {
   const g = newGame({ seed: `convite-${id}`, mode: 'desafio', job: { kind: 'desempregado' } });
   g.state.moneyCents = 100000; for (const n of Object.values(g.state.npcs)) n.affinity = 80;
-  g.state.invites.inbox = [{ id, on: 6, period: 2, cheap: false, tried: false, moved: false, ...more }];
+  g.state.invites.inbox = [{ id, on: 6, at: 1200, cheap: false, tried: false, moved: false, ...more }];
   return g;
 };
 test('convite aceito vira combinado, acontece na hora e cobra o que mostrou', () => {
   for (const def of data.invites) {
-    const g = invited(def.id); g.state.day = 6; g.state.period = 1; g.state.eventsToday = 99;
+    const g = invited(def.id); g.state.day = 6; at(g.state, 1080); g.state.eventsToday = 99; g.state.study.active = false;
     const view = g.inviteOptions(def.id); assert.equal(view.cents + (view.preview.moneyCents ?? 0), 0);
     assert.ok(g.replyInvite(def.id, 'yes').ok, def.id); assert.equal(g.state.moneyCents, 100000, 'aceitar não cobra');
     assert.equal(g.state.stats.invites.accepted, 1);
-    g.perform('nada');
+    g.waitUntil(1185);
     const ev = g.currentEvent(); assert.ok(ev?.title.startsWith('Chegou a hora'), def.id);
     assert.ok(ev.options.length >= 2 && ev.options.at(-1).ok, 'sempre dá para desmarcar');
     const [go] = ev.options; const { moneyCents } = g.state; const res = g.choose(0); assert.ok(res.ok, `${def.id}: ${res.reason}`);
@@ -180,7 +180,7 @@ test('convite aceito vira combinado, acontece na hora e cobra o que mostrou', ()
 });
 test('todo jeito de resolver um combinado funciona, inclusive no plano barato', () => {
   for (const def of data.invites) for (const cheap of def.cheap ? [false, true] : [false]) {
-    const g = invited(def.id); const plan = { id: def.id, on: 6, period: 2, cheap, guest: null, asked: [] }; g.state.invites.plans = [plan];
+    const g = invited(def.id); const plan = { id: def.id, on: 6, at: 1200, cheap, guest: null, asked: [] }; g.state.invites.plans = [plan];
     for (const c of inviteEvent(g.state, data, { invite: def.id }).choices) assert.ok(c.result && c.effects && !Object.values(resolveEffects(g.state, data, c.effects, ['social'])).some(Number.isNaN), def.id);
   }
 });
@@ -196,9 +196,9 @@ test('plano mais barato e outro dia: só uma tentativa de cada', () => {
 });
 test('agenda: trabalho e outro combinado bloqueiam o sim, com motivo', () => {
   const g = newGame({ seed: 'agenda' });
-  assert.match(slotProblem(g.state, data, 2, 0), /trabalha/); assert.equal(slotProblem(g.state, data, 2, 2), '');
-  g.state.invites.plans = [{ id: 'c_rodizio', on: 2, period: 2 }]; assert.match(slotProblem(g.state, data, 2, 2), /combinou/);
-  g.state.invites.inbox = [{ id: 'c_churras_rafa', on: 2, period: 1, cheap: false, tried: false, moved: false }];
+  assert.match(slotProblem(g.state, data, 2, 600), /trabalha/); assert.equal(slotProblem(g.state, data, 2, 1200), '');
+  g.state.invites.plans = [{ id: 'c_rodizio', on: 2, at: 1200 }]; assert.match(slotProblem(g.state, data, 2, 1200), /combinou/);
+  g.state.invites.inbox = [{ id: 'c_churras_rafa', on: 2, at: 840, cheap: false, tried: false, moved: false }];
   const list = inviteOptions(g.state, data, 'c_churras_rafa').options; assert.equal(list.find((o) => o.key === 'yes').ok, false); assert.ok(list.find((o) => o.key === 'move').ok);
 });
 test('mensagem ignorada e furo têm consequência; levar alguém depende de afinidade', () => {
@@ -250,7 +250,7 @@ test('dia 30 encerra a partida de vez, em toda dificuldade', () => {
 test('tutorial: o cochilo muda a hora e dá fome, cozinhar resolve, e sobra um bônus para mostrar', () => {
   for (const kind of Object.keys(data.jobs.kinds)) for (const day of [1, 15, 30]) {
     const real = newGame({ seed: `aula-${kind}`, job: { kind } }); real.state.day = day; const t = new TrainingGame(data, real.state);
-    assert.ok(t.perform('cochilar').ok); assert.equal(clockOf(t.state).time, '14:00'); assert.equal(t.state.pending.length, 0);
+    assert.ok(t.perform('cochilar').ok); assert.equal(clockOf(t.state).time, '09:30'); assert.equal(t.state.pending.length, 0);
     assert.ok(t.moods().findIndex((m) => m.id === 'fome') < 4 && t.moods().some((m) => m.id === 'fome'), kind);
     assert.ok(t.perform('mercado').ok); const cook = t.perform('cozinhar'); assert.ok(cook.ok, `${kind}: ${cook.reason}`);
     assert.ok(!t.moods().some((m) => m.id === 'fome')); assert.ok(t.moods().some((m) => m.kind === 'buff'), JSON.stringify(t.moods().map((m) => m.id)));
@@ -264,7 +264,7 @@ test('partidas reais da versão 3 migram sem perder nada e jogam até o fim', ()
     const res = new SaveSystem(data, store).load(1); assert.equal(res.ok, true, `${f}: ${res.reason}`); assert.equal(res.migrated, true);
     assert.equal(store.getItem(migrationKey(1, 3)), JSON.stringify(old), 'cópia do original guardada');
     const s = res.state; assert.equal(s.version, SAVE_VERSION);
-    for (const k of Object.keys(old)) if (!['version', 'stats', 'tutorial'].includes(k)) assert.deepEqual(k === 'npcs' ? sameNpcs(s, old) : k === 'social' ? { love: s.social.love, ex: s.social.ex, together: s.social.together } : k === 'people' ? { ...s.people, luna: undefined } : s[k], k === 'people' ? { ...old.people, luna: undefined } : old[k], `${f}: ${k}`);
+    for (const k of Object.keys(old)) if (!['version', ...V7_CHANGED, 'stats', 'tutorial'].includes(k)) assert.deepEqual(k === 'npcs' ? sameNpcs(s, old) : k === 'social' ? { love: s.social.love, ex: s.social.ex, together: s.social.together } : k === 'people' ? { ...s.people, luna: undefined } : s[k], k === 'people' ? { ...old.people, luna: undefined } : old[k], `${f}: ${k}`);
     for (const k of Object.keys(old.stats)) assert.deepEqual(s.stats[k], old.stats[k], `${f}: stats.${k}`);
     const g = new Game(data, s); if (g.state.market.interview) continue;
     goToDay(g, 31); assert.equal(g.state.finished, true, f); assert.equal(g.state.month, old.month); assert.deepEqual(validateState(JSON.parse(JSON.stringify(g.state)), data), [], f); assert.ok(retrospective(g.state).title);
@@ -272,10 +272,10 @@ test('partidas reais da versão 3 migram sem perder nada e jogam até o fim', ()
 });
 test('save adulterado nas partes novas é recusado', () => {
   const base = () => JSON.parse(JSON.stringify(newGame({ seed: 'adulterado' }).state)); const saves = new SaveSystem(data, memory());
-  const bad = [(s) => { s.moods.until.constructor = 5; }, (s) => { s.moods.until.realizado = 1e9; }, (s) => { s.moods.seen = ['invasor']; }, (s) => { s.invites.inbox = [{ id: '__proto__', on: 2, period: 1 }]; }, (s) => { s.invites.plans = [{ id: 'c_rodizio', on: 'hoje', period: 9 }]; }, (s) => { delete s.invites; }, (s) => { s.stats.money = 'muito'; }];
+  const bad = [(s) => { s.moods.until.constructor = 5; }, (s) => { s.moods.until.realizado = 1e9; }, (s) => { s.moods.seen = ['invasor']; }, (s) => { s.invites.inbox = [{ id: '__proto__', on: 2, at: 840 }]; }, (s) => { s.invites.plans = [{ id: 'c_rodizio', on: 'hoje', at: 9999 }]; }, (s) => { delete s.invites; }, (s) => { s.stats.money = 'muito'; }];
   bad.forEach((f, i) => { const s = base(); f(s); assert.equal(saves.importText(saves.exportText(s)).ok, false, `caso ${i}`); });
   assert.equal(saves.importText(saves.exportText(base())).ok, true);
-  assert.ok(slotOf(base()) > 0);
+  assert.ok(nowOf(base()) > 0);
 });
 test('nota S pede vida além do saldo: quem termina só ou infeliz para no A', () => {
   const g = calm({ happiness: 90, social: 80, energy: 90, health: 95, stress: 5, hunger: 10 }, { moneyCents: 900000, reserveCents: 50000 });
@@ -285,7 +285,7 @@ test('nota S pede vida além do saldo: quem termina só ou infeliz para no A', (
   s.attrs.social = 30; const alone = scoreOf(s); assert.ok(alone.total >= 900, String(alone.total)); assert.equal(alone.rank, 'A'); assert.equal(alone.heldBack, true);
 });
 test('combinado que já está sendo perguntado não pode ser desmarcado por fora', () => {
-  const g = calm(); g.state.period = 1; g.state.invites.plans = [{ id: 'c_rodizio', on: 1, period: 1, cheap: false, guest: null, asked: [] }]; g.state.pending = [{ invite: 'c_rodizio' }];
+  const g = calm(); at(g.state, 840); g.state.invites.plans = [{ id: 'c_rodizio', on: 1, at: 840, cheap: false, guest: null, asked: [] }]; g.state.pending = [{ invite: 'c_rodizio' }];
   assert.equal(g.cancelPlan('c_rodizio').ok, false); assert.equal(g.inviteGuest('c_rodizio', 'bia').ok, false); assert.match(g.currentEvent().title, /Rodízio/);
   clearPending(g); assert.equal(g.state.invites.plans.length, 0);
 });
