@@ -5,7 +5,7 @@ import { data, newGame, goToDay, at } from './util.mjs';
 import { Game } from '../js/gameEngine.js';
 import { SAVE_VERSION } from '../js/gameState.js';
 import { SaveSystem, validateState } from '../js/saveSystem.js';
-import { canDate, personOf } from '../js/people.js';
+import { RELATIVES, canDate, personOf } from '../js/people.js';
 import { bondOf } from '../js/relationships.js';
 import { eligibleEvents, meetsConditions } from '../js/events.js';
 import { RULES } from '../js/achievements.js';
@@ -17,6 +17,8 @@ const single = (seed = 'amor') => { const g = newGame({ seed }); g.state.met.hal
 /** Insiste até a pessoa dizer sim, zerando a espera entre as tentativas. */
 function until(g, id, action, done) { for (let i = 0; i < 60 && !done(); i++) { Object.assign(g.state.npcs[id], { lastFlirt: -99, lastAsk: -99, affinity: 90 }); const r = g.interact(id, action); assert.equal(r.ok, true, r.reason); } assert.ok(done(), `${action} nunca deu certo`); }
 
+/** O mesmo campo sem a família que a versão 9 acrescentou. */
+const before = (s, k) => { const v = json(s[k]); if (k === 'npcs') for (const id of RELATIVES) delete v[id]; if (k === 'social') delete v.family; return v; };
 test('ninguém começa com par escolhido pelo jogo', () => {
   const { state } = newGame(); assert.equal(state.social.with, null); assert.equal(state.met.luna, undefined);
   assert.ok(!eligibleEvents({ ...state, day: 10 }, data).some((e) => e.conditions.par));
@@ -101,7 +103,7 @@ test('partidas reais da versão 5 migram, e a Luna continua com quem já jogava'
     const res = new SaveSystem(data, store).load(1); assert.equal(res.ok, true, `${f}: ${res.reason}`); const s = res.state; assert.equal(s.version, SAVE_VERSION);
     assert.equal(personOf(s, data, 'luna').name, old.people.luna?.name ?? 'Luna');
     const want = ['namorando', 'casado', 'complicado'].includes(old.social.love) || (old.social.love === 'solteiro' && old.npcs.luna.affinity >= 40) ? 'luna' : null; assert.equal(s.social.with, want, f);
-    for (const k of ['npcs', 'pending', 'moneyCents', 'attrs', 'gender', 'flags']) assert.deepEqual(s[k], old[k], `${f}: ${k}`);
+    for (const k of ['npcs', 'pending', 'moneyCents', 'attrs', 'gender', 'flags']) assert.deepEqual(before(s, k), old[k], `${f}: ${k}`);
     for (const id of data.npcs.filter((n) => n.meet && n.id !== 'luna').map((n) => n.id)) assert.ok(personOf(s, data, id).name);
     const g = new Game(data, s); goToDay(g, 31); assert.equal(g.state.finished, true, f); assert.deepEqual(validateState(json(g.state), data), [], f);
   }

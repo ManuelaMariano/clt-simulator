@@ -108,7 +108,7 @@ export const ACTIONS = {
   move: guarded((s, data, id) => { const r = moveTo(s, data, id); if (r.ok) { if (s.custom?.bills) s.custom.bills.aluguel = data.config.housing[id].rentCents; chronicle(s, r.bought ? `Você comprou: ${r.home.replace(/^Comprar /, '')}.` : `Casa nova: ${r.home.toLowerCase()}.`, { big: true }); r.text = r.bought ? 'As chaves são suas. As 180 e tantas parcelas também.' : 'Mudança feita. Falta achar a caixa do carregador.'; } return r; }),
   fund: guarded((s, data, id, cents) => { const r = moveFund(s, id, cents); if (r.ok) { if (cents > 0) addTrait(s, data, 'economico', 12); r.text = `${cents > 0 ? 'Aplicado' : 'Resgatado'}: ${formatMoney(Math.abs(cents))} em ${FUNDS[id].name}.`; } return r; }),
   sub: guarded((s, data, id) => { const r = toggleSub(s, id); if (r.ok) r.text = r.on ? 'Assinado. A cobrança entra no próximo mês.' : 'Cancelado. Só levou uma tela de "tem certeza?".'; return r; }),
-  course: guarded((s, data, id) => { const r = startCourse(s, data, id); if (r.ok) r.text = `Matrícula feita: ${courseOf(data, id).name}. As aulas são em Faculdade, no mapa.`; return r; }),
+  course: guarded((s, data, id) => { const r = startCourse(s, data, id); if (r.ok) r.text = `Matrícula feita: ${courseOf(data, id).name}. As aulas são na Faculdade.`; return r; }),
   study: guarded((s, data, on) => { const r = setStudy(s, on); if (r.ok) r.text = on ? 'Matrícula reativada.' : 'Faculdade trancada. Dá para voltar quando quiser.'; return r; }),
   finance: guarded((s, data, id) => {
     const item = data.items.find((i) => i.id === id && i.vehicle);

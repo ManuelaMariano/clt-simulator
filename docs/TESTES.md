@@ -1,6 +1,6 @@
 # Relatório de testes
 
-Execução de 31/12/2026, versão 5.0.0, com Node.js 22 e Chromium.
+Execução de 01/01/2027, versão 5.1.0, com Node.js 22 e Chromium.
 
 | Suíte | Resultado | Como repetir |
 | --- | --- | --- |
@@ -42,7 +42,9 @@ Também houve rodadas de 3, 6, 12, 24, 36 e 48 meses durante os ajustes. O save 
 - **Tempo:** soma de minutos, virada da meia-noite, sono, deslocamento, horário de funcionamento, conflito com compromisso e hora igual no painel e no celular.
 - **Rotina:** ir, avisar, faltar, atraso, expediente em partes igual ao expediente inteiro, e rotina rápida com prévia idêntica ao resultado.
 - **Histórias:** todos os caminhos das 27 histórias chegam a um desfecho, sem capítulo órfão e sempre com uma opção de graça.
-- **Missões:** nenhuma impossível, conclusão automática e nenhum efeito ao tocar em "Ir até lá".
+- **Rotina:** só itens da agenda, no máximo quatro, e nenhum efeito ao tocar em "Ir até lá".
+- **Família (5.1):** um mês com ninguém e outro com todo mundo, sem citar quem não existe.
+- **Celular (5.1):** em 360x640, 360x800, 390x844, 412x915, 768x1024 e 844x390, jogo, aplicativos, criação e tela final não rolam.
 - **Pessoas:** uma pessoa em um lugar por vez, falas sem marcador sobrando e sem repetição seguida, desconhecido nunca fala como íntimo.
 - **Cenário:** toda porta tem saída e ninguém atravessa móvel.
 - **Emoções, convites, eventos, carreira, dinheiro, escalas, vida social e gênero:** as verificações das versões anteriores continuam, adaptadas aos minutos.

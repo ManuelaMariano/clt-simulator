@@ -4,7 +4,6 @@ import assert from 'node:assert/strict';
 import { at, clearPending, data, goToDay, newGame, quiet } from './util.mjs';
 import { chaptersLeft, planStories, storyEvent } from '../js/stories.js';
 import { coldUntil, recall, remember } from '../js/memory.js';
-import { missionsOf } from '../js/missions.js';
 import { phaseOf } from '../js/progress.js';
 import { importProblem } from '../js/saveShape.js';
 import { validateState } from '../js/saveSystem.js';
@@ -61,7 +60,6 @@ test('mês inteiro: as histórias terminam, os saves são válidos em todo passo
     assert.equal(g.state.stories.active.length, 0); const { done } = g.stories(); ended += done.length; assert.ok(done.length >= 2, `${k}/${j}: ${done.length}`);
     for (const d of done) assert.doesNotMatch(`${d.title}${d.hook}${d.ending.title}${d.ending.text}`, /[{}]|undefined/);
     (ends[k] ??= new Set()).add(done.map((d) => d.ending.title).join('|'));
-    assert.ok(g.state.missions.done > 25, `${g.state.missions.done}`);
   }
   assert.ok(ended >= 36, `${ended}`); for (const s of Object.values(ends)) assert.equal(s.size, 3);
 });
@@ -91,17 +89,9 @@ test('memória: quem leva dois furos para de chamar por uma semana, e lembrança
   remember(s, { key: 'furou', who: 'bia', text: 'a' }); assert.equal(coldUntil(s, 'bia'), 0); remember(s, { key: 'furou', who: 'bia', text: 'b' }); assert.equal(coldUntil(s, 'bia'), 12); assert.equal(coldUntil(s, 'rafa'), 0);
   s.day = 12; assert.equal(coldUntil(s, 'bia'), 0); assert.ok(recall(s, { key: 'furou', ago: [5, 8] })); assert.equal(recall(s, { key: 'furou', ago: [0, 3] }), null);
 });
-test('missões: no máximo quatro obrigações e três opcionais, todas possíveis e com destino que existe', () => {
-  const places = new Set(data.activities.map((a) => [a.place].flat()[0]));
-  for (const d of data.missions) { for (const id of [...(d.goal.act ?? []), ...(d.goal.all ?? []), d.go.act].filter(Boolean)) assert.ok(data.activities.some((a) => a.id === id), `${d.id}: ${id}`); if (d.go.place) assert.ok(places.has(d.go.place)); assert.ok(d.text && d.how && d.title.length <= 42, d.id); }
-  for (const o of KINDS) { const g = full({ ...o, seed: 'miss' }); for (let day = 1; day < 12; day++) { goToDay(g, day); const list = g.missions(); const n = (k) => list.filter((m) => m.kind === k).length; assert.ok(n('obrigacao') <= 4 && n('opcional') <= 3 && n('opcional') >= 1 && n('especial') <= 1, `${day}: ${list.map((m) => m.id)}`); if (o.job) assert.ok(!list.some((m) => m.id.startsWith('trabalho'))); } }
-});
-test('missões: completar paga uma vez, perder não cobra duas, e a prévia é o prêmio', () => {
-  const g = quiet(full({ job: { kind: 'desempregado' }, study: false })); const base = { ...full().state.missions.items[0].base, applied: 0, loose: 0, reserve: 0 };
-  g.state.missions.items = [{ id: 'cozinhar', type: 'modelo', ref: 'cozinhar', at: null, kind: 'opcional', state: 'aberta', base }];
-  g.state.attrs.happiness = 50; const row = g.describe('cozinhar'), [m] = missionsOf(g.state, data);
-  const r = g.perform('cozinhar'); assert.equal(r.missions.length, 1); assert.equal(g.state.attrs.happiness, 50 + (row.effects.happiness ?? 0) + m.reward.happiness);
-  const { happiness } = g.state.attrs; at(g.state, 1100); const again = g.perform('cozinhar'); assert.deepEqual(again.missions, []); assert.equal(g.state.missions.done, 1); assert.equal(g.state.attrs.happiness, happiness + again.effects.happiness);
+test('rotina: só o que já estava na agenda, sem objetivo opcional', () => {
+  for (const o of KINDS) { const g = full({ ...o, seed: 'miss' }); for (let day = 1; day < 12; day++) { goToDay(g, day); const list = g.missions(); assert.ok(list.length <= 4, `${day}: ${list.length}`); for (const m of list) { assert.equal(m.kind, 'obrigacao'); assert.ok(m.title && m.text); assert.doesNotMatch(m.title + m.text, /[{}]|undefined|NaN/); } } }
+  const livre = quiet(full({ job: { kind: 'desempregado' }, study: false })); livre.state.bills.forEach((b) => { b.paid = true; }); goToDay(livre, 2); assert.ok(livre.missions().every((m) => ['conta', 'convite'].includes(m.type)), 'sem emprego e sem aula, o dia é livre');
 });
 test('missões: conta, trabalho e falta seguem a partida', () => {
   const g = quiet(full()); assert.equal(g.missions().find((m) => m.type === 'trabalho').state, 'aberta'); g.perform('trabalhar'); assert.equal(g.missions().find((m) => m.type === 'trabalho').state, 'feita');

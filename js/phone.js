@@ -1,4 +1,6 @@
 /** O celular do jogador e seus onze aplicativos. */
+import { reveal } from './pager.js';
+import { GROUPS as WHO, groupOf, relationOf } from './who.js';
 import { avatar, el, button, effectChips } from './dom.js';
 import { icon } from './art.js';
 import { CLASS_START, agendaOf, clockOf, WEEKDAYS, weekdayOf, examOn, examsOf } from './calendar.js';
@@ -13,7 +15,7 @@ import { canReturn, priceOf } from './inventory.js';
 import { bondOf, loveChance, mood } from './relationships.js';
 import { resolveEffects } from './effects.js';
 import { namesOf } from './people.js';
-import { editPerson } from './peopleEditor.js';
+import { aboutBlock, editPerson, familySheet } from './peopleEditor.js';
 import { renderLife } from './lifeApp.js';
 import { renderFeed } from './feedApp.js';
 import { renderFuture } from './futureTab.js';
@@ -29,7 +31,7 @@ export const APPS = [
 /** Dica curta da primeira visita a cada aplicativo. Banco e ZapZap são ensinados no tutorial; aqui é o reforço para quem pulou. */
 export const APP_TIPS = {
   banco: 'Seus boletos ficam em Conta, na parte de Contas. Toque em Pagar antes do vencimento e confira no Extrato.',
-  zap: 'Convites chegam aqui e esperam a sua resposta. Para chamar alguém, não precisa esperar mensagem: desça até Contatos, escolha a pessoa e toque em Chamar para sair.',
+  zap: 'Convites chegam aqui e esperam a sua resposta. Para chamar alguém, não precisa esperar mensagem: vá até Contatos, escolha a pessoa e toque em Chamar para sair.',
   fome: 'Peça comida quando a fome não espera. Leva 45 minutos e sai mais caro que cozinhar.',
   loja: 'Compre no débito ou parcele no cartão. Tudo chega em até 3 dias, e várias coisas dão bônus.',
   trampos: 'Vagas, entrevistas, propostas e bicos moram aqui. As respostas demoram alguns dias.',
@@ -64,6 +66,7 @@ export class Phone {
     this.focusBill = id;
     this.ui.renderPhone();
     const row = this.ui.phoneBox.querySelector(`[data-bill="${CSS.escape(id)}"]`);
+    reveal(row);
     row?.scrollIntoView({ block: 'center', behavior: 'auto' });
     row?.querySelector('button')?.focus({ preventScroll: true });
   }
@@ -105,13 +108,13 @@ export class Phone {
 
   home() {
     const { s } = this;
-    return [
-      s.notifications.length ? el('ul', { class: 'notifs' }, s.notifications.slice(0, 5).map((n) => this.notification(n))) : el('p', { class: 'muted center' }, 'Nenhuma notificação. Que paz.'),
-      el('div', { class: 'app-grid' }, APPS.map(([id, name]) => {
+    const notes = s.notifications.length ? el('ul', { class: 'notifs' }, s.notifications.slice(0, 5).map((n) => this.notification(n))) : el('p', { class: 'muted center' }, 'Nenhuma notificação. Que paz.');
+    const apps = el('div', { class: 'app-grid' }, APPS.map(([id, name]) => {
         const n = this.badge(id);
         return el('button', { type: 'button', class: 'app', data: { app: id }, onClick: () => this.open(id), 'aria-label': n ? `${name}, ${n} aviso(s)` : name }, icon(id, 40), el('span', {}, name), n ? el('b', { class: 'badge' }, n) : null);
-      })),
-    ];
+    }));
+    // Em tela pequena, os aplicativos vêm antes dos avisos para caberem na primeira página
+    return this.ui.small ? [apps, notes] : [notes, apps];
   }
 
   row(title, sub, right) { return el('div', { class: 'row' }, el('div', { class: 'grow' }, el('strong', {}, title), sub ? el('small', {}, sub) : null), right); }
@@ -202,12 +205,16 @@ export class Phone {
     if (this.view?.npc) {
       const npc = ui.game.person(this.view.npc);
       const rel = s.npcs[npc.id];
-      return [el('div', { class: 'contact' }, avatar(npc.look, 66), el('div', { class: 'grow' }, el('h3', {}, npc.name), el('small', {}, say(npc.desc)), el('div', { class: 'meter heart' }, el('i', { style: `width:${rel.affinity}%` })), el('small', {}, `${mood(rel.affinity)} · afinidade ${rel.affinity}`))),
+      const about = ui.game.about(npc.id), tab = this.view.tab ?? 'conversar';
+      const nav = el('div', { class: 'tabs', role: 'tablist' }, [['conversar', 'Conversar'], ['quem', 'Quem é'], ['historico', 'Histórico']].map(([t, label]) => el('button', { type: 'button', role: 'tab', data: { tab: t }, 'aria-selected': String(t === tab), onClick: () => { this.view = { npc: npc.id, tab: t }; ui.renderPhone(true); } }, label)));
+      const top = [el('div', { class: 'contact' }, avatar(npc.look, 60), el('div', { class: 'grow' }, el('h3', {}, npc.name), el('small', { class: 'relation' }, `${about.relation} · ${about.age} anos`), el('div', { class: 'meter heart' }, el('i', { style: `width:${rel.affinity}%` })), el('small', {}, `${mood(rel.affinity)} · afinidade ${rel.affinity}`))), nav];
+      if (tab === 'quem') return [...top, aboutBlock(about), button('Mudar nome e aparência', () => editPerson(ui, npc.id), { cls: 'small ghost wide', ico: 'gear' })];
+      if (tab === 'historico') return [...top, rel.history.length ? el('ul', { class: 'plain' }, rel.history.slice(0, 12).map((h) => el('li', {}, `Dia ${h.day}: ${say(h.text)} `, el('b', { class: h.amount < 0 ? 'neg' : 'pos' }, `${h.amount > 0 ? '+' : ''}${h.amount}`)))) : el('p', { class: 'muted' }, 'Vocês ainda não têm história neste mês.')];
+      return [...top,
         this.view.text ? el('div', { class: 'bubbles' }, el('p', { class: 'in' }, this.view.text), this.view.effects ? effectChips(this.view.effects) : null) : null,
         bondOf(s, npc.id) ? el('p', { class: 'bond' }, icon('heart', 14), ' Vocês: ', el('strong', {}, bondOf(s, npc.id))) : null,
         ui.game.npcActions(npc.id).map((a) => el('div', { class: 'npc-act', data: { act: a.id } }, this.act(a.label, () => ui.game.interact(npc.id, a.id), { ...a, cls: 'small wide', quiet: true, sfx: 'phone', skipsWork: a.id === 'invite', confirm: a.id === 'amizade' && s.social.love !== 'solteiro' ? `Terminar com ${npc.name} e ficar só na amizade? Convites e planos a dois serão desmarcados.` : null, then: (res) => { this.view = { npc: npc.id, text: res.text, effects: res.effects }; ui.renderPhone(); } }), a.id === 'invite' && a.ok ? this.invite(npc.id, names) : a.ok && loveChance(s, npc.id, a.id) ? el('small', { class: 'muted' }, `Chance de dar certo: ${Math.round(loveChance(s, npc.id, a.id) * 100)}%`) : null)),
-        button('Mudar nome e aparência', () => editPerson(ui, npc.id), { cls: 'small ghost wide', ico: 'gear' }),
-        el('h3', {}, 'Histórico'), rel.history.length ? el('ul', { class: 'plain' }, rel.history.slice(0, 6).map((h) => el('li', {}, `Dia ${h.day}: ${say(h.text)} `, el('b', { class: h.amount < 0 ? 'neg' : 'pos' }, `${h.amount > 0 ? '+' : ''}${h.amount}`)))) : el('p', { class: 'muted' }, 'Vocês ainda não têm história neste mês.')];
+      ];
     }
     return [
       s.invites.inbox.length ? [el('h3', { class: 'first' }, 'Convites para você'), s.invites.inbox.map((i) => { const def = inviteOf(data, i.id); return el('button', { type: 'button', class: 'row chat-row unread', data: { invite: i.id }, onClick: () => this.open('zap', { invite: i.id }) }, this.face(def.from), el('div', { class: 'grow' }, el('strong', {}, names[def.from] ?? GROUPS[def.from]), el('small', {}, `${def.title}, ${whenText(s, i)}`)), el('b', { class: 'badge' }, '!')); })] : null,
@@ -215,8 +222,9 @@ export class Phone {
       s.invites.inbox.length || s.invites.plans.length ? el('h3', {}, 'Conversas') : null,
       s.chat.inbox.length ? s.chat.inbox.map((m) => { const chat = data.chats.find((c) => c.id === m.id); const npc = ui.game.person(chat.from); return el('button', { type: 'button', class: 'row chat-row unread', onClick: () => this.open('zap', { chat: chat.id }) }, npc ? avatar(npc.look) : icon('chat', 36), el('div', { class: 'grow' }, el('strong', {}, names[chat.from] ?? GROUPS[chat.from]), el('small', {}, say(chat.messages.at(-1)))), el('b', { class: 'badge' }, chat.messages.length)); }) : el('p', { class: 'muted center' }, 'Nenhuma mensagem nova. O silêncio é um luxo.'),
       el('h3', {}, 'Contatos'),
-      el('p', { class: 'muted' }, 'Toque em alguém para conversar ou chamar para sair. Não precisa esperar mensagem.'),
-      ui.game.contacts().map((n) => el('button', { type: 'button', class: 'row chat-row', data: { npc: n.id }, onClick: () => this.open('zap', { npc: n.id }) }, avatar(n.look), el('div', { class: 'grow' }, el('strong', {}, n.name), el('small', {}, s.social.with === n.id ? `${bondOf(s, n.id)} · ${mood(s.npcs[n.id].affinity)}` : mood(s.npcs[n.id].affinity))), el('span', { class: 'aff' }, icon('heart', 14), String(s.npcs[n.id].affinity)))),
+      ...WHO.map(([id, title]) => [title, ui.game.contacts().filter((n) => groupOf(s, n) === id), id]).filter(([, list]) => list.length).flatMap(([title, list, id]) => [
+        el('div', { class: 'group-head' }, el('h4', {}, title), id === 'familia' ? el('button', { type: 'button', class: 'link', data: { key: 'familia' }, onClick: () => familySheet(ui) }, 'Quem faz parte') : null),
+        ...list.map((n) => el('button', { type: 'button', class: 'row chat-row', data: { npc: n.id }, onClick: () => this.open('zap', { npc: n.id }) }, avatar(n.look), el('div', { class: 'grow' }, el('strong', {}, n.name), el('small', {}, `${relationOf(s, data, n.id)} · ${mood(s.npcs[n.id].affinity)}`)), el('span', { class: 'aff' }, icon('heart', 14), String(s.npcs[n.id].affinity))))]),
     ];
   }
 

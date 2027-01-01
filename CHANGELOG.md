@@ -1,5 +1,18 @@
 # Mudanças
 
+## 5.1.0 (01/01/2027)
+
+### Novo
+- **Família:** pai, irmã, irmão, avó, tia e priminho, além da mãe. Você escolhe quem existe, com nome e aparência. São 22 eventos, 2 histórias, mensagens, convites e vida própria para eles.
+- **Quem é quem:** cada contato mostra relação, idade, o que faz, do que gosta, o que não suporta, com quem conversa e a última coisa que vocês viveram. Os acontecimentos mostram quem participa.
+- **Mais aparência:** novos cabelos, roupas, rostos, corpos e acessórios, cor dos olhos e cor de cada peça. A escolha é por miniaturas.
+
+### Mudou
+- **O mapa saiu.** Os lugares e o que dá para fazer em cada um voltaram para a tela.
+- **As missões opcionais e as oportunidades do dia saíram.** Ficou só a rotina: trabalho, aula, prova, conta e combinado. O resto do dia é livre.
+- **No celular, nada depende de rolar até o fim.** O que não cabe vira página. A criação é em passos e a tela final tem abas.
+- O save passou para a versão 9. Partidas antigas são convertidas e o original fica guardado.
+
 ## 5.0.0 (01/01/2027)
 
 ### Novo

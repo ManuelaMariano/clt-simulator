@@ -1,5 +1,5 @@
 /** As duas telas que abrem e fecham o dia: o resumo ao acordar e a retrospectiva antes de dormir. */
-import { avatar, el, button, effectChips } from './dom.js';
+import { avatar, el, button } from './dom.js';
 import { icon } from './art.js';
 import { WEEKDAYS, absoluteDay, agendaOf, clockOf, weekdayOf } from './calendar.js';
 import { formatMoney } from './economy.js';
@@ -12,7 +12,7 @@ import { LEVEL_NAMES } from './traits.js';
 
 const two = (n) => String(n).padStart(2, '0');
 
-/** Resumo do dia ao acordar: o que é obrigação, o que é escolha e o que é chance. */
+/** Resumo do dia ao acordar: a rotina do dia e o que vem por aí. */
 export function dayBrief(ui) {
   const { game, data } = ui, s = game.state;
   const list = game.missions(), [mood] = game.moods(), phase = game.phase();
@@ -20,12 +20,11 @@ export function dayBrief(ui) {
   const bills = s.bills.filter((b) => !b.paid && absoluteDay(b.month, b.day) - today <= 3).sort((a, b) => absoluteDay(a.month, a.day) - absoluteDay(b.month, b.day));
   const news = s.notifications.filter((n) => n.app === 'mapa').map((n) => n.text);
   const when = (b) => { const d = absoluteDay(b.month, b.day) - today; return d < 0 ? 'atrasada' : d === 0 ? 'vence hoje' : d === 1 ? 'vence amanhã' : `vence em ${d} dias`; };
-  const block = (kind, title) => { const own = list.filter((m) => m.kind === kind); return own.length ? [el('h3', {}, title), own.map((m) => missionRow(ui, m))] : null; };
   ui.sound.play('day');
   return ui.dialog((close) => [
     el('header', { class: 'day-head' }, el('small', {}, `${phase.name} · acordou às ${hhmm(s.minute)}`), el('h2', {}, clockOf(s).weekday, el('span', {}, s.vida.on ? `${s.day} de ${clockOf(s).month.toLowerCase()}` : `Dia ${two(s.day)}/${data.config.days}`))),
     el('div', { class: 'sum' }, el('div', {}, el('small', {}, 'Saldo'), el('b', { class: s.moneyCents < 0 ? 'neg' : '' }, formatMoney(s.moneyCents))), el('div', {}, el('small', {}, 'Energia'), el('b', { class: s.attrs.energy < 40 ? 'neg' : 'pos' }, String(s.attrs.energy))), el('div', { class: 'sum-mood' }, el('small', {}, 'Humor'), el('b', {}, icon(`mood_${mood.id}`, 22), mood.name))),
-    el('div', { class: 'missions' }, block('obrigacao', 'Obrigações'), block('especial', 'Oportunidade especial'), block('opcional', 'Objetivos opcionais')),
+    el('div', { class: 'missions' }, list.length ? [el('h3', {}, 'Rotina de hoje'), list.map((m) => missionRow(ui, m))] : el('p', { class: 'muted' }, 'Nada marcado para hoje. O dia é seu.')),
     bills.length ? [el('h3', {}, 'Contas chegando'), el('ul', { class: 'plain' }, bills.slice(0, 3).map((b) => el('li', {}, `${b.name}, ${formatMoney(b.cents)}: `, el('b', { class: absoluteDay(b.month, b.day) <= today ? 'neg' : '' }, when(b)))))] : null,
     news.length ? el('p', { class: 'warn light' }, icon('star', 18), news.join(' ')) : null,
     hints.length ? [el('h3', {}, 'Hoje na sua vida'), el('ul', { class: 'plain hints' }, hints.map((h) => el('li', {}, icon(h.ico, 16), ' ', game.say(h.text))))] : null,
@@ -36,7 +35,7 @@ export function dayBrief(ui) {
 function headline(sum, last) {
   const done = sum.missions?.filter((m) => m.state === 'feita').length ?? 0, lost = sum.missions?.filter((m) => m.state === 'perdida').length ?? 0;
   const { attrs } = sum;
-  if (done >= 4 && !lost) return 'Tudo o que dava para fazer, foi feito. Até o universo estranhou.';
+  if (done >= 3 && !lost) return 'Tudo o que dava para fazer, foi feito. Até o universo estranhou.';
   if (lost >= 3) return last ? 'O último dia ganhou de você. O mês inteiro é outra conta.' : 'O dia ganhou de você. Amanhã tem revanche.';
   if (attrs.stress >= 15) return 'Você deitou, mas a cabeça continuou no expediente.';
   if (attrs.happiness >= 8) return 'Um dia bom. Desses que a gente nem fotografa.';

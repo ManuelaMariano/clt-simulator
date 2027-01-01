@@ -3,7 +3,7 @@
  * Tudo aqui é cálculo puro (dá para testar sem navegador); quem leva para a tela é drawPerson, em art.js.
  * Medidas em pixels finos: cada pixel do cenário vale 2 x 2 deles.
  */
-import { LOOKS, OUTFITS, shade } from './look.js';
+import { LOOKS, outfitOf, shade } from './look.js';
 import { LIMITS } from './gameState.js';
 
 export const FINE = 2;
@@ -54,6 +54,8 @@ const BODIES = [
   { sh: 7.4, wa: 5.8, hip: 6, leg: 13, torso: 18, arm: 2.2, thigh: 3, depth: 4.5 },
   { sh: 7.4, wa: 5.7, hip: 7.9, leg: 11.8, torso: 17, arm: 2.2, thigh: 3.9, depth: 5 },
   { sh: 8.3, wa: 7.7, hip: 9.4, leg: 11, torso: 17, arm: 2.8, thigh: 4.5, depth: 6.6 },
+  { sh: 8.4, wa: 8.9, hip: 8.9, leg: 9, torso: 15.5, arm: 3, thigh: 4.3, depth: 7.2 },
+  { sh: 7, wa: 5.3, hip: 5.5, leg: 11.6, torso: 17, arm: 2, thigh: 2.8, depth: 4.2 },
 ];
 const HEAD = { rx: 9.6, ry: 10 };
 const INK = '#1b1033';
@@ -157,7 +159,7 @@ export function paintPerson(look, { dir = 0, pose = 'parado', frame = 0, mood = 
   const body = BODIES[look.body] ?? BODIES[0];
   const skin = LOOKS.skin[look.skin] ?? LOOKS.skin[1];
   const hair = LOOKS.hairColor[look.hairColor] ?? LOOKS.hairColor[0];
-  const fit = OUTFITS[look.outfit] ?? OUTFITS[0];
+  const fit = outfitOf(look);
   const yaw = dir * (Math.PI / 4), sin = Math.sin(yaw), cos = Math.cos(yaw);
   const R = new Raster();
   const slump = ['cansado', 'sono', 'triste', 'doente', 'fome'].includes(mood) && !def.sit ? 1 : 0;
@@ -233,9 +235,17 @@ export function paintPerson(look, { dir = 0, pose = 'parado', frame = 0, mood = 
       if (fit.id === 'saia' && front) line(0, top - 5, top - 3, 3, '#ef476f');
       if (fit.id === 'xadrez') { for (let u = hipZ + 3; u < top; u += 4) for (let x = -10; x <= 10; x++) { const [cx, cy] = at(0, chest(u), u); R.inside(cx + x, cy, 1, 1, '#7a2230'); } for (const r of [-4.5, 4.5]) line(r, hipZ + 2, top - 1, 1, '#ffc93c'); if (front) line(0, hipZ + 2, top - 1, 1, '#7a2230'); }
       if (fit.id === 'camiseta' && front) line(0, hipZ + 7, hipZ + 9, 4, shade(fit.top, 1.35));
+      const row = (u, c) => { for (let x = -12; x <= 12; x++) { const [cx, cy] = at(0, chest(u), u); R.inside(cx + x, cy, 1, 1, c); } };
+      if (fit.id === 'florida') { for (let u = hipZ + 3, k = 0; u < top - 1; u += 3, k++) for (const r of [-5, 0, 5]) { const [x, y] = F(r + (k % 2 ? 2.5 : 0), u); R.inside(x, y, 2, 2, ['#ffc93c', '#ff8fb8', '#fff8e7'][(k + r + 6) % 3]); } if (front) line(0, hipZ + 2, top - 1, 1, shade(fit.top, 0.7)); }
+      if (fit.id === 'jaqueta') { if (front) { line(0, hipZ + 1, top - 1, wide ? 5 : 3, '#fff8e7'); line(-3, hipZ + 1, top - 1, 1, '#c5cbe0'); line(3, hipZ + 1, top - 1, 1, '#c5cbe0'); } row(hipZ + 2, shade(fit.top, 0.7)); }
+      if (fit.id === 'uniforme' && front) { line(0, top - 5, top - 1, 1, '#fff8e7'); line(-2, top - 2, top - 1, 2, '#fff8e7'); line(2, top - 2, top - 1, 2, '#fff8e7'); line(3.6, top - 7, top - 5, 3, '#ffc93c'); }
+      if (fit.id === 'pijama') { for (let u = hipZ + 3, k = 0; u < top - 1; u += 4, k++) for (const r of [-4, 1, 6]) { const [x, y] = F(r - (k % 2 ? 2 : 0), u); R.inside(x, y, 1, 1, '#fff8e7'); } if (front) for (const u of [hipZ + 4, hipZ + 8, hipZ + 12]) line(0, u, u + 0.5, 1, '#ff5d8f'); }
+      if (fit.id === 'terno' && front) { line(0, hipZ + 7, top - 1, wide ? 5 : 3, '#fff8e7'); line(0, hipZ + 7, top - 2, 2, '#9c3347'); line(0, hipZ + 2, hipZ + 6, 1, shade(fit.top, 0.65)); line(-3, hipZ + 8, top - 1, 1, shade(fit.top, 0.7)); line(3, hipZ + 8, top - 1, 1, shade(fit.top, 0.7)); }
+      if (fit.id === 'listrada') for (let u = hipZ + 3; u < top - 1; u += 4) { row(u, '#2459b3'); row(u + 1, '#2459b3'); }
+      if (fit.id === 'macacao') { row(hipZ + 2, shade(fit.top, 0.6)); row(hipZ + 2.6, shade(fit.top, 0.6)); if (front) { line(0, hipZ + 3, top - 1, 1, shade(fit.top, 0.65)); line(-3.6, hipZ + 8, hipZ + 10.5, 3, shade(fit.top, 0.78)); } }
       // Gola e pescoço
       const [nx, ny] = at(0, chest(top) + 0.5, top);
-      if (front && !['social', 'moletom'].includes(fit.id)) R.ellipse(nx, ny + 1, fit.sleeve === 'sem' ? 4 : 3.2, 2, shade(skin, 0.86), { flat: true });
+      if (front && !['social', 'moletom', 'terno', 'uniforme'].includes(fit.id)) R.ellipse(nx, ny + 1, fit.sleeve === 'sem' ? 4 : 3.2, 2, shade(skin, 0.86), { flat: true });
       R.rect(nx - 2, ny - 2, 5, 3, shade(skin, 0.8));
     });
     if (fit.id === 'moletom') add(cos > 0 ? -0.5 : 0.6, () => { const [x, y] = at(0, chest(top) - 4, top - 1); R.ellipse(x, y, 6.5, 3.4, shade(fit.top, 0.85)); });
@@ -277,7 +287,7 @@ function head(R, add, { look, skin, hair, cx, hy, yaw, sin, cos, nod, mood, blin
   const { rx, ry } = HEAD;
   /** Ponto da cabeça: ângulo em volta (0 = rosto) e altura de -1 a 1. */
   const on = (around, u, k = 1) => { const r = Math.sqrt(Math.max(0, 1 - u * u)) * k; return [cx + Math.sin(yaw + around) * r * rx, hy - u * ry * k + nod * 0.4 * Math.cos(yaw), Math.cos(yaw + around) * r]; };
-  const cap = look.acc === 2;
+  const hat = { 2: 'boné', 8: 'gorro', 10: 'palha' }[look.acc], cap = !!hat;
   const style = look.hair;
   const back = cos < -0.3;
   const HB = 10;
@@ -285,22 +295,27 @@ function head(R, add, { look, skin, hair, cx, hy, yaw, sin, cos, nod, mood, blin
   const facial = style === 7 ? '#3a2a24' : shade(hair, 0.9);
 
   // Volume atrás da cabeça
+  // O barbão passa do queixo
+  if (look.face === 10 && cos > -0.2) add(HB + 1.9, () => { const [bx, by] = on(0, -0.9); for (let y = 0; y <= 5; y++) for (let x = -Math.round(6 - y); x <= 6 - y; x++) R.set(bx + x, by + y, R.tone(facial, (x + y * 2 + 30) % 3 ? 0 : -0.5)); });
   const behind = (f, draw) => add(-cos * f > 0 ? HB + 3 : HB - 3, draw);
-  if (style === 3 || style === 9) {
-    const bob = style === 9;
+  if ([3, 9, 13, 14].includes(style)) {
+    const bob = style === 9, wavy = style === 13;
     // Atrás, a cortina inteira; de frente, ela passa por trás dos ombros e sobram duas mechas
-    const curtain = (bx, w, from, to) => { for (let y = from; y <= to; y++) { const h = w * (y < -2 ? Math.sqrt(Math.max(0.1, 1 - ((y + 2) / 9) ** 2)) : y > to - 3 ? 1 - (y - to + 3) * 0.09 : 1); for (let x = -Math.round(h); x <= Math.round(h); x++) R.set(bx + x, hy + y, R.tone(hair, -x / h * 0.8 + ((x + 40) % 4 === 0 ? 0.35 : 0))); } };
+    const curtain = (bx, w, from, to) => { for (let y = from; y <= to; y++) { const h = (wavy && y > -2 ? Math.sin(y * 0.9) * 1.1 : 0) + w * (y < -2 ? Math.sqrt(Math.max(0.1, 1 - ((y + 2) / 9) ** 2)) : y > to - 3 ? 1 - (y - to + 3) * 0.09 : 1); for (let x = -Math.round(h); x <= Math.round(h); x++) R.set(bx + x, hy + y, R.tone(hair, -x / h * 0.8 + ((x + 40) % 4 === 0 ? 0.35 : 0))); } };
     add(back ? HB + 3 : -3, () => curtain(cx - sin * (back ? 2.5 : 3), back ? 9.2 : (bob ? 10.2 : 9.4) - Math.abs(sin) * 1.6, -8, bob ? 8 : 18));
     if (!back) for (const s of [1, -1]) { const [lx, , d] = on(s * -Math.PI * 0.56, 0, 0.95); if (d > -0.5) add(HB + (d > 0 ? 1.8 : -1), () => curtain(lx, (bob ? 2.8 : 2.4) + Math.abs(sin) * 1.4, -3, bob ? 7 : 14)); }
   }
   if (style === 8) behind(1, () => { const [bx, by] = on(Math.PI, 0.35, 1.05); R.limb([bx, by], [bx - sin * 3 + wave * 1.2, by + 13], 3.4, 1.8, hair); R.rect(bx - 2, by - 1, 4, 2, '#ef476f'); });
   if (style === 10) for (const s of [1, -1]) { const [bx, by, d] = on(s * -Math.PI * 0.6, -0.2, 1); add(HB + (d > -0.2 ? 1.8 : back ? 3 : -3), () => { for (let i = 0; i < 6; i++) R.ellipse(bx + s * -cos * 0.8 + wave * 0.15 * i, by + 1 + i * 2.7, 2.7 - i * 0.18, 2, i % 2 ? shade(hair, 0.86) : hair); R.rect(bx - 1 + wave * 0.9, by + 16, 3, 2, '#ffc93c'); }); }
+  if (style === 15) for (const k of back ? [-3, -2, -1, 0, 1, 2, 3] : [-3, -2, 2, 3]) add(back ? HB + 3 : HB - 3, () => { const x0 = cx + k * 3 - sin * 2; for (let y = -4; y <= 13 - Math.abs(k); y++) R.rect(x0 - 1 + Math.round(wave * 0.06 * (y + 4)), hy + y, 2, 1, (y + k + 20) % 3 ? hair : shade(hair, 0.68)); R.rect(x0 - 1 + Math.round(wave), hy + 12 - Math.abs(k), 2, 1, '#ffc93c'); });
+  if (style === 12 && !cap) for (const s of [1, -1]) { const [bx, by, d] = on(s * -Math.PI * 0.5, 0.78, 1.12); add(HB + (d > 0.05 ? 2.6 : back && d > -0.4 ? 3 : -1), () => { R.ellipse(bx, by - 2, 4.6, 4.4, hair); R.rect(bx - 1, by - 3, 2, 1, shade(hair, 1.3)); }); }
+  if (style === 16 && !cap) add(back ? HB + 3 : HB + 2.3, () => { const [bx, by] = on(Math.PI, 0.95, 1.08); R.limb([bx, by - 1], [bx - sin * 2, by - 5], 2.2, 3, hair); R.rect(bx - 2, by - 1, 4, 2, '#ef476f'); });
   if (style === 2 && !cap) add(back ? HB + 3 : HB - 2, () => { const [bx, by] = on(Math.PI, 0.86, 1.12); R.ellipse(bx, by - 2, 5, 4.6, hair); });
   if (style === 4) add(HB - 1, () => { for (const [ax, ay, r] of [[0, -4, 13], [-8, -1, 7], [8, -1, 7], [-5, -10, 7], [5, -10, 7]]) R.ellipse(cx + ax - sin * 2, hy + ay, r, r * 0.92, hair); fluff(R, cx - sin * 2, hy - 4, 13, hair); });
   if (style === 5) add(HB - 1, () => { for (let i = 0; i < 11; i++) { const a = Math.PI * (0.95 + (i / 10) * 1.1) ; R.ellipse(cx - sin * 1.5 + Math.cos(a) * 10, hy - 1 + Math.sin(a) * 9.5, 4, 4, hair); } for (const s of [-1, 1]) for (const y of [2, 7]) R.ellipse(cx + s * 9.4 - sin * 1.5, hy + y, 3.4, 3.6, hair); });
 
   // Cabeça, orelhas e cabelo colado ao crânio
-  for (const s of [1, -1]) { const [ex, ey, d] = on(s * -Math.PI / 2, -0.12); if (d > -0.35 && ![3, 4, 5, 9].includes(style)) add(HB + (d > 0.2 ? 1.5 : -0.5), () => { R.ellipse(ex, ey, 1.8, 2.6, shade(skin, 0.88), { flat: true }); }); }
+  for (const s of [1, -1]) { const [ex, ey, d] = on(s * -Math.PI / 2, -0.12); if (d > -0.35 && ![3, 4, 5, 9, 13, 14].includes(style)) add(HB + (d > 0.2 ? 1.5 : -0.5), () => { R.ellipse(ex, ey, 1.8, 2.6, shade(skin, 0.88), { flat: true }); }); }
   add(HB, () => {
     for (let y = -Math.ceil(ry); y <= ry; y++) for (let x = -Math.ceil(rx); x <= rx; x++) {
       const ny = y / ry;
@@ -313,7 +328,7 @@ function head(R, add, { look, skin, hair, cx, hy, yaw, sin, cos, nod, mood, blin
       const light = -(nx * 0.62 + ny * 0.62);
       // Linha do cabelo: alta na testa, desce nas laterais e na nuca
       const line = f > 0.45 ? 0.46 : f > -0.15 ? 0.46 - ((0.45 - f) / 0.6) * 0.5 : -0.04 - Math.min(1, (-0.15 - f) / 0.5) * 0.5;
-      const cut = { 0: 0, 1: 0.04, 2: 0.02, 3: -0.08, 4: 0.02, 5: -0.04, 8: 0, 9: -0.1, 10: 0, 11: 0.02 }[style];
+      const cut = { 0: 0, 1: 0.04, 2: 0.02, 3: -0.08, 4: 0.02, 5: -0.04, 8: 0, 9: -0.1, 10: 0, 11: 0.02, 12: 0, 13: -0.06, 14: -0.2, 15: 0, 16: 0.02, 17: 0.02 }[style];
       const covered = cut !== undefined && u > line + cut + (style === 0 && f > 0.4 ? (((x + 20) % 5) - 2) * 0.03 : 0);
       const across = nx * cos - nz * sin;
       if (covered && style === 11 && u < 0.5 && f < 0.5) R.set(cx + x, hy + y, mixHex(skin, hair, 0.3 + Math.max(0, u) * 0.8));
@@ -327,10 +342,21 @@ function head(R, add, { look, skin, hair, cx, hy, yaw, sin, cos, nod, mood, blin
   if (style === 1 && !cap) add(HB + 2.4, () => { for (const [a, u, r] of [[-0.75, 0.72, 3], [-0.35, 0.78, 4], [0.1, 0.84, 4.6], [0.5, 0.78, 3.6], [0.1, 1, 5]]) { const [x, y] = on(a, u, 1.06); R.ellipse(x + sin * 0.5, y - 1.4, r, 3.2, hair); } });
   if (style === 11 && !cap) add(HB + 2.2, () => { for (let x = -7; x <= 7; x++) for (let y = -13; y <= -7; y++) if (Math.abs(x) + Math.max(0, -11 - y) * 1.5 <= 7.5) R.set(cx + x - sin, hy + y, R.tone(hair, -x / 9 - (y + 10) / 8 + ((x * 3 + y * 5 + 90) % 4 === 0 ? -0.4 : 0))); });
   if (style === 6 && !cap) add(HB + 2.4, () => { for (let i = 0; i <= 10; i++) { const a = 0.62 + (i / 10) * 1.9; const f = Math.cos(a), u = Math.sin(a); const x = cx + f * sin * rx, y = hy - u * ry; if (f * cos + u * 0.9 < -0.1 && cos > 0) continue; R.ellipse(x, y - 3, 2.6, 4.2 - Math.abs(i - 5) * 0.2, hair); } });
+  if (style === 17 && !cap) add(HB + 2.4, () => { for (let i = -3; i <= 3; i++) { const bx = cx + i * 2.9 - sin; R.limb([bx, hy - 9 + Math.abs(i) * 0.9], [bx + i * 0.9 + sin * 2, hy - 16 + Math.abs(i) * 1.5], 2.4, 0.8, i % 2 ? shade(hair, 1.12) : hair); } });
   if (style === 7) add(HB + 2.4, () => { R.rect(cx - 4, hy - 8, 3, 1, shade(skin, 1.45)); R.set(cx - 5, hy - 7, shade(skin, 1.45)); }, false);
 
   // Acessórios
-  if (cap) add(HB + 4, () => {
+  if (hat === 'gorro') add(HB + 4, () => {
+    for (let y = -14; y <= -4; y++) { const h = 10.8 * Math.sqrt(Math.max(0, 1 - ((y + 4) / 11) ** 2)); for (let x = -Math.round(h); x <= Math.round(h); x++) R.set(cx + x, hy + y, R.tone(y > -8 ? '#fff1d6' : '#ef476f', (y > -8 && (x + 40) % 3 === 0 ? -0.6 : 0) - (x / 11) * 0.7)); }
+    R.ellipse(cx, hy - 16, 2.8, 2.6, '#fff1d6');
+  });
+  if (hat === 'palha') add(HB + 4, () => {
+    const [bx, by] = [cx + sin * 1.5, hy - 5 + cos * 1.5]; R.ellipse(bx, by, 15, 4, '#e0b25a'); R.ellipse(bx, by - 0.6, 13, 2.6, '#f2cd7c');
+    for (let y = -15; y <= -6; y++) { const h = y < -13 ? 6.5 : 8.6; for (let x = -Math.round(h); x <= Math.round(h); x++) R.set(cx + x, hy + y, y > -9 ? '#9c3347' : R.tone('#f2cd7c', -(x / 9) * 0.8 + ((x + y * 2 + 60) % 4 === 0 ? -0.4 : 0))); }
+  });
+  if ([7, 9].includes(look.acc)) add(HB + 3.3, () => { const band = look.acc === 9, c = band ? '#ef476f' : '#ffc93c', grow = style === 4 ? 1.3 : 1.07; for (let i = 0; i <= 60; i++) { const a = (i / 60) * TAU, [x, y, d] = band ? on(a, 0.42, grow) : [cx - Math.cos(a) * cos * rx * grow + sin * 1.5, hy - Math.max(0, Math.sin(a)) * ry * grow + (Math.sin(a) < 0 ? 99 : 0), 1]; if (d > -0.1 && y < hy + 6) R.rect(x - 1, y - 1, 2, band ? 3 : 2, band && i % 5 === 0 ? '#fff8e7' : c); } if (band && cos < 0.3) { const [x, y] = on(Math.PI, 0.42, grow); R.limb([x, y], [x - 3 - wave, y + 6], 1.6, 1, c); } });
+  if (look.acc === 11) add(HB + 4, () => { const [bx, by, d] = on(0.95, 0.5, 1.1); if (d < -0.4) return; for (const [a, b] of [[0, -2], [2, 0], [0, 2], [-2, 0]]) R.ellipse(bx + a, by + b, 1.7, 1.7, '#ff8fb8'); R.rect(bx - 1, by - 1, 2, 2, '#ffc93c'); });
+  if (hat === 'boné') add(HB + 4, () => {
     for (let y = -13; y <= -3; y++) { const h = 10.6 * Math.sqrt(Math.max(0, 1 - ((y + 3) / 10.5) ** 2)); for (let x = -Math.round(h); x <= Math.round(h); x++) R.set(cx + x, hy + y, R.tone('#3a86ff', -(x / 11) * 0.8 - (y + 6) / 12)); }
     if (cos > -0.5) { const [bx, by] = [cx + sin * 8, hy - 3 + cos * 2.5]; R.ellipse(bx, by, 6.5 + Math.abs(cos) * 2.4, 2.2, '#2459b3'); }
     if (cos > 0.2) { const [lx, ly] = [cx + sin * 6, hy - 8]; R.rect(lx - 2, ly, 4, 3, '#fff8e7'); }
@@ -346,12 +372,13 @@ function head(R, add, { look, skin, hair, cx, hy, yaw, sin, cos, nod, mood, blin
 
 /** Onde nasce o pelo do rosto. u: altura (-1 é o queixo), f: quanto olha para a frente, across: distância do meio do rosto. */
 function beard(kind, u, f, across) {
-  if (!(kind >= 1 && kind <= 4) || f < 0) return false;
+  if (!((kind >= 1 && kind <= 4) || kind === 10) || f < 0) return false;
   const side = Math.abs(across);
   const lips = side < 0.3 && u < -0.5 && u > -0.72;
   const stache = side < 0.36 && u <= -0.4 && u >= -0.5;
   if (kind === 3) return stache;
   if (kind === 4) return side < 0.3 && u < -0.72;
+  if (kind === 10) return !lips && (stache || u < -0.34 || (side > 0.55 && u < 0.1));
   return !lips && (stache || u < -0.5 || (side > 0.62 && u < 0));
 }
 
@@ -367,7 +394,7 @@ function face(R, on, { skin, mood, blink, look, hair }) {
   const look2 = Math.sign(Math.round((nx - (eyes[0].x + eyes[1].x) / 2) * 2));
   const half = ['cansado', 'sono'].includes(mood);
   const glasses = look.acc === 5;
-  const lashes = [6, 7].includes(look.face), lips = [5, 7].includes(look.face);
+  const lashes = [6, 7, 12].includes(look.face), lips = [5, 7, 12].includes(look.face), iris = look.eyes ? LOOKS.eyes[look.eyes] : null;
   eyes.forEach((e, i) => {
     if (e.d <= 0.2) return;
     const narrow = e.d < 0.62;
@@ -379,6 +406,7 @@ function face(R, on, { skin, mood, blink, look, hair }) {
         if (half) R.rect(x, y - 1, w, 1, dark);
         const px = narrow ? x + (look2 > 0 ? 1 : 0) : x + 1 + (look2 > 0 ? 1 : look2 < 0 ? -1 : 0);
         R.rect(px, y, narrow ? 1 : 2, half ? 2 : 4, INK);
+        if (iris && !half) R.rect(px, y + 1, narrow ? 1 : 2, 2, iris);
         if (!half) R.set(px, y, narrow ? INK : '#8f86b8');
         // Coração no lugar da pupila, e brilho extra em quem acordou para vencer
         if (mood === 'apaixonado' && !narrow) { R.rect(x, y, 4, 4, '#ffffff'); R.rect(x, y, 4, 2, '#ef476f'); R.rect(x + 1, y + 2, 2, 1, '#ef476f'); R.set(x + 1, y, '#ff8fb8'); }
@@ -412,14 +440,16 @@ function face(R, on, { skin, mood, blink, look, hair }) {
     else { R.rect(x - 1 - w, y, 2 + w * 2, 1, INK); R.set(x + 1 + w, y - 1, INK); }
     if (lips && ['normal', 'apaixonado', 'cansado'].includes(mood)) R.rect(x - w, y + 1, 1 + w, 1, INK);
   }
-  if (look.face === 8) for (const a of [-0.75, -0.55, 0.55, 0.75]) { const [fx, fy, d] = on(a, Math.abs(a) > 0.6 ? -0.3 : -0.38); if (d > 0.3) R.set(fx, fy, shade(skin, 0.7)); }
+  if ([8, 12].includes(look.face)) for (const a of [-0.75, -0.55, 0.55, 0.75]) { const [fx, fy, d] = on(a, Math.abs(a) > 0.6 ? -0.3 : -0.38); if (d > 0.3) R.set(fx, fy, shade(skin, 0.7)); }
+  if (look.face === 11) { const [x, y, d] = on(0.5, -0.55); if (d > 0.3) R.set(x, y, shade(skin, 0.4)); }
   for (const s of [-1, 1]) {
     const [bx, by, d] = on(s * 0.78, -0.42);
+    if (d > 0.35 && look.face === 9) R.rect(bx - 2, by, 4, 2, mixHex(skin, '#ff5d7a', 0.55));
     if (d > 0.35 && ['feliz', 'normal', 'apaixonado', 'motivado'].includes(mood)) R.rect(bx - 1, by, 2, mood === 'apaixonado' ? 2 : 1, mixHex(skin, '#ff5d7a', mood === 'normal' ? 0.25 : 0.5));
     if (d > 0.35 && mood === 'triste' && s < 0) { R.rect(bx, by - 3, 1, 3, '#7fd1ff'); }
   }
-  if (look.acc === 1 || glasses) {
-    const c = glasses ? '#1b1033' : '#5b3a9e';
+  if ([1, 12].includes(look.acc) || glasses) {
+    const c = glasses ? '#1b1033' : look.acc === 12 ? '#ef476f' : '#5b3a9e';
     const ys = eyes[0].y - 2;
     for (const e of seen) {
       const w = e.d < 0.62 ? 4 : 6, x = e.x - w / 2;

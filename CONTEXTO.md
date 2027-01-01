@@ -28,7 +28,7 @@ Jogo de navegador em pixel art, de Manuela Mariano, desenvolvido com auxílio de
 18. A partida acaba no dia 30. Os valores `vida` e `realidade` de `mode` só existem para abrir partidas antigas.
 
 19. O tempo é `state.minute`, um inteiro que pode passar de 1440. Só `setClock` mexe nele, e `state.period` é um resumo ([por quê](docs/decisoes/002-tempo-em-minutos.md)).
-20. Histórias, missões e presença usam sorteios próprios, calculados da seed. Não consomem o sorteio dos eventos ([por quê](docs/decisoes/003-historias-e-missoes.md)).
+20. Histórias e presença usam sorteios próprios, calculados da seed. Não consomem o sorteio dos eventos ([por quê](docs/decisoes/003-historias-e-missoes.md)).
 21. "Ir até lá", sugestões e dicas só navegam. Nada gasta tempo ou dinheiro sem o botão de confirmar.
 22. Ganho de felicidade, vida social e alívio do estresse passam por `settle`, em `js/effects.js`. Não crie outro desconto por cima.
 23. A tela de jogo nunca rola a página. O desenho do quarto usa a altura livre, e botão tem no mínimo 36 px ([por quê](docs/decisoes/004-tela-de-jogo.md)).
@@ -43,7 +43,10 @@ Jogo de navegador em pixel art, de Manuela Mariano, desenvolvido com auxílio de
 | Duração, horários, deslocamento e sono | `minutes` em `data/activities.json`, `travel` e `hours` em `data/config.json` / `js/routine.js` |
 | Hora de sair, atraso e expediente | `js/duty.js`, `js/shift.js` |
 | Histórias: textos e caminhos / regras | `data/stories.json` / `js/stories.js` |
-| Missões e sugestões | `data/missions.json` / `js/missions.js`, `js/advisor.js` |
+| Rotina do dia e sugestões | `js/missions.js`, `js/advisor.js` |
+| Família, relação e ficha das pessoas | `data/npcs.json` / `js/people.js`, `js/who.js`, `js/peopleEditor.js` |
+| Aparência | `js/look.js`, `js/person.js`, `js/lookPicker.js` |
+| Páginas no lugar de rolagem | `js/pager.js`, `css/responsive.css` |
 | Falas cara a cara / quem está onde | `data/talks.json` / `js/talk.js`, `js/presence.js` |
 | Rotinas rápidas | `js/quickRoutines.js` |
 | Barra, gavetas, painéis e telas do dia | `js/hud.js`, `js/sheets.js`, `js/panels.js`, `js/dayScreens.js`, `css/game.css` |
@@ -93,6 +96,6 @@ O par não é uma pessoa fixa. Em eventos, mensagens e convites de amor, use `{p
 
 ## Estado atual
 
-Versão 5.0.0, com save na versão 8, publicada. O que falta e o que se sabe que ainda não está bom fica em [PROGRESSO.md](PROGRESSO.md).
+Versão 5.1.0, com save na versão 9, no branch `modo-vida` para teste. No site está a 5.0.0. O que falta e o que se sabe que ainda não está bom fica em [PROGRESSO.md](PROGRESSO.md).
 
 Nada do Modo Vida vale no primeiro mês: tudo confere `state.vida.on`, que liga na primeira virada. O motor do Modo Vida está em [docs/MODO-VIDA.md](docs/MODO-VIDA.md).

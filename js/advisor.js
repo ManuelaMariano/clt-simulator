@@ -9,7 +9,7 @@ import { formatMoney } from './economy.js';
 import { missionsOf } from './missions.js';
 
 const MAX = 3;
-const FREE_TIME = ['caminhar', 'ler', 'filme', 'videogame', 'serie'];
+const FREE_TIME = ['caminhar', 'ler', 'filme', 'videogame', 'serie', 'nada'];
 
 export function advise(game) {
   const { state: s, data } = game;
@@ -51,16 +51,17 @@ export function advise(game) {
   if (next?.type === 'trabalho' && next.place === 'escritorio' && !s.limits.day.banho) act(58, ['banho'], 'Tomar banho antes de sair', () => 'Quem chega arrumado causa boa impressão no trabalho.');
   if (s.attrs.social <= 35 && (s.limits.day.conversas ?? 0) < 3) list.push({ weight: 56, id: 'zap', title: 'Chamar alguém no ZapZap', why: `Sua vida social está em ${s.attrs.social}. Um papo leva 10 minutos e é de graça.`, go: { app: 'zap' } });
 
-  const kinds = { obrigacao: 50, especial: 54, opcional: 40 };
   for (const m of missionsOf(s, data)) {
     if (m.state !== 'aberta' || list.some((x) => x.id === m.go?.act || (m.type === 'conta' && ['conta', 'renda'].includes(x.id)) || (m.type === 'trabalho'))) continue;
     if (m.type === 'conta') { const b = s.bills.find((x) => m.id.endsWith(x.id)); if (b && s.moneyCents < b.cents) continue; }
     if (['aula', 'prova', 'convite'].includes(m.type) && m.at - s.minute > 120) continue;
     const r = m.go?.act ? row(m.go.act) : true;
     if (!r) continue;
-    list.push({ weight: kinds[m.kind] + (m.at !== null ? 6 : 0), id: m.go?.act ?? m.id, title: m.title, why: `${{ obrigacao: 'Obrigação de hoje', especial: 'Só hoje', opcional: 'Objetivo opcional' }[m.kind]}. ${m.text}`, go: m.go });
+    list.push({ weight: 50 + (m.at !== null ? 6 : 0), id: m.go?.act ?? m.id, title: m.title, why: `Está na sua rotina de hoje. ${m.text}`, go: m.go });
   }
   if (list.length < MAX) act(10, FREE_TIME.filter((id) => !list.some((x) => x.id === id)), null, (r) => `Você tem tempo livre. ${time(r)}.`);
+  // O dia pode estar livre de verdade: a sugestão é fazer o que der vontade
+  if (!list.length) { const until = Math.min(next ? Math.max(next.leave, s.minute + 30) : 1320, s.minute + 120); list.push({ weight: 1, id: 'livre', title: 'Tempo livre', why: `Nada marcado agora. Escolha um lugar e faça o que der vontade, ou espere até as ${hhmm(until)}.`, go: { wait: until } }); }
   const seen = new Set();
   return list.sort((a, b) => b.weight - a.weight).filter((x) => !seen.has(x.id) && seen.add(x.id)).slice(0, MAX);
 }

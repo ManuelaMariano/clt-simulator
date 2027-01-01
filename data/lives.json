@@ -1055,5 +1055,356 @@
     }
    }
   }
+ },
+ {
+  "id": "pai_aposenta",
+  "kind": "trabalho",
+  "weight": 1,
+  "who": [
+   "pai"
+  ],
+  "steps": {
+   "inicio": {
+    "text": "{quem} juntou os papéis da aposentadoria em uma pasta com elástico.",
+    "set": {
+     "mood": "contando os dias"
+    },
+    "go": [
+     {
+      "to": "saiu",
+      "after": [
+       20,
+       40
+      ],
+      "weight": 2
+     },
+     {
+      "to": "volta",
+      "after": [
+       20,
+       40
+      ],
+      "weight": 1
+     }
+    ]
+   },
+   "saiu": {
+    "text": "{quem} se aposentou e fez um discurso de sete palavras no ponto final.",
+    "post": "Última volta. Obrigado a quem deu bom dia.",
+    "set": {
+     "job": "aposentado(a) e fiscal da calçada",
+     "mood": "sem saber o que fazer às 5h"
+    },
+    "event": "fm_pai_aposentado"
+   },
+   "volta": {
+    "text": "{quem} descobriu que falta um carimbo de 1998. Segue na direção, com o rádio alto.",
+    "tone": "ruim",
+    "set": {
+     "mood": "falando sozinho(a) com a pasta"
+    }
+   }
+  }
+ },
+ {
+  "id": "irma_estagio",
+  "kind": "estudo",
+  "weight": 1,
+  "who": [
+   "irma"
+  ],
+  "steps": {
+   "inicio": {
+    "text": "{quem} começou o estágio no hospital e mede a pressão de quem der bobeira.",
+    "post": "Primeiro dia de estágio! Já sei onde fica o café.",
+    "set": {
+     "job": "estagiário(a) de enfermagem",
+     "mood": "sono e orgulho"
+    },
+    "go": [
+     {
+      "to": "formou",
+      "after": [
+       40,
+       70
+      ],
+      "weight": 3
+     },
+     {
+      "to": "pausa",
+      "after": [
+       30,
+       50
+      ],
+      "weight": 1
+     }
+    ]
+   },
+   "formou": {
+    "text": "{quem} se formou. Sua mãe chorou antes de a cerimônia começar.",
+    "post": "FORMEI! Podem trazer os braços.",
+    "set": {
+     "job": "enfermeiro(a)",
+     "mood": "nas nuvens"
+    },
+    "event": "fm_irma_formou"
+   },
+   "pausa": {
+    "text": "{quem} trancou o semestre para respirar. Chama de pausa, e é mesmo.",
+    "tone": "ruim",
+    "set": {
+     "mood": "respirando devagar"
+    }
+   }
+  }
+ },
+ {
+  "id": "irmao_moto",
+  "kind": "dinheiro",
+  "weight": 1,
+  "who": [
+   "irmao"
+  ],
+  "steps": {
+   "inicio": {
+    "text": "{quem} trocou de moto. A nova faz um barulho que a antiga não fazia.",
+    "post": "Nova parceira de trabalho. O barulho é de fábrica.",
+    "set": {
+     "mood": "ouvindo o motor"
+    },
+    "go": [
+     {
+      "to": "rota",
+      "after": [
+       20,
+       35
+      ],
+      "weight": 2
+     },
+     {
+      "to": "oficina",
+      "after": [
+       15,
+       30
+      ],
+      "weight": 1
+     }
+    ]
+   },
+   "rota": {
+    "text": "{quem} montou uma cooperativa de entregas com mais quatro pessoas.",
+    "post": "Agora a gente decide a própria rota. E o próprio almoço.",
+    "set": {
+     "job": "cooperado(a) de entregas",
+     "mood": "chefe de si e cansado(a)"
+    }
+   },
+   "oficina": {
+    "text": "{quem} passou a semana na oficina. O mecânico já chama pelo nome.",
+    "tone": "ruim",
+    "set": {
+     "mood": "a pé"
+    }
+   }
+  }
+ },
+ {
+  "id": "avo_zap",
+  "kind": "familia",
+  "weight": 1.1,
+  "who": [
+   "avo"
+  ],
+  "steps": {
+   "inicio": {
+    "text": "{quem} aprendeu a mandar figurinha. Não parou desde então.",
+    "post": "BOM DIA FAMILIA (era para mandar no grupo)",
+    "set": {
+     "mood": "conectado(a)"
+    },
+    "go": [
+     {
+      "to": "bingo",
+      "after": [
+       20,
+       40
+      ],
+      "weight": 1
+     },
+     {
+      "to": "live",
+      "after": [
+       20,
+       40
+      ],
+      "weight": 1
+     }
+    ]
+   },
+   "bingo": {
+    "text": "{quem} virou administração do grupo do bingo e já expulsou duas pessoas.",
+    "post": "Quem gritar bingo sem ter bingado está FORA.",
+    "set": {
+     "mood": "no poder"
+    }
+   },
+   "live": {
+    "text": "{quem} entrou ao vivo sem querer por quarenta minutos. Foi a receita mais vista da rua.",
+    "post": "Alguém sabe desligar isso?",
+    "set": {
+     "mood": "famoso(a) na rua"
+    }
+   }
+  }
+ },
+ {
+  "id": "tia_salao",
+  "kind": "trabalho",
+  "weight": 1,
+  "who": [
+   "tia"
+  ],
+  "steps": {
+   "inicio": {
+    "text": "{quem} vai abrir o próprio salão. O nome está em votação na família.",
+    "post": "Vem aí! Não posso falar. (Me liga que eu falo.)",
+    "set": {
+     "mood": "a mil"
+    },
+    "go": [
+     {
+      "to": "abriu",
+      "after": [
+       20,
+       40
+      ],
+      "weight": 2
+     },
+     {
+      "to": "adiou",
+      "after": [
+       15,
+       30
+      ],
+      "weight": 1
+     }
+    ]
+   },
+   "abriu": {
+    "text": "{quem} abriu o salão Fonte Confiável. Tem fila e tem assunto.",
+    "post": "Salão aberto! Café, esmalte e informação.",
+    "set": {
+     "job": "dono(a) do salão Fonte Confiável",
+     "mood": "realizado(a)"
+    }
+   },
+   "adiou": {
+    "text": "{quem} adiou o salão: o ponto alagou antes da inauguração.",
+    "tone": "ruim",
+    "post": "Deus sabe o que faz. O encanador, não.",
+    "set": {
+     "mood": "com balde na mão"
+    }
+   }
+  }
+ },
+ {
+  "id": "primo_canal",
+  "kind": "vida",
+  "weight": 1,
+  "who": [
+   "priminho"
+  ],
+  "steps": {
+   "inicio": {
+    "text": "{quem} postou um vídeo caindo da rede e teve doze mil visualizações.",
+    "post": "Obrigado pelos 12 mil. A rede passa bem.",
+    "set": {
+     "mood": "se achando"
+    },
+    "go": [
+     {
+      "to": "fama",
+      "after": [
+       15,
+       30
+      ],
+      "weight": 1
+     },
+     {
+      "to": "normal",
+      "after": [
+       15,
+       30
+      ],
+      "weight": 2
+     }
+    ]
+   },
+   "fama": {
+    "text": "{quem} fechou a primeira parceria: uma loja de redes.",
+    "post": "Conteúdo patrocinado, mas o tombo é real.",
+    "set": {
+     "job": "criador(a) de conteúdo sobre tombos",
+     "mood": "profissional"
+    }
+   },
+   "normal": {
+    "text": "{quem} caiu da rede de novo, de propósito. Ninguém viu. Voltou a estudar.",
+    "set": {
+     "mood": "com o pé no chão"
+    }
+   }
+  }
+ },
+ {
+  "id": "irmaos_casa",
+  "kind": "mudanca",
+  "weight": 0.9,
+  "who": [
+   "irma",
+   "irmao"
+  ],
+  "steps": {
+   "inicio": {
+    "text": "{quem} alugou um cantinho. Cabe uma cama ou uma visita.",
+    "post": "Casa nova! Aceito panela, sofá e comida pronta.",
+    "set": {
+     "mood": "livre e com fome"
+    },
+    "go": [
+     {
+      "to": "fica",
+      "after": [
+       30,
+       50
+      ],
+      "weight": 2
+     },
+     {
+      "to": "volta",
+      "after": [
+       25,
+       45
+      ],
+      "weight": 1
+     }
+    ]
+   },
+   "fica": {
+    "text": "{quem} aprendeu a fazer arroz. Ligou para contar.",
+    "post": "Arroz soltinho. Chorei.",
+    "set": {
+     "mood": "adulto(a), dizem"
+    }
+   },
+   "volta": {
+    "text": "{quem} voltou para a casa da mãe \"só até quinta\". Não disse de qual ano.",
+    "tone": "ruim",
+    "set": {
+     "mood": "no quarto de sempre"
+    }
+   }
+  }
  }
 ]

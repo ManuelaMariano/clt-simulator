@@ -1,6 +1,6 @@
 # Progresso do Modo Vida
 
-Atualizado em 01/01/2027. Versão 5.0.0, publicada no site com a aprovação da Manuela. Ela já inclui a 4.0.0.
+Atualizado em 01/01/2027. Versão 5.1.0, no branch `modo-vida` para a Manuela testar. No site está a 5.0.0.
 
 ## Concluído
 
@@ -10,6 +10,7 @@ Atualizado em 01/01/2027. Versão 5.0.0, publicada no site com a aprovação da 
 | 2. Mundo | traços, consequências, vida dos outros, reputação, boatos, datas, antirrepetição |
 | 3. Vida adulta | moradia, financiamento, investimento, acordo, cursos, viagens, sonhos, bichos, empresas de tipos diferentes |
 | 4. Telas | Minha Vida, Futuro, Espia, lembretes do dia, comparação de meses, resumo do ano, objetos que mudam |
+| 5.1 | lugares e ações direto na tela, só a rotina básica, família, ficha das pessoas, mais aparência, celular sem rolagem longa |
 | 5. Testes | regras, dez estilos de jogador por até 5 anos, navegador em seis tamanhos |
 
 ## Implementado só em parte

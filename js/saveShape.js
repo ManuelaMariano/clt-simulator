@@ -32,7 +32,7 @@ const SHAPE = {
   debts: list({ cents: int, dailyRate: num, desc: text, id: text, loan: bool }),
   deliveries: list({ item: id, purchase: maybe(text), arrives: int }), purchases: list({ id: text, item: id, totalCents: int, method: id }),
   feed: list({ day: int, likes: int, month: int, text, who: text, me: bool }),
-  gender: id, met: map(int), social: { love: id, ex: bool, together: bool, with: maybe(id) },
+  gender: id, met: map(int), social: { love: id, ex: bool, together: bool, with: maybe(id), family: list(id, 8) },
   flags: list(id), gigs: list(id), items: list(id), unlocked: list(id), objectives: list(id), paidOnce: list(text), salaryMonths: list(int),
   help: { apps: list(id), bank: bool, last: int, seen: map(int) },
   history: list({ attrs, balance: int, day: int }),

@@ -13,7 +13,7 @@ const LUCKY = 63;
 /** Convite de exemplo: só para olhar o que ele mostra. */
 export const TRAINING_INVITE = 'c_churras_rafa';
 /** O que dá para fazer no treino. O resto pertence à partida. */
-const ALLOWED = new Set(['constructor', 'perform', 'payBill', 'payAllDue', 'interact', 'set', 'noteHelp', 'clearSummary', 'activities', 'retrospective', 'person', 'contacts', 'say', 'npcActions', 'invitePreview', 'currentEvent', 'behaviors', 'moods', 'moodEffects', 'inviteOptions', 'guestOptions', 'describe', 'agenda', 'nextUp', 'shift', 'travelTo', 'go', 'missions', 'stories', 'phase', 'advice', 'present', 'nextSeen', 'faceActions', 'routines', 'routinePreview']);
+const ALLOWED = new Set(['constructor', 'perform', 'payBill', 'payAllDue', 'interact', 'set', 'noteHelp', 'clearSummary', 'activities', 'retrospective', 'person', 'about', 'setFamily', 'contacts', 'say', 'npcActions', 'invitePreview', 'currentEvent', 'behaviors', 'moods', 'moodEffects', 'inviteOptions', 'guestOptions', 'describe', 'agenda', 'nextUp', 'shift', 'travelTo', 'go', 'missions', 'stories', 'phase', 'advice', 'present', 'nextSeen', 'faceActions', 'routines', 'routinePreview']);
 
 export function trainingState(real) {
   const s = structuredClone(real);

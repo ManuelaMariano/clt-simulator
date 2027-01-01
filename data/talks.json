@@ -22,7 +22,13 @@
   "vizinho": "fofoqueira",
   "cachorro": "tranquilo",
   "xadrez": "timida",
-  "luna": "sonhadora"
+  "luna": "sonhadora",
+  "pai": "pai",
+  "irma": "irmaos",
+  "irmao": "irmaos",
+  "avo": "avo",
+  "tia": "tia",
+  "priminho": "primo"
  },
  "lines": [
   {
@@ -551,7 +557,9 @@
    "notvoice": [
     "chefe",
     "ex",
-    "mae"
+    "mae",
+    "pai",
+    "avo"
    ]
   },
   {
@@ -564,7 +572,9 @@
    "notvoice": [
     "chefe",
     "ex",
-    "mae"
+    "mae",
+    "pai",
+    "avo"
    ]
   },
   {
@@ -577,7 +587,9 @@
    "notvoice": [
     "chefe",
     "ex",
-    "mae"
+    "mae",
+    "pai",
+    "avo"
    ]
   },
   {
@@ -590,7 +602,9 @@
    "notvoice": [
     "chefe",
     "ex",
-    "mae"
+    "mae",
+    "pai",
+    "avo"
    ]
   },
   {
@@ -603,7 +617,9 @@
    "notvoice": [
     "chefe",
     "ex",
-    "mae"
+    "mae",
+    "pai",
+    "avo"
    ]
   },
   {
@@ -616,7 +632,9 @@
    "notvoice": [
     "chefe",
     "ex",
-    "mae"
+    "mae",
+    "pai",
+    "avo"
    ]
   },
   {
@@ -629,7 +647,9 @@
    "notvoice": [
     "chefe",
     "ex",
-    "mae"
+    "mae",
+    "pai",
+    "avo"
    ]
   },
   {
@@ -642,7 +662,9 @@
    "notvoice": [
     "chefe",
     "ex",
-    "mae"
+    "mae",
+    "pai",
+    "avo"
    ]
   },
   {
@@ -1311,7 +1333,9 @@
    "notvoice": [
     "chefe",
     "mae",
-    "ex"
+    "ex",
+    "pai",
+    "avo"
    ]
   },
   {
@@ -1323,7 +1347,9 @@
    "notvoice": [
     "chefe",
     "mae",
-    "ex"
+    "ex",
+    "pai",
+    "avo"
    ]
   },
   {
@@ -1335,7 +1361,9 @@
    "notvoice": [
     "chefe",
     "mae",
-    "ex"
+    "ex",
+    "pai",
+    "avo"
    ]
   },
   {
@@ -1347,7 +1375,9 @@
    "notvoice": [
     "chefe",
     "mae",
-    "ex"
+    "ex",
+    "pai",
+    "avo"
    ]
   },
   {
@@ -1359,7 +1389,9 @@
    "notvoice": [
     "chefe",
     "mae",
-    "ex"
+    "ex",
+    "pai",
+    "avo"
    ]
   },
   {
@@ -1371,7 +1403,9 @@
    "notvoice": [
     "chefe",
     "mae",
-    "ex"
+    "ex",
+    "pai",
+    "avo"
    ]
   },
   {
@@ -1383,7 +1417,9 @@
    "notvoice": [
     "chefe",
     "mae",
-    "ex"
+    "ex",
+    "pai",
+    "avo"
    ]
   },
   {
@@ -1395,7 +1431,9 @@
    "notvoice": [
     "chefe",
     "mae",
-    "ex"
+    "ex",
+    "pai",
+    "avo"
    ]
   },
   {
@@ -1407,7 +1445,9 @@
    "notvoice": [
     "chefe",
     "mae",
-    "ex"
+    "ex",
+    "pai",
+    "avo"
    ]
   },
   {
@@ -1755,7 +1795,9 @@
    "notvoice": [
     "chefe",
     "ex",
-    "mae"
+    "mae",
+    "pai",
+    "avo"
    ]
   },
   {
@@ -1843,6 +1885,391 @@
     }
    },
    "voice": "chefe"
+  },
+  {
+   "action": "papo",
+   "text": "\"Opa.\" Dois minutos de silêncio. \"Tá bom, então.\"",
+   "voice": "pai",
+   "tier": [
+    0,
+    39
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Você vendeu a bicicleta?\" Foi em 2014. {pai:Ele} ainda pensa nisso.",
+   "voice": "pai",
+   "tier": [
+    0,
+    39
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"E o serviço?\" Você falou por dez minutos. {pai:Ele} respondeu: \"É assim mesmo.\"",
+   "voice": "pai",
+   "tier": [
+    40,
+    69
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Choveu, hein?\" Na família de vocês, isso é uma conversa profunda.",
+   "voice": "pai",
+   "tier": [
+    40,
+    69
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Seu nome saiu lá no ponto final. Falei bem. Só hoje.\"",
+   "voice": "pai",
+   "tier": [
+    70,
+    100
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Lembra de quando eu soltei a bicicleta? Você foi sozinho(a). Eu fiquei olhando.\"",
+   "voice": "pai",
+   "tier": [
+    70,
+    100
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Trabalho nenhum vale a sua coluna. Eu digo sentado, que é como eu trabalho.\"",
+   "voice": "pai",
+   "when": {
+    "attr": {
+     "stress": [
+      60,
+      100
+     ]
+    }
+   }
+  },
+  {
+   "action": "papo",
+   "text": "\"Se precisar, fala. Não precisa ser grave.\"",
+   "voice": "pai",
+   "when": {
+    "maxMoneyCents": 20000
+   }
+  },
+  {
+   "action": "elogio",
+   "text": "\"Para com isso.\" {pai:Ele} ajeitou o boné umas quatro vezes.",
+   "voice": "pai"
+  },
+  {
+   "action": "ajuda",
+   "text": "{pai:Ele} abriu uma caixa de ferramentas maior que o problema. Resolveu.",
+   "voice": "pai"
+  },
+  {
+   "action": "papo",
+   "text": "\"Ah, agora lembra que tem família.\"",
+   "voice": "irmaos",
+   "tier": [
+    0,
+    39
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Você ainda me deve um videogame.\" A dívida tem quinze anos.",
+   "voice": "irmaos",
+   "tier": [
+    0,
+    39
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"A mãe perguntou de você. Eu disse que você estava vivo(a). De nada.\"",
+   "voice": "irmaos",
+   "tier": [
+    40,
+    69
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Lembra daquele vaso? Ela ainda acha que foi o vento.\"",
+   "voice": "irmaos",
+   "tier": [
+    40,
+    69
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Vi uma foto nossa de criança. Você já tinha essa cara de segunda-feira.\"",
+   "voice": "irmaos",
+   "tier": [
+    40,
+    69
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Se você contar isso para alguém, eu nego: senti sua falta.\"",
+   "voice": "irmaos",
+   "tier": [
+    70,
+    100
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Combinado: a gente envelhece junto e continua brigando por controle remoto.\"",
+   "voice": "irmaos",
+   "tier": [
+    70,
+    100
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Você tá com cara de quem precisa de um lanche e de um abraço. Lanche eu tenho.\"",
+   "voice": "irmaos",
+   "when": {
+    "attr": {
+     "stress": [
+      60,
+      100
+     ]
+    }
+   }
+  },
+  {
+   "action": "elogio",
+   "text": "\"Tá precisando de dinheiro?\" Foi a primeira hipótese. Depois veio o sorriso.",
+   "voice": "irmaos"
+  },
+  {
+   "action": "ajuda",
+   "text": "Ajudou reclamando do começo ao fim. É o jeito da casa.",
+   "voice": "irmaos"
+  },
+  {
+   "action": "papo",
+   "text": "\"Achei que você tinha mudado de país.\" Você mora a doze pontos.",
+   "voice": "avo",
+   "tier": [
+    0,
+    39
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Senta. Seu prato esfriou em março.\"",
+   "voice": "avo",
+   "tier": [
+    0,
+    39
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Na minha época, a gente também reclamava. Mas com mais sombra.\"",
+   "voice": "avo",
+   "tier": [
+    40,
+    69
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Essa roupa é fina demais para esse vento.\" Não tinha vento.",
+   "voice": "avo",
+   "tier": [
+    40,
+    69
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Você é a cara do seu avô quando era teimoso. Ele sempre foi.\"",
+   "voice": "avo",
+   "tier": [
+    40,
+    69
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Toma cinco reais. Para o sorvete.\" Você aceita. É uma tradição.",
+   "voice": "avo",
+   "tier": [
+    70,
+    100
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Um dia essa receita é sua. Hoje ainda não. Você mexe muito a panela.\"",
+   "voice": "avo",
+   "tier": [
+    70,
+    100
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Estômago vazio pensa bobagem. Vem comer.\"",
+   "voice": "avo",
+   "when": {
+    "attr": {
+     "hunger": [
+      55,
+      100
+     ]
+    }
+   }
+  },
+  {
+   "action": "elogio",
+   "text": "\"Ih, quer bolo.\" {avo:Ele} já estava cortando o bolo.",
+   "voice": "avo"
+  },
+  {
+   "action": "ajuda",
+   "text": "Um chá, uma história de 1968 e, no meio dela, a resposta que você precisava.",
+   "voice": "avo"
+  },
+  {
+   "action": "papo",
+   "text": "\"Você eu só vejo por foto. E cortada.\"",
+   "voice": "tia",
+   "tier": [
+    0,
+    39
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Me contaram uma coisa sua. Não vou dizer quem. Foi sua mãe.\"",
+   "voice": "tia",
+   "tier": [
+    40,
+    69
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Não é fofoca, é acompanhamento.\"",
+   "voice": "tia",
+   "tier": [
+    40,
+    69
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Esse cabelo é de propósito?\" {tia:Ele} arrumou uma mecha. Ficou melhor.",
+   "voice": "tia",
+   "tier": [
+    40,
+    69
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Defendi você no almoço. Ninguém tinha atacado, mas eu me adiantei.\"",
+   "voice": "tia",
+   "tier": [
+    70,
+    100
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Contei da sua vida para a minha cliente. {tia:Ele} torce por você. Chama Marlene.\"",
+   "voice": "tia",
+   "tier": [
+    70,
+    100
+   ]
+  },
+  {
+   "action": "elogio",
+   "text": "\"Repete, que eu quero gravar.\" {tia:Ele} gravou.",
+   "voice": "tia"
+  },
+  {
+   "action": "ajuda",
+   "text": "Três ligações depois, {tia:ele} conhecia alguém que conhecia alguém. Resolvido.",
+   "voice": "tia"
+  },
+  {
+   "action": "papo",
+   "text": "\"Faz uma pergunta para o meu vídeo. Qualquer uma. Mais animado(a).\"",
+   "voice": "primo",
+   "tier": [
+    0,
+    39
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Meu canal bateu quarenta e um seguidores. O novo é a vó.\"",
+   "voice": "primo",
+   "tier": [
+    40,
+    69
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Você acha que dá para viver de dormir? Como criador de conteúdo.\"",
+   "voice": "primo",
+   "tier": [
+    40,
+    69
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Posso carregar o celular aí? É rapidinho.\" {priminho:Ele} trouxe a extensão.",
+   "voice": "primo",
+   "tier": [
+    40,
+    69
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Você é a única pessoa da família que entendeu o meu projeto.\" Você não entendeu.",
+   "voice": "primo",
+   "tier": [
+    70,
+    100
+   ]
+  },
+  {
+   "action": "papo",
+   "text": "\"Não conta para ninguém, mas passei direto em matemática.\"",
+   "voice": "primo",
+   "tier": [
+    70,
+    100
+   ]
+  },
+  {
+   "action": "elogio",
+   "text": "\"Posso usar isso como depoimento?\" Podia.",
+   "voice": "primo"
+  },
+  {
+   "action": "ajuda",
+   "text": "{priminho:Ele} resolveu em nove segundos, sem olhar, comendo salgadinho.",
+   "voice": "primo"
   }
  ]
 }

@@ -4,7 +4,7 @@
  * e todo texto do jogo cita pessoas por marcadores: {rafa}, {rafa:o}, {rafa:do}, {rafa:ele}, {rafa:g|ele|ela|elu}.
  */
 import { hasBoss } from './calendar.js';
-import { LOOKS, fitLook, optionsFor, randomLook } from './look.js';
+import { LOOKS, NEW_KEYS as NEWER, classicLook, fitLook, optionsFor } from './look.js';
 import { hashSeed, random } from './rng.js';
 
 export const LOVE = {
@@ -22,8 +22,19 @@ export const whoIs = (state, id) => (id === PAR ? state.social.with ?? null : id
 /** Troca {par} pelo id de agora, para textos que ficam guardados depois que o par muda. */
 export const pinPar = (state, text) => (typeof text === 'string' && state.social.with ? text.replace(/\{par(?=[:}])/g, `{${state.social.with}`) : text);
 /** Família, chefe e ex ficam de fora. Com o resto, quem decide é o jogador. */
-export const canDate = (id) => !['mae', 'chefe', EX].includes(id);
+export const canDate = (id) => !isFamily(id) && !['chefe', EX].includes(id);
 export const EX = 'theo';
+/** Parentes, com o nome do parentesco por tratamento. A mãe sempre existe. Os outros, quem decide é o jogador. */
+export const KIN = {
+  mae: { ela: 'mãe', ele: 'pai', elu: 'mãe' }, pai: { ela: 'mãe', ele: 'pai', elu: 'pai' }, irma: { ela: 'irmã', ele: 'irmão', elu: 'irmã' }, irmao: { ela: 'irmã', ele: 'irmão', elu: 'irmão' },
+  avo: { ela: 'avó', ele: 'avô', elu: 'avó' }, tia: { ela: 'tia', ele: 'tio', elu: 'tia' }, priminho: { ela: 'prima', ele: 'primo', elu: 'primo' },
+};
+export const isFamily = (id) => Object.hasOwn(KIN, id);
+/** Parentes que podem existir ou não na partida. */
+export const RELATIVES = Object.keys(KIN).filter((id) => id !== 'mae');
+/** Família de quem não escolheu nada. */
+export const START_FAMILY = ['pai', 'irma', 'avo'];
+export const cleanFamily = (list) => RELATIVES.filter((id) => (Array.isArray(list) ? list : START_FAMILY).includes(id));
 /** Quem já existe na sua vida no dia 1. As outras pessoas de data/npcs.json só entram quando você as conhece. */
 const CAST = ['mae', 'rafa', 'bia', 'duda', 'kaue', 'theo', 'chefe'];
 export const FRIENDS = ['rafa', 'bia', 'duda', 'kaue'];
@@ -34,8 +45,6 @@ export const hasPartner = (love) => ['namorando', 'ficando', 'casado', 'complica
 export const AFFINITY_RANGE = [0, 85];
 export const NAME_MAX = 16;
 const LOOK_MAX = Object.fromEntries(Object.entries(LOOKS).map(([k, list]) => [k, list.length - 1]));
-/** Partes do visual que não existiam nas primeiras versões: a falta delas vale 0. */
-const NEWER = ['body', 'face'];
 const NAMES = {
   mulher: ['Marina', 'Jéssica', 'Tainá', 'Camila', 'Letícia', 'Bruna', 'Ingrid', 'Aline', 'Yasmin', 'Rosana', 'Priscila', 'Iara', 'Vitória', 'Joana', 'Simone', 'Nayara'],
   homem: ['Diego', 'Caio', 'Thiago', 'Murilo', 'Wesley', 'João', 'Renan', 'Igor', 'Jonas', 'Everton', 'Otávio', 'Davi', 'Marcos', 'Ruan', 'Cléber', 'Luan'],
@@ -77,7 +86,7 @@ export function startSocial(data, wish = {}, seed = '') {
   const people = {};
   for (const npc of data.npcs) { const p = cleanPerson(wish.people?.[npc.id], npc); if (Object.keys(p).length) people[npc.id] = p; }
   const pickAffinity = (v, fallback) => (Number.isInteger(v) ? Math.min(AFFINITY_RANGE[1], Math.max(AFFINITY_RANGE[0], v)) : fallback);
-  const social = { love, ex: wish.ex === true, together: COUPLE.includes(love), with: null };
+  const social = { love, ex: wish.ex === true, together: COUPLE.includes(love), with: null, family: cleanFamily(wish.family) };
   const affinity = {}, met = {};
   if (hasPartner(love)) {
     // Quem já começa com alguém: uma pessoa da cidade, diferente a cada partida. O dia 0 marca que vocês já se conheciam
@@ -107,7 +116,7 @@ function strangers(state, data) {
   for (const { id, meet } of data.npcs.filter((n) => n.meet)) {
     const k = dice(20);
     const gender = k < 9 ? 'mulher' : k < 18 ? 'homem' : 'nb';
-    const look = randomLook(gender, dice);
+    const look = classicLook(gender, dice);
     const wear = meet.wear.filter((w) => optionsFor(gender, 'outfit').includes(w));
     map[id] = { name: bag[gender].splice(dice(bag[gender].length), 1)[0], gender, treat: TREAT_OF[gender], look: { ...look, hairColor: dice(6), outfit: wear[dice(wear.length)] ?? look.outfit } };
   }
@@ -131,7 +140,7 @@ export function personOf(state, data, id) {
 }
 
 /** Quem existe na vida desta partida. O ex só entra se houver ex; o chefe, se houver chefe. */
-export const isKnown = (state, id) => (id === PAR ? !!state.social.with : id === EX ? state.social.ex : id === 'chefe' ? hasBoss(state) : CAST.includes(id) || state.met?.[id] !== undefined);
+export const isKnown = (state, id) => (id === PAR ? !!state.social.with : id === EX ? state.social.ex : id === 'chefe' ? hasBoss(state) : RELATIVES.includes(id) ? !!state.social.family?.includes(id) : CAST.includes(id) || state.met?.[id] !== undefined);
 export const contactsOf = (state, data) => data.npcs.filter((n) => isKnown(state, n.id)).map((n) => personOf(state, data, n.id));
 export const namesOf = (state, data) => Object.fromEntries([...data.npcs.map((n) => n.id), ...(state.social.with ? [PAR] : [])].map((id) => [id, personOf(state, data, id).name]));
 
@@ -179,4 +188,21 @@ export function choosePar(state, data, id) {
   state.scheduled = state.scheduled.filter((x) => !about(x.event));
   // O primeiro da fila é o que está sendo resolvido agora
   state.pending = state.pending.filter((p, i) => !i || !(p.invite ? mine('invites', p.invite) : about(p.id)));
+}
+
+/** Muda quem faz parte da família. Quem sai leva junto as mensagens e os planos que tinha com você; a afinidade fica guardada. */
+export function settleFamily(state, data, list) {
+  const next = cleanFamily(list), gone = state.social.family.filter((id) => !next.includes(id));
+  state.social.family = next;
+  if (!gone.length) return;
+  const cites = (thing) => { const text = JSON.stringify(thing ?? ''); return gone.some((id) => text.includes(`{${id}`) || text.includes(`"${id}"`)); };
+  const of = (table, id) => cites(data[table].find((x) => x.id === id));
+  state.invites.inbox = state.invites.inbox.filter((i) => !of('invites', i.id));
+  state.invites.plans = state.invites.plans.filter((p) => !of('invites', p.id) && !gone.includes(p.guest));
+  state.chat.inbox = state.chat.inbox.filter((c) => !of('chats', c.id));
+  state.scheduled = state.scheduled.filter((x) => !of('events', x.event) && !gone.includes(x.who));
+  state.pending = state.pending.filter((p) => !(p.invite ? of('invites', p.invite) : p.story ? of('stories', p.story) : p.id ? of('events', p.id) : false) && !gone.includes(p.who));
+  state.stories.plan = state.stories.plan.filter((x) => !of('stories', x.id));
+  state.stories.active = state.stories.active.filter((x) => !of('stories', x.id));
+  for (const id of gone) delete state.vida.people[id];
 }

@@ -1,6 +1,6 @@
 /** Pixel art original, toda desenhada por código: ícones, personagens e blocos isométricos. */
 import { FINE, FRAME, POSES, STRIDE, paintPerson } from './person.js';
-import { LOOKS, shade } from './look.js';
+import { LOOKS, LOOK_KEYS, shade } from './look.js';
 
 export { LOOKS, shade };
 
@@ -150,7 +150,7 @@ const frames = new Map();
 const FRAME_LIMIT = 420;
 /** Quadro pronto, reaproveitado enquanto a combinação de visual, pose e expressão se repetir. */
 function frameOf(look, o) {
-  const key = [look.skin, look.hair, look.hairColor, look.outfit, look.acc, look.body ?? 0, look.face ?? 0, o.dir, o.pose, o.frame, o.mood, o.blink ? 1 : 0, o.seat].join();
+  const key = [...LOOK_KEYS.map((k) => look[k] ?? 0), o.dir, o.pose, o.frame, o.mood, o.blink ? 1 : 0, o.seat].join();
   let c = frames.get(key);
   if (c) { frames.delete(key); frames.set(key, c); return c; }
   c = document.createElement('canvas');

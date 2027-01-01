@@ -44,13 +44,20 @@ Quem já está bem aproveita menos um novo ganho, e à noite os extremos voltam 
 
 Outras atividades abrem com o que você faz: karaokê depois de dois rolês e mutirão depois de conhecer duas pessoas.
 
-## Missões do dia
+## Rotina do dia
 
-- Toda manhã há um resumo com as **obrigações** da agenda, dois ou três **objetivos opcionais** e, às vezes, uma **oportunidade**.
-- Nenhuma missão aparece se for impossível naquele dia. Elas se completam sozinhas.
+- A Agenda mostra só o que já estava marcado: trabalho, aula, prova, conta e combinado. São no máximo quatro itens.
+- Não há objetivo opcional nem oportunidade do dia. O resto do tempo é livre.
+- Perder um item não tem castigo próprio. Quem cobra a falta e a multa são as regras de sempre.
 - "Ir até lá" só leva até o lugar ou o aplicativo. Nunca executa, gasta ou confirma.
-- Missão perdida não tem castigo próprio. Quem cobra a falta e a multa são as regras de sempre.
-- **O que fazer agora?** mostra até três sugestões, da mais urgente à mais leve, com o motivo.
+- **E agora?** mostra até três sugestões quando você pede, da mais urgente à mais leve, com o motivo.
+
+## Família e contexto
+
+- A mãe sempre existe. Pai, irmã, irmão, avó, tia e priminho você liga e desliga, na criação ou no ZapZap. O começo traz pai, irmã e avó.
+- Quem sai deixa de aparecer em mensagens, eventos e lugares. A afinidade fica guardada para quando voltar.
+- Parente não entra em paquera nem em namoro.
+- "Quem é", no contato, reúne relação, idade, ocupação, gostos, com quem a pessoa conversa e a última coisa que vocês viveram.
 
 ## Histórias
 

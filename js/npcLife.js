@@ -5,14 +5,16 @@
  */
 import { absoluteDay } from './calendar.js';
 import { hashSeed, random, randomInt, weightedPick } from './rng.js';
-import { EX, canDate, isKnown } from './people.js';
+import { EX, canDate, isFamily, isKnown } from './people.js';
 import { addNpcHistory } from './effects.js';
 
 const today = (s) => absoluteDay(s.month, s.day);
 /** Quantas vidas mudam ao mesmo tempo, e quanto tempo cada pessoa descansa entre um capítulo e outro. */
 const MAX_OPEN = 3, REST = 35, NEWS = 60, SAME_ARC = 210;
 
-const JOBS = { mae: 'costureira', rafa: 'vendedor(a) de loja', bia: 'recepcionista', duda: 'analista na sua firma', kaue: 'estudante', chefe: 'gerente' };
+/** Quem já tem a vida feita não namora escondido, não muda de cidade nem troca de profissão por capítulo comum. */
+const ELDERS = ['mae', 'pai', 'avo', 'tia'];
+const JOBS = { mae: 'costureira', pai: 'motorista de ônibus', irma: 'estudante de enfermagem', irmao: 'entregador(a)', avo: 'aposentado(a), em tese', tia: 'manicure e fonte confiável', priminho: 'estudante e influenciador(a) de 40 seguidores', rafa: 'vendedor(a) de loja', bia: 'recepcionista', duda: 'analista na sua firma', kaue: 'estudante', chefe: 'gerente' };
 const WORK = ['atendente', 'motorista de aplicativo', 'professor(a) particular', 'técnico(a) de informática', 'cabeleireiro(a)', 'auxiliar administrativo', 'garçom ou garçonete', 'desenhista'];
 const GOALS = ['juntar dinheiro', 'mudar de emprego', 'conhecer alguém', 'viajar', 'voltar a estudar', 'dormir oito horas'];
 const LIKES = ['música alta', 'filme ruim', 'futebol de domingo', 'planta', 'café forte', 'fofoca leve', 'corrida', 'livro usado', 'jogo de tabuleiro'];
@@ -40,7 +42,7 @@ export const forPerson = (text, id) => text.replace(/([\p{L}]+)\(a\)/gu, (_, w) 
 /** Este capítulo combina com esta pessoa agora? */
 function fits(state, data, arc, id) {
   const life = state.vida.people[id] ?? {}, npc = data.npcs.find((n) => n.id === id), rel = state.npcs[id];
-  if (arc.who ? !arc.who.includes(id) : arc.not?.includes(id) || id === EX) return false;
+  if (arc.who ? !arc.who.includes(id) : arc.not?.includes(id) || id === EX || (arc.not?.includes('mae') && ELDERS.includes(id))) return false;
   if (arc.voice && !arc.voice.includes(data.talks.voices[id])) return false;
   if (life.away && !arc.away) return false;
   if (arc.away && !life.away) return false;
@@ -48,7 +50,7 @@ function fits(state, data, arc, id) {
   // O mesmo capítulo não acontece com duas pessoas em seguida
   if (today(state) - (state.eventDays[`vida:${arc.id}`] ?? -999) < SAME_ARC) return false;
   // Quem está com o jogador não começa namoro com outra pessoa
-  if (arc.kind === 'amor' && (state.social.with === id || ['mae', 'chefe'].includes(id))) return false;
+  if (arc.kind === 'amor' && (state.social.with === id || [...ELDERS, 'chefe'].includes(id))) return false;
   if (arc.love !== undefined && !!life.love !== arc.love) return false;
   if (arc.affinity && (rel.affinity < arc.affinity[0] || rel.affinity > arc.affinity[1])) return false;
   if (arc.needs && !arc.needs.every((k) => life.done?.includes(k))) return false;
@@ -57,7 +59,7 @@ function fits(state, data, arc, id) {
 }
 /** Com quem alguém poderia começar a namorar: outra pessoa que você conhece, livre e que não está com você. */
 function partnerFor(state, data, id) {
-  const list = data.npcs.filter((n) => n.id !== id && !['mae', 'chefe', EX].includes(n.id) && isKnown(state, n.id) && state.social.with !== n.id && !state.vida.people[n.id]?.love && !isAway(state, n.id));
+  const list = data.npcs.filter((n) => n.id !== id && !isFamily(n.id) && !['chefe', EX].includes(n.id) && isKnown(state, n.id) && state.social.with !== n.id && !state.vida.people[n.id]?.love && !isAway(state, n.id));
   return list.length ? list[hashSeed(`${state.seed}:casal:${id}:${state.month}`) % list.length].id : null;
 }
 

@@ -1,5 +1,5 @@
 /** Telas, cenário e fluxo da partida. A interface só lê o estado; quem muda é o motor. */
-import { el, button, effectChips, setMoods, setVoice } from './dom.js';
+import { avatar, el, button, effectChips, setMoods, setVoice } from './dom.js';
 import { icon, drawPerson, drawDog, drawLogo, LOGO, VIEW, project } from './art.js';
 import { PLACES, floorAt, objectName, doorOf, drawScene, drawSkyline, hotspot, isFree, placeName, spawnOf, standPoint, useOf, walkTo } from './scenes.js';
 import { dirOf, hiCanvas, moodOf } from './person.js';
@@ -15,8 +15,9 @@ import { showEnding } from './endScreen.js';
 import { monthName } from './yearbook.js';
 import { faceOf } from './moods.js';
 import { albumDialog } from './moodPanel.js';
-import { dock, hud, needs, nowPanel } from './hud.js';
-import { activitySheet, mapSheet, objectSheet, personSheet, placeSheet, shiftSheet } from './sheets.js';
+import { dock, hud, needs, nowPanel, herePanel, placesBar } from './hud.js';
+import { paginate } from './pager.js';
+import { activitySheet, objectSheet, personSheet, shiftSheet } from './sheets.js';
 import { bagSheet, missionsSheet, youSheet, adviceSheet } from './panels.js';
 import { dayBrief, daySummary } from './dayScreens.js';
 import { yearlyStats } from './endings.js';
@@ -52,7 +53,7 @@ export class UI {
     document.body.append(this.live);
     this.applySettings();
     requestAnimationFrame((t) => this.#loop(t));
-    addEventListener('resize', () => this.#fitStage());
+    addEventListener('resize', () => { this.#fitStage(); if (this.current === 'end' || (this.current === 'creator' && this.small !== this.wasSmall)) this.refit?.(); this.wasSmall = this.small; });
   }
 
   get still() { return !this.settings.motion; }
@@ -77,6 +78,7 @@ export class UI {
   screen(name, ...children) {
     this.current = name;
     this.phoneOpen = false;
+    this.pages = {};
     this.root.replaceChildren(el('main', { class: `screen ${name}` }, children));
     this.dirty = true;
     window.scrollTo(0, 0);
@@ -246,7 +248,7 @@ export class UI {
 
   helpDialog() { return helpDialog(this, { onTutorial: this.current === 'game' && !this.tour ? () => this.redoTutorial() : null }); }
 
-  /** Atalho da ajuda, das dicas e das missões: leva à tela certa e não confirma nada. Ir a outro lugar da cidade pergunta antes. */
+  /** Atalho da ajuda, das dicas e da rotina: leva à tela certa e não confirma nada. Ir a outro lugar da cidade pergunta antes. */
   async goHelp({ app, view = null, place, bill, act }) {
     if (this.current !== 'game' || (this.busy && !this.playing) || this.tour) return;
     if (place) {
@@ -258,7 +260,7 @@ export class UI {
     this.togglePhone(true);
     if (bill) this.phone.openBill(bill); else this.phone.open(app, view);
   }
-  /** Segue uma sugestão ou uma missão. */
+  /** Segue uma sugestão ou um item da rotina. */
   async follow(go) {
     if (go.event) { this.flow(); return; }
     if (go.shift) { await this.openShift(); return; }
@@ -322,21 +324,23 @@ export class UI {
     this.floats = el('div', { class: 'floats', 'aria-hidden': 'true' });
     this.phoneBox = el('section', { class: 'phone', 'aria-label': 'Celular' });
     this.world = el('div', { class: 'world' }, this.stage, this.spots);
-    const corner = (cls, ico, label, onClick) => el('button', { type: 'button', class: `square ${cls}`, title: label, 'aria-label': label, data: { key: cls }, onClick }, icon(ico, 22));
     this.screen('game',
       el('header', { class: 'hud' }),
-      el('section', { class: 'stage', 'aria-label': 'Cenário', onClick: (e) => this.#tapFloor(e) }, this.world, this.floats, el('div', { class: 'place-name' }), el('div', { class: 'passing', hidden: true, role: 'status' }), el('div', { class: 'skip-hint', hidden: true, 'aria-hidden': 'true' }, 'Toque para pular'),
-        el('div', { class: 'stage-tools' }, corner('names', 'chat', 'Mostrar o nome das coisas', () => { this.names = !this.names; this.spots.classList.toggle('named', this.names); }), corner('list', 'book', 'Lista de atividades daqui', () => this.guard(() => placeSheet(this))))),
+      el('section', { class: 'stage', 'aria-label': 'Cenário', onClick: (e) => this.#tapFloor(e) }, this.world, this.floats, el('div', { class: 'place-name' }), el('div', { class: 'passing', hidden: true, role: 'status' }), el('div', { class: 'skip-hint', hidden: true, 'aria-hidden': 'true' }, 'Toque para pular')),
+      el('nav', { class: 'places', 'aria-label': 'Lugares' }),
       el('aside', { class: 'side-panel' }, el('div', { class: 'notices' }, el('div', { class: 'due', role: 'status', hidden: true }), el('div', { class: 'tip', role: 'status', hidden: true })), el('div', { class: 'attrs', role: 'group', 'aria-label': 'Suas necessidades' }), el('div', { class: 'now' })),
+      el('section', { class: 'here', 'aria-label': 'O que dá para fazer aqui' }),
       el('nav', { class: 'dock', 'aria-label': 'Ações' }),
       el('div', { class: 'phone-wrap', onClick: (e) => { if (e.target.classList.contains('phone-wrap')) this.togglePhone(false); } }, this.phoneBox));
-    this.#fitStage();
     this.render();
+    this.#fitStage();
   }
 
+  /** Toque em algo da tela. No tutorial, só o que está em destaque recebe o toque. */
+  async tap(fn) { return (await this.#ready()) ? fn() : null; }
   /** Abre um menu só quando nada está em andamento. */
   async guard(fn) { if (this.tour || !(await this.#ready())) return null; return fn(); }
-  open(name) { return this.guard(() => ({ mapa: mapSheet, missoes: missionsSheet, mochila: bagSheet, voce: youSheet, agora: adviceSheet, lista: placeSheet })[name](this)); }
+  open(name) { return this.guard(() => ({ missoes: missionsSheet, mochila: bagSheet, voce: youSheet, agora: adviceSheet })[name](this)); }
 
   /**
    * Encaixa o cenário no espaço que sobra. O cômodo ocupa os 248 pixels do meio do desenho, então a tela em pé
@@ -346,7 +350,7 @@ export class UI {
     if (this.current !== 'game' || !this.stage) return;
     const box = this.root.querySelector('.stage'), dpr = window.devicePixelRatio || 1;
     const tall = getComputedStyle(this.root.querySelector('.game')).getPropertyValue('--layout').trim() !== 'wide';
-    const w = box.clientWidth, h = tall ? Math.round(innerHeight * 0.52) : box.clientHeight;
+    const w = box.clientWidth, h = tall ? this.#stageRoom() : box.clientHeight;
     let scale = Math.min(w / ROOM, h / VIEW.h);
     const steps = Math.floor(scale * dpr + 0.02);
     const snap = steps > 1 && steps / dpr / scale >= (dpr >= 2 ? 0.95 : 0.84);
@@ -356,11 +360,27 @@ export class UI {
     this.scale = scale;
     // Fora do múltiplo cheio, o personagem anda de pixel em pixel do cenário e não treme
     this.grid = snap && steps % 2 === 0 ? 0.5 : 1;
-    if (this.game) this.#spots();
+    if (this.game) { this.#spots(); this.#pages(); }
     this.dirty = true;
   }
 
-  togglePhone(open = !this.phoneOpen) { this.phoneOpen = open; $('.phone-wrap')?.classList.toggle('open', open); if (open) { this.sound.play('phone'); this.phoneBox.querySelector('button')?.focus(); } this.dirty = true; this.tour?.check(); }
+  /** O fundo dos lados repete as cores da borda do desenho, e o cenário não parece um quadro colado. */
+  #backdrop() {
+    const s = this.game.state, key = `${s.place}:${s.period}`;
+    if (this.backAt === key) return;
+    this.backAt = key;
+    const { width, height } = this.stage, ctx = this.stage.getContext('2d'), rows = 12;
+    const side = (x) => `linear-gradient(${Array.from({ length: rows + 1 }, (_, i) => { const [r, g, b] = ctx.getImageData(x, Math.min(height - 1, Math.round((i / rows) * height)), 1, 1).data; return `rgb(${r} ${g} ${b}) ${Math.round((i / rows) * 100)}%`; }).join(', ')})`;
+    $('.stage').style.background = `${side(1)} left / 50.5% 100% no-repeat, ${side(width - 2)} right / 50.5% 100% no-repeat`;
+  }
+  /** Em pé, o cenário fica com o que sobra depois dos lugares, das necessidades e de três linhas do que dá para fazer. */
+  #stageRoom() {
+    const tallOf = (sel) => this.root.querySelector(sel)?.offsetHeight ?? 0;
+    const used = ['.hud', '.places', '.side-panel', '.dock'].reduce((t, sel) => t + tallOf(sel), 0);
+    return Math.round(Math.max(innerHeight * 0.17, Math.min(innerHeight * 0.44, innerHeight - used - (innerHeight < 720 ? 165 : 218))));
+  }
+
+  togglePhone(open = !this.phoneOpen) { const was = this.phoneOpen; this.phoneOpen = open; $('.phone-wrap')?.classList.toggle('open', open); if (open && !was && this.small) this.renderPhone(); if (open) { this.sound.play('phone'); this.phoneBox.querySelector('button')?.focus(); } this.dirty = true; this.tour?.check(); }
 
   render() {
     if (this.current !== 'game') return;
@@ -370,12 +390,27 @@ export class UI {
     $('.attrs').replaceChildren(...needs(this));
     $('.now').replaceChildren(...nowPanel(this).filter(Boolean));
     $('.dock').replaceChildren(...dock(this));
+    $('.places').replaceChildren(...placesBar(this));
+    $('.here').replaceChildren(...herePanel(this));
     this.#scenery();
     this.#dueBar();
     this.#tipBar();
     this.renderPhone();
+    // Aviso que aparece ou some muda a altura que sobra para o cenário
+    const used = this.root.querySelector('.side-panel').offsetHeight;
+    if (used !== this.sideRoom) { this.sideRoom = used; this.#fitStage(); } else this.#pages(keep);
     if (keep) document.querySelector(`[data-key="${keep}"]`)?.focus({ preventScroll: true });
     this.dirty = true;
+  }
+  /** Em aparelho pequeno, lista longa vira páginas. No computador, tudo rola como sempre. */
+  get small() { return matchMedia('(max-width: 1079px) and (orientation: portrait), (max-width: 759px), (max-height: 560px)').matches; }
+  /** Divide em páginas o que não cabe no lugar. Cada lugar começa na primeira. */
+  #pages(keep) {
+    const box = this.root.querySelector('.here');
+    if (!box) return;
+    const key = `here-${this.game.state.place}`;
+    if (this.pagesAt !== key) { this.pagesAt = key; this.pages[key] = 0; }
+    paginate(box, { store: this.pages, key, focus: keep ? box.querySelector(`[data-key="${keep}"]`) : null });
   }
   /** Só o cenário: lugar, objetos e quem está aqui. */
   #scenery() {
@@ -392,7 +427,8 @@ export class UI {
     if (!this.phoneBox || this.current !== 'game') return;
     const top = reset ? 0 : this.phoneBox.querySelector('.phone-body')?.scrollTop ?? 0;
     this.phoneBox.replaceChildren(...this.phone.render().filter(Boolean), el('button', { type: 'button', class: 'phone-close', 'aria-label': 'Fechar o celular', onClick: () => this.togglePhone(false) }, '×'));
-    this.phoneBox.querySelector('.phone-body').scrollTop = top;
+    const body = this.phoneBox.querySelector('.phone-body');
+    if (this.small) { const key = `${this.phone.app}:${JSON.stringify(this.phone.view)}`; if (reset) this.pages[key] = 0; paginate(body, { pin: '.tabs, .contact, .chat-name', store: this.pages, key }); } else body.scrollTop = top;
     this.tour?.check();
   }
 
@@ -420,13 +456,13 @@ export class UI {
     const s = this.game.state, k = this.scale ?? 1, min = TOUCH / k;
     const here = new Set(this.game.activities(s.place).map((a) => a.act.id));
     const pct = (r) => `left:${(r.x / VIEW.w) * 100}%;top:${(r.y / VIEW.h) * 100}%;width:${(r.w / VIEW.w) * 100}%;height:${(r.h / VIEW.h) * 100}%`;
-    const useful = (m) => (m.special === 'pausa' ? !!s.shift : m.person ? this.cast.list.some((p) => p.npc === m.person) : true);
+    const useful = (m) => (m.special === 'mapa' ? false : m.special === 'pausa' ? !!s.shift : m.person ? this.cast.list.some((p) => p.npc === m.person) : true);
     const objects = PLACES[s.place].objects.filter((o) => o.acts.some((a) => here.has(a)) || o.more.some(useful)).sort((a, b) => a.x + a.y - b.x - b.y);
     this.spots.replaceChildren(...objects.map((o) => {
       const r = hotspot(o), grow = (size) => Math.max(0, min - size) / 2;
       const [gx, gy] = [grow(r.w), grow(r.h)];
       const name = objectName(s, this.data, o);
-      return el('button', { type: 'button', class: `spot ${o.more.some((m) => m.special === 'mapa') ? 'exit' : ''}`, 'aria-label': `${name}: ver o que dá para fazer`, data: { key: `spot-${o.name}`, spot: o.name }, style: pct({ x: r.x - gx, y: r.y - gy, w: r.w + gx * 2, h: r.h + gy * 2 }), onClick: () => this.#touch(o) }, el('i', { class: 'dot-mark', 'aria-hidden': 'true' }), el('span', {}, name));
+      return el('button', { type: 'button', class: 'spot', 'aria-label': `${name}: ver o que dá para fazer`, data: { key: `spot-${o.name}`, spot: o.name }, style: pct({ x: r.x - gx, y: r.y - gy, w: r.w + gx * 2, h: r.h + gy * 2 }), onClick: () => this.#touch(o) }, el('span', {}, name));
     }), ...this.cast.list.filter((p) => !p.leaving).map((p) => {
       const known = isKnown(s, p.npc), name = known ? this.game.person(p.npc).name : 'Alguém novo';
       return p.spot = el('button', { type: 'button', class: 'spot npc', 'aria-label': `${name}: conversar`, data: { key: `npc-${p.npc}`, npc: p.npc }, style: this.#npcStyle(p), onClick: () => this.guard(() => personSheet(this, p.npc)) }, el('span', {}, name));
@@ -436,7 +472,7 @@ export class UI {
 
   /** Toque no chão: anda até lá. No meio de uma animação, pula para o fim dela. */
   async #tapFloor(e) {
-    if (e.target.closest('.spot, .stage-tools')) return;
+    if (e.target.closest('.spot')) return;
     if (this.playing) { this.skipScene(); return; }
     if (this.busy || (this.tour && this.tour.step.id !== 'andar')) return;
     const box = this.stage.getBoundingClientRect();
@@ -444,7 +480,7 @@ export class UI {
     if (!at) return;
     this.heading = null;
     await this.#walk(...at);
-    this.walked = true; this.tour?.check();
+    this.tour?.check();
   }
   /** Passo pelo teclado, sem atravessar móvel nem parede. */
   step(dx, dy) {
@@ -513,7 +549,7 @@ export class UI {
     if (res.paid?.method === 'credit') this.toast('Foi para o cartão de crédito.');
     if (res.paid?.method === 'debt') this.toast(`Faltou dinheiro: ${formatMoney(res.paid.debtCents)} virou dívida.`, 'bad');
     for (const name of res.dreams ?? []) this.toast([el('small', {}, 'Sonho realizado'), el('strong', {}, name)], 'done');
-    for (const m of res.missions ?? []) this.toast([el('small', {}, m.state === 'feita' ? 'Missão cumprida' : 'Missão perdida'), el('strong', {}, this.game.say(m.title))], m.state === 'feita' ? 'done' : 'bad', m.state === 'feita' ? 'check' : 'clock');
+    for (const m of res.missions ?? []) this.toast([el('small', {}, m.state === 'feita' ? 'Rotina em dia' : 'Não deu tempo'), el('strong', {}, this.game.say(m.title))], m.state === 'feita' ? 'done' : 'bad', m.state === 'feita' ? 'check' : 'clock');
   }
 
   /** Executa uma ação com trava contra clique duplo, som, animação e próximo passo. O motor decide antes; a tela só conta depois. */
@@ -624,7 +660,8 @@ export class UI {
         this.render();
       };
       return [el('div', { class: `event-tag ${ev.tone}` }, icon({ trabalho: 'work', faculdade: 'faculdade', familia: 'home', relacionamentos: 'heart', amizades: 'social', saude: 'health', financas: 'money', transporte: 'bus', sorte: 'star', casa: 'home', imprevistos: 'dice', vida_social: 'party' }[ev.category], 22), { trabalho: 'Trabalho', faculdade: 'Faculdade', familia: 'Família', relacionamentos: 'Coração', amizades: 'Amizade', saude: 'Saúde', financas: 'Dinheiro', transporte: 'Transporte', sorte: 'Sorte', casa: 'Casa', imprevistos: 'Caos', vida_social: 'Rolê' }[ev.category]),
-        ev.chapter ? el('small', { class: 'chapter' }, ev.chapter) : null, el('h2', {}, ev.title), ev.why ? el('p', { class: 'because' }, icon('clock', 16), ev.why) : null, el('p', {}, ev.description),
+        ev.chapter ? el('small', { class: 'chapter' }, ev.chapter) : null, el('h2', {}, ev.title), ev.why ? el('p', { class: 'because' }, icon('clock', 16), ev.why) : null,
+        ev.people?.length ? el('div', { class: 'cast-row' }, ev.people.map((p) => el('span', { class: 'cast-chip' }, avatar(p.look, 34), el('span', {}, el('strong', {}, p.name), el('small', {}, p.relation))))) : null, el('p', {}, ev.description),
         el('div', { class: 'choices' }, ev.options.map((o, i) => el('button', { type: 'button', class: 'choice', disabled: !o.ok, onClick: () => choose(i) }, el('strong', {}, o.text), o.risk ? el('span', { class: 'chip risk' }, icon('dice', 14), 'Arriscado: resultado incerto') : effectChips(o.preview, names), o.ok ? null : el('small', { class: 'why' }, o.reason))))];
     }, { dismiss: false, cls: 'event' });
   }
@@ -780,6 +817,7 @@ export class UI {
       }
       const s = this.sceneState ?? this.game.state;
       drawScene(this.stage.getContext('2d'), s.place, s, this.data, a, time, this.mood(), this.still, this.cast.list);
+      this.#backdrop();
     }
   }
 

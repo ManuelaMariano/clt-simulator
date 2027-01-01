@@ -9,7 +9,7 @@ import { conflictsOf } from './routine.js';
 import { DAY_MINUTES } from './time.js';
 import { hasItem, resolveEffects, applyEffects } from './effects.js';
 import { canPay } from './economy.js';
-import { PAR, isKnown, whoIs } from './people.js';
+import { PAR, RELATIVES, isKnown, whoIs } from './people.js';
 import { recall } from './memory.js';
 import { phaseWeight } from './progress.js';
 
@@ -112,9 +112,8 @@ export function meetsConditions(state, data, c = {}) {
 const cited = new WeakMap();
 export function missesSomeone(state, data, thing) {
   const away = Object.keys(state.vida.people).filter((id) => state.vida.people[id].away);
-  if (!away.length) return false;
   if (!cited.has(thing)) { const text = JSON.stringify(thing); cited.set(thing, data.npcs.map((n) => n.id).filter((id) => text.includes(`{${id}`) || text.includes(`"${id}"`))); }
-  return cited.get(thing).some((id) => away.includes(id)) || (thing.conditions?.par && away.includes(state.social.with));
+  return cited.get(thing).some((id) => away.includes(id) || (RELATIVES.includes(id) && !isKnown(state, id))) || (thing.conditions?.par && away.includes(state.social.with));
 }
 
 const PERSISTENT = ['casa_geladeira'];

@@ -201,7 +201,7 @@ test('avisos: amanhã, hoje e atrasada aparecem uma vez cada e apontam para o bo
 });
 
 test('débito automático sem saldo avisa uma vez e paga quando dá', () => {
-  const g = newGame({ job: { kind: 'desempregado' }, seed: 'debito-3' });
+  const g = newGame({ job: { kind: 'desempregado' }, seed: 'debito-2' });
   g.set('routine', { pay: false }); g.set('autoPay', true);
   goToDay(g, 15);
   g.state.moneyCents = 0; g.state.card.limitCents = 0;

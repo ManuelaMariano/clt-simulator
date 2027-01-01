@@ -37,7 +37,7 @@ async function main() {
       if (key === 'c') ui.togglePhone();
       if (key === 'p') ui.autopilot();
       if (key === 'e') ui.moodAlbum();
-      const open = { m: 'mapa', j: 'missoes', i: 'mochila', v: 'voce', h: 'agora', l: 'lista' }[key];
+      const open = { j: 'missoes', i: 'mochila', v: 'voce', h: 'agora' }[key];
       if (open) ui.open(open);
       const move = { arrowup: [-0.7, -0.7], w: [-0.7, -0.7], arrowdown: [0.7, 0.7], s: [0.7, 0.7], arrowleft: [-0.7, 0.7], a: [-0.7, 0.7], arrowright: [0.7, -0.7], d: [0.7, -0.7] }[key];
       if (move && !ui.phoneOpen) { e.preventDefault(); ui.step(...move); }

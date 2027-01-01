@@ -3,7 +3,7 @@
  *   npm install --no-save playwright-core && npx playwright-core install chromium
  *   node tests/navegador.mjs [url] [parte ...]
  * Sem url, abre o próprio servidor. Com file:///.../clt-simulator-jogar.html, testa o arquivo único.
- * Partes: criar tutorial telas toques teclado antigas seguranca vida. CHROMIUM=caminho usa um navegador já instalado.
+ * Partes: criar tutorial rolagem telas toques teclado antigas seguranca vida. CHROMIUM=caminho usa um navegador já instalado.
  */
 import fs from 'node:fs';
 import http from 'node:http';
@@ -58,6 +58,8 @@ async function settle(page) {
     await (await choice.count() ? choice.first() : page.locator('dialog[open] .primary, dialog[open] .close').first()).click();
   }
 }
+/** Passa as páginas até o item aparecer. */
+async function reach(page, sel) { const back = page.locator('.phone [data-page=prev]'); while (await back.count() && await back.isEnabled()) await back.click(); for (let i = 0; i < 12 && !await page.locator(sel).first().isVisible(); i++) await page.locator('.phone [data-page=next]').click(); }
 /** Nada sobra para o lado, o jogo não rola a página e nenhum botão é pequeno demais para o dedo. */
 const measure = (page) => page.evaluate(() => {
   const bad = [], html = document.documentElement, top = [...document.querySelectorAll('dialog[open]')].at(-1);
@@ -71,10 +73,43 @@ const measure = (page) => page.evaluate(() => {
   return bad;
 });
 
+/** Caixas que ainda precisam rolar, entre as que o seletor pega. */
+const scrolls = (page, sel) => page.evaluate((q) => [...document.querySelectorAll(q)].filter((e) => e.offsetParent && e.scrollHeight > e.clientHeight + 2).map((e) => `${e.className} rola ${e.scrollHeight} em ${e.clientHeight}`), sel);
+
 const PARTS = {
+  /** No celular, o principal fica à vista: nada de descer até o fim. */
+  async rolagem() {
+    const all = [[360, 640], ...SIZES.slice(0, 4), [844, 390]];
+    for (const group of [all.slice(0, 3), all.slice(3)]) await Promise.all(group.map(async (size) => {
+      const bad = [], see = async (page, name, sel) => { await page.waitForTimeout(100); bad.push(...(await scrolls(page, sel)).map((b) => `${name}: ${b}`), ...(await measure(page)).map((b) => `${name}, ${b}`)); };
+      const { ctx, page, errors } = await open(size, { state: match('praca', 1000) });
+      try {
+        await settle(page);
+        for (const place of ['praca', 'quarto', 'cozinha', 'shopping', 'faculdade']) {
+          if (place !== 'praca') { await page.click(`.places [data-place=${place}]`); await settle(page); }
+          await see(page, place, '.here');
+          for (const sel of ['.clock', '.wallet', '.places', '.attrs', '.dock']) if (!await page.locator(sel).first().isVisible()) bad.push(`${place}: ${sel} fora da tela`);
+        }
+        if (await page.isVisible('.phone-fab')) await page.click('.phone-fab');
+        for (const app of ['banco', 'zap', 'fome', 'loja', 'trampos', 'calendario', 'faculdade', 'socialapp', 'vida']) { await page.click('.home-btn'); await page.click(`[data-app=${app}]`); await see(page, app, '.phone-body'); }
+      } catch (e) { bad.push(e.message.split('\n').slice(0, 9).join(' ')); }
+      await ctx.close();
+      const end = await open(size, { state: later('fim-do-ano') });
+      try {
+        for (let i = 0; i < 6 && !await end.page.locator('.end-hero').count(); i++) await settle(end.page);
+        const tabs = end.page.locator('.end > .tabs button'); for (let i = 0; i < await tabs.count(); i++) { await tabs.nth(i).click(); await see(end.page, await tabs.nth(i).innerText(), '.end-body'); }
+      } catch (e) { bad.push(`fim: ${e.message.split('\n')[0]}`); }
+      await end.ctx.close();
+      check(`nada rola até o fim em ${size.join('x')}`, !bad.length && !errors.length && !end.errors.length, [...bad, ...errors, ...end.errors].slice(0, 4).join(' | '));
+    }));
+  },
   async criar() {
     const { ctx, page, errors, saved } = await open(SIZES[1]);
-    await page.click('[data-play=new]'); await page.fill('[data-id=name]', 'Ana'); await page.click('text=Começar o mês');
+    await page.click('[data-play=new]'); await page.click('[data-id=next]');
+    check('sem nome não passa do primeiro passo', await page.locator('[data-id=name]').isVisible()); await page.fill('[data-id=name]', 'Ana');
+    const bad = [];
+    for (let i = 0; i < 12 && await page.locator('[data-id=next]').count(); i++) { bad.push(...await measure(page), ...await scrolls(page, '.creator-body')); await page.click('[data-id=next]'); await page.waitForTimeout(80); }
+    check('criação em passos, sem rolar', !bad.length, bad.slice(0, 3).join(' | ')); await page.click('[data-id=start]');
     await page.waitForSelector('.game');
     check('partida nova grava sozinha', (await saved())?.name === 'Ana');
     await page.reload(); await page.click('[data-play=continue]'); await page.waitForSelector('.game');
@@ -101,15 +136,15 @@ const PARTS = {
     }));
   },
   async telas() {
-    const list = async (page) => { await page.click('[data-key=list]'); };
     const SCREENS = {
       jogo: [match(), async () => {}],
-      mapa: [match(), (p) => p.click('[data-spot=Porta]')],
-      missões: [match(), (p) => p.click('[data-key="missions-all"]')],
+      agenda: [match(), (p) => p.click('.mission-btn')],
+      família: [match(), async (p) => { if (await p.isVisible('.phone-fab')) await p.click('.phone-fab'); await p.click('.home-btn'); await p.click('[data-app=zap]'); await reach(p, '[data-key=familia]'); await p.click('[data-key=familia]'); }],
+      'quem é': [match(), async (p) => { if (await p.isVisible('.phone-fab')) await p.click('.phone-fab'); await p.click('.home-btn'); await p.click('[data-app=zap]'); await reach(p, '[data-npc=pai]'); await p.click('[data-npc=pai]'); await p.click('.phone [data-tab=quem]'); }],
       você: [match(), (p) => p.click('.you-btn')],
       'o que fazer': [match(), (p) => p.click('[data-key=what]')],
-      trabalhar: [match('escritorio', 530), async (p) => { await list(p); await p.click('dialog [data-act=trabalhar]'); }],
-      pessoa: [match('praca', 1000), (p) => p.click('[data-npc]')],
+      trabalhar: [match('escritorio', 530, (g) => { g.state.duty.out = false; }), (p) => p.click('.here [data-act=trabalhar]')],
+      pessoa: [match('praca', 1000), (p) => p.click('.here [data-person]')],
       cozinhar: [match('cozinha', 700), (p) => p.click('[data-spot="Fogão e pia"]')],
     };
     for (const pair of [SIZES.slice(0, 3), SIZES.slice(3)]) await Promise.all(pair.map(async (size) => {
@@ -126,7 +161,7 @@ const PARTS = {
     // Joga tocando ao acaso, por 20 segundos em cada tamanho
     await Promise.all([[SIZES[0], later('mes-6')], [SIZES[1], match('quarto', 420)], [SIZES[4], later('fim-do-mes-1')]].map(async ([size, state], i) => {
       const { ctx, page, errors } = await open(size, { state });
-      if (state.finished) { await settle(page); await page.click('[data-go=continuar]'); await page.waitForSelector('.game'); }
+      if (state.finished) { await settle(page); await page.click('[data-go=continuar]:visible'); await page.waitForSelector('.game'); }
       await page.waitForSelector('.game');
       let r = 77 + i * 31, taps = 0, wide = ''; const until = Date.now() + 20000;
       while (Date.now() < until && await page.locator('.game').count()) {
@@ -151,8 +186,9 @@ const PARTS = {
       const { ctx, page, errors, saved } = await open(size, { state: later('fim-do-mes-1') });
       try {
         await settle(page); await page.waitForSelector('.end-hero'); const before = await saved();
+        const more = page.locator('.end > .tabs button', { hasText: 'Mais' }); if (await more.isVisible()) await more.click();
         for (const go of ['continuar', 'nova', 'menu']) if (!await page.locator(`[data-go=${go}]`).count()) bad.push(`falta a opção ${go}`);
-        await look(page, 'fim do mês'); await page.click('[data-go=continuar]'); await page.waitForSelector('.game'); await look(page, 'mês novo');
+        await look(page, 'fim do mês'); await page.click('[data-go=continuar]:visible'); await page.waitForSelector('.game'); await look(page, 'mês novo');
         const now = await saved(); if (now.month !== before.month + 1 || now.moneyCents !== before.moneyCents) bad.push('o mês novo perdeu alguma coisa');
       } catch (e) { bad.push(`continuar: ${e.message.split('\n')[0]}`); }
       await ctx.close();
@@ -162,10 +198,10 @@ const PARTS = {
         await p.click('[data-spot=Cama]'); await p.waitForSelector('.thought'); await look(p, 'cama'); await p.click('dialog[open] .close');
         if (await p.isVisible('.phone-fab')) await p.click('.phone-fab');
         await p.click('.home-btn'); await p.click('[data-app=vida]');
-        for (const id of ['sonhos', 'jeito', 'aberto', 'linha', 'boatos', 'pessoas', 'moradia', 'casa', 'cursos', 'viagens', 'rotina']) { await p.click(`[data-life=${id}]`); await look(p, id); await p.click('.back'); }
+        for (const id of ['sonhos', 'jeito', 'aberto', 'linha', 'boatos', 'pessoas', 'moradia', 'casa', 'cursos', 'viagens', 'rotina']) { await reach(p, `[data-life=${id}]`); await p.click(`[data-life=${id}]`); await look(p, id); await p.click('.back'); }
         await p.click('.home-btn'); await p.click('[data-app=banco]'); await p.click('[data-tab=futuro]'); await look(p, 'futuro');
         await p.click('.home-btn'); await p.click('[data-app=socialapp]'); await look(p, 'Espia');
-        await p.click('.home-btn'); await p.click('[data-app=zap]'); await p.click('[data-npc=duda]'); await p.click('[data-act=novidade]'); await p.waitForSelector('dialog[open] .choice'); await look(p, 'novidade');
+        await p.click('.home-btn'); await p.click('[data-app=zap]'); await reach(p, '[data-npc=duda]'); await p.click('[data-npc=duda]'); await p.click('[data-act=novidade]'); await p.waitForSelector('dialog[open] .choice'); await look(p, 'novidade');
         if (!(await p.locator('dialog[open]').last().innerText()).includes('tartaruga')) bad.push('a conversa não cita a novidade');
       } catch (e) { bad.push(`vida: ${e.message.split('\n').slice(0, 3).join(' ')}`); }
       check(`Modo Vida em ${size.join('x')}`, !bad.length && !errors.length && !life.errors.length, [...bad, ...errors, ...life.errors].slice(0, 3).join(' | '));
@@ -175,7 +211,7 @@ const PARTS = {
   async teclado() {
     const { ctx, page, errors } = await open(SIZES[4], { state: match() });
     await settle(page);
-    for (const [key, sel] of [['m', 'dialog [data-place]'], ['j', 'dialog [data-tab]'], ['v', 'dialog'], ['h', 'dialog'], ['l', 'dialog [data-act]']]) {
+    for (const [key, sel] of [['j', 'dialog [data-tab]'], ['v', 'dialog'], ['h', 'dialog']]) {
       await page.keyboard.press(key); await page.waitForTimeout(150);
       check(`tecla ${key.toUpperCase()} abre e Esc fecha`, await page.locator(sel).count());
       await page.keyboard.press('Escape'); await page.waitForTimeout(120);
@@ -184,7 +220,7 @@ const PARTS = {
     check('teclado sem erros', !errors.length, errors[0]); await ctx.close();
   },
   async antigas() {
-    const files = [1, 2, 3, 4, 5, 6, 7].flatMap((v) => fs.readdirSync(path.join(HERE, `saves-v${v}`)).filter((f) => f.endsWith('.json')).map((f) => [v, f]));
+    const files = [1, 2, 3, 4, 5, 6, 7, 8].flatMap((v) => fs.readdirSync(path.join(HERE, `saves-v${v}`)).filter((f) => f.endsWith('.json')).map((f) => [v, f]));
     const bad = [];
     const one = async ([v, f]) => {
       const raw = JSON.parse(fs.readFileSync(path.join(HERE, `saves-v${v}`, f), 'utf8')), old = raw.state ?? raw;
@@ -198,7 +234,7 @@ const PARTS = {
       await ctx.close();
     };
     for (let i = 0; i < files.length; i += 6) await Promise.all(files.slice(i, i + 6).map(one));
-    check(`${files.length} partidas das versões 1 a 7 abrem e guardam o original`, !bad.length, bad.slice(0, 3).join(' | '));
+    check(`${files.length} partidas das versões 1 a 8 abrem e guardam o original`, !bad.length, bad.slice(0, 3).join(' | '));
   },
   async seguranca() {
     const { ctx, page } = await open(SIZES[4]);
@@ -227,13 +263,12 @@ async function tourStep(page, id) {
   const click = async (s) => { await page.click(s); await page.waitForTimeout(60); };
   const close = () => click('dialog[open] .close, dialog[open] .modal-actions .ghost');
   const DO = {
-    andar: async () => { const b = await page.locator('.stage').boundingBox(); await page.mouse.click(b.x + b.width / 2, b.y + b.height * 0.85); },
-    tempo: async () => { await click('[data-spot=Cama]'); await click('dialog [data-act=cochilar]'); await click('[data-confirm=cochilar]'); },
+    tempo: async () => { await click('.here [data-act=cochilar]'); await click('[data-confirm=cochilar]'); },
     agora: async () => { await click('[data-key=what]'); await close(); },
-    lugar: async () => { await click('[data-spot=Porta]'); await click('dialog [data-place=supermercado]'); },
-    compras: async () => { await click('[data-spot=Prateleiras]'); if (await page.locator('dialog [data-act=mercado]').count()) await click('dialog [data-act=mercado]'); await click('[data-confirm=mercado]'); },
+    lugar: async () => { await click('.places [data-place=supermercado]'); },
+    compras: async () => { await click('.here [data-act=mercado]'); await click('[data-confirm=mercado]'); },
     emocao: async () => { await click('[data-mood=fome]'); await close(); },
-    cuidar: async () => { await click('[data-spot="Fogão e pia"]'); await click('dialog [data-act=cozinhar]'); await click('[data-confirm=cozinhar]'); },
+    cuidar: async () => { await click('.here [data-act=cozinhar]'); await click('[data-confirm=cozinhar]'); },
     pagar: () => page.click('[data-bill="treino-luz"] button'),
     convite: () => page.click('[data-act=invite] button'),
   };

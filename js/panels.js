@@ -1,12 +1,11 @@
-/** Painéis de consulta: missões, histórias, agenda, sugestões, necessidades, mochila, visual e a ficha do personagem. */
+/** Painéis de consulta: rotina, histórias, agenda, sugestões, necessidades, mochila, visual e a ficha do personagem. */
+import { lookPicker } from './lookPicker.js';
 import { avatar, el, button, effectChips } from './dom.js';
 import { icon } from './art.js';
 import { ATTRIBUTES, ATTR_NAMES } from './gameState.js';
 import { WEEKDAYS, agendaOf, weekdayOf } from './calendar.js';
 import { formatMoney } from './economy.js';
 import { durationText, hhmm } from './time.js';
-import { LOOKS } from './look.js';
-import { LOOK_LABELS, nextLook } from './peopleEditor.js';
 import { hiCanvas } from './person.js';
 import { drawPerson } from './art.js';
 import { jobTitle } from './career.js';
@@ -53,29 +52,27 @@ const REWARD = 'Se cumprir';
 export async function missionSheet(ui, id) {
   const m = ui.game.missions().find((x) => x.id === id);
   if (!m) return;
-  const kind = { obrigacao: 'Obrigação', especial: 'Oportunidade de hoje', opcional: 'Objetivo opcional' }[m.kind];
-  const unit = (n) => (m.unit === 'min' ? durationText(n) : m.unit === 'cents' ? formatMoney(n) : n);
-  const go = await ui.sheet((close) => [head(m.title, m.kind === 'especial' ? 'star' : m.kind === 'obrigacao' ? 'clock' : 'check', close, `${kind} · ${m.state === 'aberta' ? m.due : { feita: 'Feita', perdida: 'Não deu', adiada: 'Fica para amanhã' }[m.state]}`), el('p', {}, m.text),
-    m.want ? el('div', { class: 'progress' }, el('div', { class: 'meter' }, el('i', { style: `width:${(m.have / m.want) * 100}%` })), el('small', {}, `${unit(m.have)} de ${unit(m.want)}`)) : null,
+  const go = await ui.sheet((close) => [head(m.title, 'clock', close, m.state === 'aberta' ? m.due : { feita: 'Feito', perdida: 'Não deu', adiada: 'Fica para amanhã' }[m.state]), el('p', {}, m.text),
     el('h3', {}, 'Como fazer'), el('p', {}, m.how), el('div', { class: 'sides' }, el('div', { class: 'side-good' }, el('small', {}, REWARD), effectChips(m.reward)), el('div', { class: 'side-bad' }, el('small', {}, 'Se não cumprir'), el('p', {}, m.fail))),
     m.state === 'aberta' && m.go ? button('Ir até lá', () => close(m.go), { cls: 'primary wide', autofocus: true, data: { confirm: 'ir' } }) : null, m.state === 'aberta' ? el('p', { class: 'muted center' }, 'O botão só leva você. Nada é feito ou gasto sem confirmar.') : null]);
   if (go) await ui.follow(go);
 }
 
-/** Missões, histórias e agenda em abas. */
+/** A rotina de hoje, os próximos dias, as histórias e o mês, em abas. */
 export function missionsSheet(ui, tab = 'hoje') {
   const { game, data } = ui;
   return ui.sheet((close, box) => {
     const body = el('div', {});
-    const tabs = [['hoje', 'Hoje'], ['historias', 'Histórias'], ['mes', 'O mês']];
+    const tabs = [['hoje', 'Hoje'], ['dias', 'Próximos'], ['historias', 'Histórias'], ['mes', 'O mês']];
     const nav = el('div', { class: 'tabs', role: 'tablist' });
     const draw = () => {
       const s = game.state, phase = game.phase();
       nav.replaceChildren(...tabs.map(([id, t]) => el('button', { type: 'button', role: 'tab', 'aria-selected': String(id === tab), data: { tab: id }, onClick: () => { tab = id; draw(); } }, t)));
       if (tab === 'hoje') {
         const list = game.missions();
-        const block = (kind, title) => { const own = list.filter((m) => m.kind === kind); return own.length ? [el('h3', {}, title), own.map((m) => missionRow(ui, m))] : null; };
-        body.replaceChildren(el('div', { class: 'missions' }, block('obrigacao', 'Obrigações'), block('especial', 'Oportunidade especial'), block('opcional', 'Objetivos opcionais'), list.length ? null : el('p', { class: 'muted' }, 'Nada marcado para hoje.')));
+        body.replaceChildren(el('div', { class: 'missions' }, list.length ? list.map((m) => missionRow(ui, m)) : null), el('p', { class: 'muted' }, list.length ? 'É só isso de rotina. O resto do dia é livre.' : 'Nada marcado para hoje. O dia é seu.'));
+      } else if (tab === 'dias') {
+        body.replaceChildren(...nextDays(ui));
       } else if (tab === 'historias') {
         const log = game.stories();
         body.replaceChildren(...[log.open.length ? el('h3', {}, 'Em andamento') : null, ...log.open.map((x) => el('div', { class: 'story open' }, el('strong', {}, x.title), el('small', {}, x.hook))), log.done.length ? el('h3', {}, 'Encerradas') : null,
@@ -86,19 +83,24 @@ export function missionsSheet(ui, tab = 'hoje') {
       }
     };
     draw();
-    return [head('Missões e histórias', 'check', close, game.state.vida.on ? `${game.state.day} de ${monthName(game.state.month).toLowerCase()}` : `Dia ${game.state.day} de ${data.config.days}`), nav, body];
+    return [head('Agenda e histórias', 'calendar', close, game.state.vida.on ? `${game.state.day} de ${monthName(game.state.month).toLowerCase()}` : `Dia ${game.state.day} de ${data.config.days}`), nav, body];
   }, { cls: 'wide' });
 }
 const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 
+/** O que já está marcado nos próximos quatro dias. */
+function nextDays(ui) {
+  const { game, data } = ui, s = game.state;
+  const days = [1, 2, 3, 4].map((d) => s.day + d).filter((d) => d <= data.config.days);
+  return days.length ? days.flatMap((d) => { const list = agendaOf(s, data, d); return [el('h3', {}, `${WEEKDAYS[weekdayOf(s.month, d)]}, dia ${d}`), list.length ? el('ul', { class: 'plain' }, list.map((a) => el('li', {}, game.say(a.text)))) : el('p', { class: 'muted' }, 'Livre.')]; }) : [el('p', { class: 'muted' }, 'O mês acaba hoje. Amanhã é outra página.')];
+}
 /** Hoje e os próximos dias. */
 export function agendaSheet(ui) {
   const { game, data } = ui, s = game.state;
   const today = game.agenda();
-  const days = [1, 2, 3, 4].map((d) => s.day + d).filter((d) => d <= data.config.days);
   return ui.sheet((close) => [head('Agenda', 'calendar', close, `Agora são ${hhmm(s.minute)}`), el('h3', {}, 'Hoje'),
     today.length ? el('div', { class: 'lines' }, today.map((c) => el('div', { class: 'line still' }, el('b', { class: 'when' }, hhmm(c.from)), el('span', { class: 'grow' }, el('strong', {}, game.say(c.title)), el('small', {}, `até as ${hhmm(c.to)}${c.leave < c.from ? ` · saia às ${hhmm(c.leave)}` : ''}`))))) : el('p', { class: 'muted' }, 'Nada marcado. O dia é seu.'),
-    days.map((d) => { const list = agendaOf(s, data, d); return [el('h3', {}, `${WEEKDAYS[weekdayOf(s.month, d)]}, dia ${d}`), list.length ? el('ul', { class: 'plain' }, list.map((a) => el('li', {}, game.say(a.text)))) : el('p', { class: 'muted' }, 'Livre.')]; }),
+    nextDays(ui),
     button('Abrir o calendário', () => { close(); ui.goHelp({ app: 'calendario' }); }, { cls: 'wide', ico: 'calendario' })]);
 }
 
@@ -121,15 +123,9 @@ export async function lookSheet(ui) {
   const { game } = ui, look = { ...game.state.look };
   const canvas = hiCanvas(44, 50, { class: 'preview', role: 'img', 'aria-label': 'Prévia do visual' });
   const paint = () => { const c = canvas.getContext('2d'); c.clearRect(0, 0, 44, 50); drawPerson(c, 22, 45, look, { t: 900, mood: 'feliz', dir: 0 }); };
-  const ok = await ui.sheet((close) => {
-    const list = el('div', { class: 'grow' });
-    const draw = () => { paint(); list.replaceChildren(...['outfit', 'acc', 'hair', 'hairColor', 'face'].map((key) => {
-      const names = LOOKS[key], move = (d) => { look[key] = nextLook(game.state.gender, key, look[key], d); ui.sound.play('click'); draw(); };
-      return el('div', { class: 'cycle' }, el('span', {}, LOOK_LABELS[key]), el('button', { type: 'button', 'aria-label': `${LOOK_LABELS[key]}: anterior`, onClick: () => move(-1) }, '‹'), names[0].startsWith('#') ? el('i', { class: 'swatch', style: `background:${names[look[key]]}` }) : el('b', {}, names[look[key]]), el('button', { type: 'button', 'aria-label': `${LOOK_LABELS[key]}: próximo`, onClick: () => move(1) }, '›'));
-    })); };
-    draw();
-    return [head('Mudar o visual', 'star', close, 'É só aparência. Não gasta tempo nem dinheiro.'), el('div', { class: 'look-edit' }, canvas, list), button('Ficar com esse', () => close(true), { cls: 'primary wide' })];
-  }, { cls: 'wide' });
+  paint();
+  const ok = await ui.sheet((close) => [head('Mudar o visual', 'star', close, 'É só aparência. Não gasta tempo nem dinheiro.'), el('div', { class: 'look-edit' }, canvas, lookPicker(look, { gender: game.state.gender, change: () => { ui.sound.play('click'); paint(); } })),
+    el('div', { class: 'modal-actions' }, button('Ficar com esse', () => close(true), { cls: 'primary' }))], { cls: 'wide' });
   if (ok) { game.restyle(look); ui.render(); ui.toast('Visual novo. Os boletos são os mesmos.'); }
 }
 

@@ -5,8 +5,8 @@ import { startDuty } from './duty.js';
 import { planStories, startStories } from './stories.js';
 import { startMissions } from './missions.js';
 import { PASS_OUT, periodAt } from './time.js';
-import { GENDERS, LOVE, canDate, hasPartner, isKnown, validPerson } from './people.js';
-import { LOOKS } from './look.js';
+import { GENDERS, LOVE, RELATIVES, canDate, cleanFamily, hasPartner, isKnown, validPerson } from './people.js';
+import { LOOKS, NEW_KEYS } from './look.js';
 import { startVida } from './vidaState.js';
 import { SUBS, FUNDS } from './wealth.js';
 import { MAX_DREAMS } from './dreams.js';
@@ -184,8 +184,19 @@ function migrateV7(old) {
   return s;
 }
 
+/** Versão 8 para 9: a família. Quem já jogava ganha os parentes de costume, e pode mudar quem existe pelo ZapZap. */
+function migrateV8(old, data) {
+  const s = structuredClone(old);
+  s.version = 9;
+  s.social = { ...s.social, family: cleanFamily() };
+  // Só a rotina fica: objetivos opcionais e oportunidades do dia saíram do jogo
+  s.missions = { ...s.missions, items: s.missions.items.filter((m) => m.kind === 'obrigacao').map((m) => ({ ...m, base: { missed: m.base.missed ?? 0 } })) };
+  for (const id of RELATIVES) s.npcs[id] ??= { affinity: data.npcs.find((n) => n.id === id).affinity, history: [], lastTalk: 0, lastFavor: -99, lastInvite: -99 };
+  return s;
+}
+
 /** MIGRATIONS[n] leva um save da versão n para a n + 1. */
-const MIGRATIONS = { 1: migrateV1, 2: migrateV2, 3: migrateV3, 4: migrateV4, 5: migrateV5, 6: migrateV6, 7: migrateV7 };
+const MIGRATIONS = { 1: migrateV1, 2: migrateV2, 3: migrateV3, 4: migrateV4, 5: migrateV5, 6: migrateV6, 7: migrateV7, 8: migrateV8 };
 /** O turno mais longo acaba às 7h do dia seguinte, e ainda tem o caminho de volta. */
 const CLOCK_MAX = PASS_OUT + 720;
 
@@ -225,7 +236,7 @@ const jobs = data.jobs;
   const talk = state.market?.interview;
   need(talk === null || (isObj(talk) && Array.isArray(talk.questions) && talk.questions.every((q) => data.interviews.some((x) => x.id === q)) && isInt(talk.index) && talk.index >= 0 && talk.index < talk.questions.length && Array.isArray(talk.tones) && state.market.applications.some((a) => a.id === talk.app)), 'Entrevista inválida.');
   need(isObj(state.life) && Array.isArray(state.months) && Array.isArray(state.objectives) && state.objectives.every((o) => Object.hasOwn(OBJECTIVES, o)), 'Histórico inválido.');
-  need(isObj(state.look) && Object.entries(LOOKS).every(([k, list]) => (['body', 'face'].includes(k) && state.look[k] === undefined) || (isInt(state.look[k]) && state.look[k] >= 0 && state.look[k] < list.length)), 'Aparência inválida.');
+  need(isObj(state.look) && Object.entries(LOOKS).every(([k, list]) => (NEW_KEYS.includes(k) && state.look[k] === undefined) || (isInt(state.look[k]) && state.look[k] >= 0 && state.look[k] < list.length)), 'Aparência inválida.');
   const listOf = (arr, test) => Array.isArray(arr) && arr.every(test);
   need(listOf(state.bills, (b) => isObj(b) && typeof b.id === 'string' && typeof b.name === 'string' && isInt(b.cents) && b.cents >= 0 && isInt(b.baseCents) && isInt(b.day) && isInt(b.month)), 'Contas inválidas.');
   need(isObj(state.card) && isInt(state.card.limitCents) && listOf(state.card.charges, (c) => isObj(c) && isInt(c.cents) && c.cents >= 0 && isInt(c.invoice)), 'Cartão inválido.');
@@ -241,12 +252,12 @@ const jobs = data.jobs;
   need(isObj(state.stories) && listOf(state.stories.plan, (x) => isObj(x) && isStory(x.id) && isInt(x.on)) && listOf(state.stories.active, (x) => { const story = isObj(x) && data.stories.find((y) => y.id === x.id); return !!story && Object.hasOwn(story.stages, x.stage ?? '') && isInt(x.on) && isInt(x.points) && (story.novo ? isStranger(x.who) : x.who === null); })
     && listOf(state.stories.done, (x) => { const story = isObj(x) && data.stories.find((y) => y.id === x.id); return !!story && (x.outcome === 'interrompida' || Object.hasOwn(story.endings, x.outcome ?? '')) && (!story.novo || isStranger(x.who)); }), 'Histórias inválidas.');
   need(listOf(state.memory, (m) => isObj(m) && isInt(m.day) && typeof m.key === 'string' && typeof m.text === 'string' && (m.who === null || data.npcs.some((n) => n.id === m.who))), 'Memória inválida.');
-  need(isObj(state.missions) && isObj(state.missions.seen) && listOf(state.missions.items, (m) => isObj(m) && isObj(m.base) && typeof m.ref === 'string' && ['obrigacao', 'opcional', 'especial'].includes(m.kind) && ['aberta', 'feita', 'perdida', 'adiada'].includes(m.state) && (m.type === 'modelo' ? data.missions.some((d) => d.id === m.ref) : ['trabalho', 'aula', 'prova', 'conta', 'convite'].includes(m.type)) && (m.type !== 'convite' || data.invites.some((i) => i.id === m.ref)) && (['trabalho', 'conta', 'modelo'].includes(m.type) || isInt(m.at))), 'Missões inválidas.');
+  need(isObj(state.missions) && isObj(state.missions.seen) && listOf(state.missions.items, (m) => isObj(m) && isObj(m.base) && typeof m.ref === 'string' && m.kind === 'obrigacao' && ['aberta', 'feita', 'perdida', 'adiada'].includes(m.state) && (['trabalho', 'aula', 'prova', 'conta', 'convite'].includes(m.type)) && (m.type !== 'convite' || data.invites.some((i) => i.id === m.ref)) && (['trabalho', 'conta', 'modelo'].includes(m.type) || isInt(m.at))), 'Missões inválidas.');
   // Uma emoção nunca pode durar mais do que o jogo daria
   need(isObj(state.moods) && isObj(state.moods.until) && Object.entries(state.moods.until).every(([id, v]) => Object.hasOwn(DURATION, id) && isInt(v) && v >= 0 && v <= nowOf(state) + DURATION[id])
     && listOf(state.moods.seen, (id) => MOOD_IDS.includes(id)), 'Emoções inválidas.');
   need(isObj(state.npcs) && data.npcs.every((n) => isObj(state.npcs[n.id]) && isInt(state.npcs[n.id].affinity) && Array.isArray(state.npcs[n.id].history)), 'Relacionamentos inválidos.');
-  need(isObj(state.social) && Object.hasOwn(LOVE, state.social.love ?? '') && typeof state.social.ex === 'boolean' && typeof state.social.together === 'boolean'
+  need(isObj(state.social) && Object.hasOwn(LOVE, state.social.love ?? '') && typeof state.social.ex === 'boolean' && typeof state.social.together === 'boolean' && Array.isArray(state.social.family) && state.social.family.length === cleanFamily(state.social.family).length
     && (state.social.with === null ? !hasPartner(state.social.love) : typeof state.social.with === 'string' && data.npcs.some((n) => n.id === state.social.with) && canDate(state.social.with) && isObj(state.met) && isKnown(state, state.social.with) && state.social.love !== 'sem_interesse'), 'Vida social inválida.');
   need(Object.hasOwn(GENDERS, state.gender ?? '') && isObj(state.met) && Object.entries(state.met).every(([id, on]) => isStranger(id) && isInt(on)), 'Pessoas conhecidas inválidas.');
   need(isObj(state.people) && Object.entries(state.people).every(([id, p]) => data.npcs.some((n) => n.id === id) && validPerson(p)), 'Personalização inválida.');

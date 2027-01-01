@@ -1,6 +1,7 @@
 /** Condições das conquistas. Textos e raridades ficam em data/achievements.json. */
 import { availableLimit, netWorth } from './economy.js';
 import { hasBoss } from './calendar.js';
+import { isFamily } from './people.js';
 import { scoreOf } from './objectives.js';
 
 const c = (s, k) => s.stats.counters[k] ?? 0;
@@ -33,7 +34,7 @@ export const RULES = {
   promovido: (s) => s.flags.includes('promovido'),
   namoro: (s) => (s.flags.includes('namoro') && !s.social.together) || s.flags.includes('oficializou'),
   superei: (s) => s.flags.includes('superou') || s.flags.includes('viradaPagina'),
-  melhor_amigo: (s) => Object.entries(s.npcs).some(([id, n]) => id !== 'mae' && n.affinity >= 90),
+  melhor_amigo: (s) => Object.entries(s.npcs).some(([id, n]) => !isFamily(id) && n.affinity >= 90),
   filho_ano: (s) => s.npcs.mae.affinity >= 90,
   influencer: (s) => c(s, 'posts') >= 10,
   balada3: (s) => c(s, 'clubs') >= 3,

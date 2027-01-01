@@ -18,8 +18,8 @@ export function addFame(state, changes) {
 export const fameText = (n) => (n >= 80 ? 'Falam bem de você sem você pedir' : n >= 60 ? 'Bem visto(a)' : n >= 40 ? 'Sem opinião formada' : n >= 20 ? 'Andam comentando' : 'Seu nome virou verbo');
 
 /** Quem conversa com quem. Gente nova da cidade fala com quem frequenta o mesmo lugar e com Bia, que fala com todos. */
-const LINKS = { mae: ['bia'], rafa: ['bia', 'duda', 'kaue'], bia: ['rafa', 'duda', 'kaue', 'mae'], duda: ['rafa', 'bia', 'chefe'], kaue: ['rafa', 'bia'], chefe: ['duda'], theo: ['bia'] };
-const TALKATIVE = { fofoqueira: 0.55, piadista: 0.3, animada: 0.3, seca: 0.08, timida: 0.05, mae: 0.3, chefe: 0.15 };
+const LINKS = { mae: ['bia', 'tia', 'pai', 'avo'], pai: ['mae', 'irma', 'irmao'], irma: ['mae', 'irmao', 'priminho', 'bia'], irmao: ['irma', 'priminho', 'rafa'], avo: ['mae', 'tia'], tia: ['mae', 'avo', 'priminho', 'pai'], priminho: ['irma', 'irmao', 'tia'], rafa: ['bia', 'duda', 'kaue'], bia: ['rafa', 'duda', 'kaue', 'mae'], duda: ['rafa', 'bia', 'chefe'], kaue: ['rafa', 'bia'], chefe: ['duda'], theo: ['bia'] };
+const TALKATIVE = { fofoqueira: 0.55, piadista: 0.3, animada: 0.3, seca: 0.08, timida: 0.05, mae: 0.3, pai: 0.1, irmaos: 0.3, avo: 0.35, tia: 0.6, primo: 0.45, chefe: 0.15 };
 export function friendsOf(data, id) {
   if (LINKS[id]) return LINKS[id];
   const place = data.npcs.find((n) => n.id === id)?.meet?.place;

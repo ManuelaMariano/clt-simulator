@@ -9,11 +9,14 @@ import { excuseChance } from '../js/shift.js';
 import { ATTRIBUTES } from '../js/gameState.js';
 import { Game } from '../js/gameEngine.js';
 import { SaveSystem, migrationKey, validateState } from '../js/saveSystem.js';
+import { RELATIVES } from '../js/people.js';
 
 const json = (o) => JSON.parse(JSON.stringify(o));
 const memory = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) }; };
 const free = (o = {}) => quiet(newGame({ job: { kind: 'desempregado' }, study: false, seed: 'tempo', ...o }));
 
+/** O mesmo campo sem a família que a versão 9 acrescentou. */
+const before = (s, k) => { const v = json(s[k]); if (k === 'npcs') for (const id of RELATIVES) delete v[id]; if (k === 'social') delete v.family; return v; };
 test('relógio: minutos inteiros, período derivado e madrugada depois das 24h', () => {
   assert.equal(hhmm(1530), '01:30'); assert.equal(momentOf(1530), 'Madrugada'); assert.deepEqual([719, 720, 1080].map(periodAt), [0, 1, 2]);
   for (const bad of [-1, 1.5, NaN]) assert.throws(() => setClock({}, bad));
@@ -99,7 +102,7 @@ test('partidas reais da versão 6 migram na mesma hora, sem falta nova, e jogam 
   for (const f of files) {
     const old = JSON.parse(fs.readFileSync(new URL(f, dir), 'utf8')); const store = memory(); store.setItem('sobrou-mes:slot:1', JSON.stringify(old));
     const res = new SaveSystem(data, store).load(1); assert.ok(res.ok, `${f}: ${res.reason}`); assert.ok(res.migrated); assert.equal(store.getItem(migrationKey(1, 6)), JSON.stringify(old));
-    const s = res.state; for (const k of ['attrs', 'moneyCents', 'bills', 'npcs', 'pending', 'job', 'stats', 'social', 'people', 'met', 'flags', 'day', 'rng', 'unlocked', 'items']) assert.deepEqual(s[k], old[k], `${f}: ${k}`);
+    const s = res.state; for (const k of ['attrs', 'moneyCents', 'bills', 'npcs', 'pending', 'job', 'stats', 'social', 'people', 'met', 'flags', 'day', 'rng', 'unlocked', 'items']) assert.deepEqual(before(s, k), old[k], `${f}: ${k}`);
     assert.equal(s.ledger.length, old.ledger.length); assert.equal(s.invites.plans.length, old.invites.plans.length);
     const saves = new SaveSystem(data, memory()); assert.ok(saves.importText(saves.exportText(old)).ok, f);
     const g = new Game(data, s); const { absences } = s.stats; if (!s.finished) { clearPending(g); if (g.state.day === old.day && !g.state.summary) g.autoDay(); assert.ok(g.state.stats.absences <= absences + (old.pending.length ? 1 : 0), f); goToDay(g, 31); } assert.ok(g.state.finished, f); assert.deepEqual(validateState(json(g.state), data), [], f);

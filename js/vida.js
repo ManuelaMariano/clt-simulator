@@ -13,7 +13,7 @@ import { plant } from './later.js';
 import { addFame, spreadRumors, startRumor } from './fame.js';
 import { addNews, liveOneDay } from './npcLife.js';
 import { atHome } from './routine.js';
-import { isKnown } from './people.js';
+import { isFamily, isKnown } from './people.js';
 import { festivalsOn, isBirthday } from './seasons.js';
 import { meetsConditions } from './events.js';
 import { repossess } from './home.js';
@@ -162,7 +162,7 @@ function driftApart(s, data) {
     const n = s.npcs[id];
     if (!isKnown(s, id) || id === 'chefe' || id === s.social.with || n.affinity <= 42) continue;
     const last = n.history[0] ? absoluteDay(n.history[0].month, n.history[0].day) : 0;
-    if (now - Math.max(last, n.lastTalk) > 14) { addNpcHistory(s, id, -2, 'Faz tempo que vocês não se falam'); if (id === 'mae') addFame(s, { familia: -2 }); }
+    if (now - Math.max(last, n.lastTalk) > 14) { addNpcHistory(s, id, -2, 'Faz tempo que vocês não se falam'); if (isFamily(id)) addFame(s, { familia: -2 }); }
   }
 }
 

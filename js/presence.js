@@ -30,6 +30,13 @@ export function whereIs(state, data, id, minute = state.minute) {
       return id === 'duda' && dow === 4 && between(20, 24) && roll(state, `duda:${day}`) < 0.5 ? 'barzinho' : null;
     }
     case 'mae': return state.housing === 'pais' && (between(6, 9) || between(11, 14) || between(18, 21)) ? 'cozinha' : null;
+    // A família: em casa, quando você mora com ela, e pela cidade nos dias de cada um
+    case 'pai': return dow === 6 && between(8, 10) ? 'supermercado' : state.housing === 'pais' && (between(5, 7) || between(19, 22)) ? 'sala' : dow === 5 && between(17, 19) ? 'barzinho' : null;
+    case 'irma': return dow === 5 && between(14, 17) ? 'shopping' : dow === 6 && between(15, 18) ? 'praca' : state.housing === 'pais' && (between(7, 9) || between(20, 23)) ? 'sala' : null;
+    case 'irmao': return dow < 5 && between(17, 19) && roll(state, `irmao:${day}`) < 0.5 ? 'academia' : dow === 6 && between(16, 19) ? 'praca' : state.housing === 'pais' && (between(12, 14) || between(20, 24)) ? 'cozinha' : null;
+    case 'avo': return (dow === 2 || dow === 4) && between(8, 11) ? 'praca' : state.housing === 'pais' && dow === 6 && between(11, 17) ? 'cozinha' : null;
+    case 'tia': return dow === 5 && between(8, 11) ? 'supermercado' : state.housing === 'pais' && dow === 6 && between(12, 16) ? 'sala' : null;
+    case 'priminho': return dow === 5 && between(17, 20) ? 'shopping' : dow === 6 && between(10, 14) ? 'praca' : null;
     case 'rafa':
       if (dow >= 4 && dow <= 5 && between(20, 26)) return 'barzinho';
       if (dow === 6 && between(9, 12)) return 'praca';

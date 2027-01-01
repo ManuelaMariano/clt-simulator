@@ -8,7 +8,7 @@ import { startStories } from './stories.js';
 import { startMissions } from './missions.js';
 import { startVida } from './vidaState.js';
 
-export const SAVE_VERSION = 8;
+export const SAVE_VERSION = 9;
 export const MODES = ['desafio', 'vida', 'realidade'];
 export const ATTRIBUTES = ['energy', 'happiness', 'health', 'hunger', 'stress', 'knowledge', 'reputation', 'social'];
 export const ATTR_NAMES = {

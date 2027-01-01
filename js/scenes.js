@@ -48,10 +48,10 @@ export function drawSkyline(ctx, period, t, width = 320, base = 128, offset = 0)
 const part = (x, y, w, d, draw) => ({ x, y, w, d, draw });
 /** Cadeira com encosto em um dos lados: 'n' (longe da câmera), 's' (perto) ou 'o' (esquerda). */
 const chair = (x, y, c, side) => [part(x, y, 1, side === 's' ? 0.8 : 1, (g) => P.seat(g, x, y, c)), side === 's' ? part(x, y + 0.8, 1, 0.2, (g) => P.back(g, x, y + 0.8, 1, 0.2, c)) : side === 'n' ? part(x, y - 0.02, 1, 0.02, (g) => P.back(g, x, y, 1, 0.2, c)) : part(x - 0.02, y, 0.02, 1, (g) => P.back(g, x, y, 0.2, 1, c))];
-/** `more` traz o que o toque abre além das atividades: aplicativos do celular e telas próprias (mapa, despensa, visual, pausa). */
+/** `more` traz o que o toque abre além das atividades: aplicativos do celular e telas próprias (despensa, visual, pausa). */
 const obj = (name, x, y, w, d, h, draw, acts = [], more = []) => ({ name, x, y, w, d, h, draw, acts, more });
 const MAP = [{ special: 'mapa', label: 'Sair e escolher o destino', ico: 'map' }];
-/** Porta na parede da direita (`y` = 0) ou da esquerda (`x` = 0). Leva ao mapa. */
+/** Porta na parede da direita (`y` = 0) ou da esquerda (`x` = 0). Por ela entra e sai quem passa por ali; para mudar de lugar, use os botões. */
 const door = (x, y) => (y === 0
   ? obj('Porta', x, 0, 1.2, 0.12, 40, (g) => { g.faceY(0.02, x - 0.1, x + 1.3, 0, 41, '#fff8e7'); g.faceY(0.04, x, x + 1.2, 0, 39, '#a06a3f'); g.faceY(0.06, x + 0.2, x + 1, 22, 35, '#c98d5a'); g.faceY(0.06, x + 0.2, x + 1, 5, 18, '#c98d5a'); g.faceY(0.08, x + 0.95, x + 1.08, 18, 21, '#ffc93c'); }, [], MAP)
   : obj('Porta', 0, y, 0.12, 1.2, 40, (g) => { g.faceX(0.02, y - 0.1, y + 1.3, 0, 41, '#fff8e7'); g.faceX(0.04, y, y + 1.2, 0, 39, '#a06a3f'); g.faceX(0.06, y + 0.2, y + 1, 22, 35, '#c98d5a'); g.faceX(0.06, y + 0.2, y + 1, 5, 18, '#c98d5a'); g.faceX(0.08, y + 0.1, y + 0.23, 18, 21, '#ffc93c'); }, [], MAP));
@@ -87,7 +87,7 @@ export const PLACES = {
       obj('Fogão e pia', 2.4, 0.3, 6.4, 1.6, 30, (g, s, t) => { g.box(2.4, 0.3, 0, 2, 1.6, 20, '#e8ecf5'); g.faceY(1.91, 2.6, 4.2, 3, 14, '#38406b'); for (const [a, b] of [[2.6, 0.5], [3.5, 0.5], [2.6, 1.2], [3.5, 1.2]]) g.top(a, b, 20.5, 0.6, 0.45, '#38406b'); g.box(2.65, 1.05, 20, 0.7, 0.6, 5, '#ef476f'); const [px, py] = project(3, 1.3, 27); g.ctx.fillStyle = 'rgba(255,255,255,.55)'; const k = Math.floor(t / 260) % 5; g.ctx.fillRect(px - 1, py - k * 2, 2, 3); g.ctx.fillRect(px + 2, py - 4 - k * 2, 2, 2); g.box(4.4, 0.3, 0, 4.4, 1.6, 20, '#8d62d6'); g.box(4.4, 0.3, 20, 4.4, 1.6, 2, '#e8ecf5'); g.top(5, 0.6, 22, 1.4, 0.9, '#aab4d4'); g.box(5.6, 0.45, 22, 0.15, 0.15, 7, '#6c6485'); for (const x of [5.5, 7]) g.faceY(1.92, x, x + 0.1, 4, 18, '#5b3a9e'); if (has(s, 'airfryer')) { g.box(7.4, 0.6, 22, 1, 0.9, 11, '#2b2f3f'); g.faceY(1.51, 7.6, 8.2, 24, 28, '#ff8a3d'); } }, ['cozinhar', 'cafe', 'faxina']),
       obj('Mesa', 3.4, 5.2, 2.6, 2.2, 20, (g) => { P.table(g, 3.4, 5.2, 2.6, 2.2, 15, '#c98d5a'); g.top(3.4, 5.2, 15.2, 2.6, 2.2, '#ef6f6c'); for (let i = 0; i < 3; i++) g.top(3.6 + i * 0.85, 5.2, 15.3, 0.3, 2.2, '#fff8e7'); g.box(4.3, 5.9, 15, 0.5, 0.5, 7, '#6b4226'); g.box(5.2, 6.4, 15, 0.4, 0.4, 3, '#fff'); }, ['jantar_mae', 'cozinhar']),
       door(0, 7.6),
-    ], people: [seat('mae', 7.4, 4.2, { dir: 7, pose: 'conversar' })] },
+    ], people: [seat('mae', 7.4, 4.2, { dir: 7, pose: 'conversar' }), seat('irmao', 3, 5.6, { dir: 0, pose: 'celular' }), seat('avo', 5.2, 7.4, { dir: 7, pose: 'conversar' })] },
   sala: { name: 'Sala', icon: 'happiness', home: true, spawn: [8.2, 6], floor: ['#a9794c', '#9b6c41'], walls: ['#2f9e8f', '#3bb8a7'],
     back: (g, s) => { P.windowY(g, 1, 3.4, s); P.frame(g, 2.2, 4, 28, 50, '#ffc93c', '#2ec27e'); P.frame(g, 4.8, 6, 32, 48, '#5ed0fa', '#3a86ff'); if (has(s, 'viagem')) { P.frame(g, 6.6, 8.6, 26, 50, '#5ed0fa', '#ffc93c'); } P.rug(g, 3.2, 3.4, 4.4, 3.4, '#ef476f', '#ffc93c'); },
     parts: [part(3.2, 8.3, 4.2, 0.5, (g) => g.box(3.2, 8.3, 0, 4.2, 0.5, 20, '#6f48bd'))],
@@ -97,7 +97,7 @@ export const PLACES = {
       obj('Cantinho verde', 0.4, 0.6, 1, 1, 30, (g, s) => { if (has(s, 'planta')) P.plant(g, 0.5, 0.8, 1.3); else g.box(0.5, 0.8, 0, 0.8, 0.8, 4, '#c8693a'); }, ['quintal']),
       obj('Ventilador', 0.4, 7.4, 1, 1, 36, (g, s, t) => { if (!has(s, 'ventilador')) return P.lamp(g, 0.5, 7.6, s); g.box(0.6, 7.6, 0, 0.7, 0.7, 2, '#38406b'); g.box(0.88, 7.88, 2, 0.14, 0.14, 22, '#38406b'); const [a, b] = project(0.95, 7.95, 30); g.ctx.fillStyle = '#38406b'; g.ctx.fillRect(a - 8, b - 8, 16, 16); g.ctx.fillStyle = '#5ed0fa'; const k = Math.floor(t / 70) % 2; if (k) { g.ctx.fillRect(a - 6, b - 2, 12, 4); } else g.ctx.fillRect(a - 2, b - 6, 4, 12); }),
       door(8.7, 0),
-    ], people: [seat('rafa', 2, 4.6, { dir: 1, pose: 'celular' }), seat('par', 8, 4.4, { dir: 7, pose: 'conversar' })] },
+    ], people: [seat('rafa', 2, 4.6, { dir: 1, pose: 'celular' }), seat('par', 8, 4.4, { dir: 7, pose: 'conversar' }), seat('pai', 5.4, 3.4, { dir: 0, pose: 'conversar' }), seat('irma', 2, 5.8, { dir: 1, pose: 'celular' }), seat('tia', 6.4, 6.8, { dir: 7, pose: 'conversar' })] },
   escritorio: { name: 'Escritório', icon: 'work', spawn: [7.6, 6.6], floor: ['#7f8bb0', '#76819f'], walls: ['#dfe4f3', '#eef1fa'],
     back: (g, s) => { P.windowY(g, 0.6, 3.6, s); P.windowY(g, 4.4, 7.4, s); P.frame(g, 1.4, 4.6, 26, 50, '#fff8e7', '#ef476f'); g.faceX(0.01, 1.8, 2.6, 38, 45, '#2ec27e'); g.faceX(0.01, 2.9, 4, 38, 45, '#ffc93c'); g.faceX(0.02, 6, 7, 38, 48, '#fff'); g.faceX(0.03, 6.45, 6.55, 42, 47, '#1b1033'); },
     parts: chair(5.2, 5.2, '#3a86ff', 's'),
@@ -123,7 +123,7 @@ export const PLACES = {
       obj('Esteira', 6.4, 2.4, 1.4, 3.2, 30, (g, s, t) => { g.box(6.4, 2.4, 0, 1.4, 3.2, 5, '#2b2f3f'); for (let i = 0; i < 5; i++) g.top(6.55, 2.6 + ((i * 0.6 + t / 400) % 2.9), 5.2, 1.1, 0.12, '#6c6485'); g.box(6.4, 2.4, 5, 0.15, 0.15, 22, '#8a94b8'); g.box(7.65, 2.4, 5, 0.15, 0.15, 22, '#8a94b8'); g.box(6.4, 2.3, 24, 1.4, 0.3, 6, '#1b1033'); g.faceY(2.61, 6.7, 7.5, 25, 29, '#2ec27e'); }, ['cardio']),
       obj('Supino', 2, 4.6, 1.6, 3, 26, (g) => { g.box(2.4, 4.8, 0, 0.8, 2.8, 9, '#ef476f'); g.box(1.9, 4.6, 0, 0.2, 0.2, 22, '#8a94b8'); g.box(3.5, 4.6, 0, 0.2, 0.2, 22, '#8a94b8'); g.box(1.3, 4.65, 21, 3, 0.12, 2, '#d8d3ea'); g.box(1.2, 4.3, 16, 0.3, 0.8, 12, '#1b1033'); g.box(4.1, 4.3, 16, 0.3, 0.8, 12, '#1b1033'); }, ['treinar']),
       exit(9.2, 8.6),
-    ], people: [seat('halter', 4.8, 3.2, { dir: 0, pose: 'pesos' }), seat('esteira', 8.7, 4.6, { dir: 7, pose: 'celular' })] },
+    ], people: [seat('halter', 4.8, 3.2, { dir: 0, pose: 'pesos' }), seat('esteira', 8.7, 4.6, { dir: 7, pose: 'celular' }), seat('irmao', 6.6, 5.4, { dir: 0, pose: 'pesos' })] },
   supermercado: { name: 'Supermercado', icon: 'cart', spawn: [6.6, 7.8], floor: ['#fdfaf0', '#e9e4d3'], walls: ['#ef6f6c', '#f7837f'],
     back: (g) => { g.faceY(0, 1, 9, 40, 56, '#ffc93c'); g.faceY(0, 1.3, 3.4, 44, 52, '#ef476f'); g.faceY(0, 4, 8.6, 46, 50, '#1b1033'); g.faceX(0, 2, 8, 42, 54, '#fff8e7'); g.faceX(0.01, 2.4, 5, 45, 51, '#2ec27e'); },
     objects: [
@@ -131,7 +131,7 @@ export const PLACES = {
       obj('Feirinha', 1.4, 4, 4.4, 1.6, 20, (g) => { g.box(1.4, 4, 0, 4.4, 1.6, 12, '#a06a3f'); const c = ['#ef476f', '#2ec27e', '#ff8a3d', '#ffc93c']; for (let i = 0; i < 4; i++) { g.box(1.5 + i * 1.08, 4.1, 12, 1, 1.4, 2, '#6b4226'); for (let k = 0; k < 6; k++) g.box(1.6 + i * 1.08 + (k % 3) * 0.28, 4.25 + Math.floor(k / 3) * 0.6, 14, 0.24, 0.45, 3, c[i]); } }, ['mercado']),
       obj('Caixa', 7.2, 3.8, 1.3, 3, 26, (g) => { g.box(7.2, 3.8, 0, 1.3, 3, 14, '#3a86ff'); g.top(7.35, 4.8, 14.3, 1, 1.8, '#1b1033'); g.box(7.5, 4, 14, 0.7, 0.4, 9, '#2b2f3f'); g.faceY(4.41, 7.6, 8.1, 17, 22, '#2ec27e'); }),
       exit(9.2, 8.8),
-    ], people: [seat('caixa', 9.1, 5.2, { dir: 5, pose: 'conversar' }), seat('oferta', 3.4, 7.2, { dir: 0, pose: 'cesta' })] },
+    ], people: [seat('caixa', 9.1, 5.2, { dir: 5, pose: 'conversar' }), seat('oferta', 3.4, 7.2, { dir: 0, pose: 'cesta' }), seat('pai', 5.2, 6.4, { dir: 7, pose: 'cesta' }), seat('tia', 7.2, 6.2, { dir: 7, pose: 'cesta' })] },
   shopping: { name: 'Shopping', icon: 'loja', spawn: [6.2, 7.6], floor: ['#f7eefc', '#e3d2f2'], walls: ['#ffd8e4', '#ffe6ee'],
     back: (g, s, t) => { g.faceY(0, 0.8, 5, 0, 46, '#5b3a9e'); g.faceY(0, 1.1, 4.7, 4, 36, '#c9ecff'); g.faceY(0, 1.1, 4.7, 38, 44, '#ffc93c'); for (const [x, c] of [[1.6, '#ef476f'], [2.8, '#2ec27e'], [3.9, '#ff8a3d']]) { g.faceY(0.01, x, x + 0.7, 14, 28, c); g.faceY(0.01, x + 0.25, x + 0.45, 28, 32, '#d1915d'); } g.faceX(0, 1.4, 6, 0, 48, '#1b1033'); g.faceX(0.01, 1.8, 5.6, 28, 44, ['#ef476f', '#3a86ff'][Math.floor(t / 1500) % 2]); g.faceX(0.02, 2.4, 5, 34, 38, '#fff8e7'); g.faceX(0.02, 2.8, 4.6, 0, 22, '#5b3a9e'); },
     objects: [
@@ -139,14 +139,14 @@ export const PLACES = {
       obj('Cinema', 0.5, 6.4, 1.2, 2.2, 26, (g) => { g.box(0.5, 6.4, 0, 1.2, 2.2, 15, '#ef476f'); g.faceX(1.71, 6.6, 8.4, 4, 11, '#ffc93c'); g.box(0.7, 6.8, 15, 0.7, 0.8, 8, '#fff8e7'); g.box(0.7, 6.8, 23, 0.7, 0.8, 3, '#ffe27a'); }, ['cinema']),
       obj('Banco do shopping', 6.4, 3.4, 2.6, 1, 12, (g) => { g.box(6.4, 3.4, 0, 2.6, 1, 8, '#c98d5a'); P.plant(g, 8.4, 1.4, 1.2); P.plant(g, 5.7, 1.4, 1.2); }),
       exit(9.2, 8.6),
-    ], people: [seat('bia', 7.8, 5.4, { dir: 7, pose: 'sacolas' }), seat('vitrine', 3.6, 4.4, { dir: 0, pose: 'celular' })] },
+    ], people: [seat('bia', 7.8, 5.4, { dir: 7, pose: 'sacolas' }), seat('vitrine', 3.6, 4.4, { dir: 0, pose: 'celular' }), seat('irma', 5.6, 4.8, { dir: 0, pose: 'sacolas' }), seat('priminho', 4.2, 6.6, { dir: 1, pose: 'celular' })] },
   barzinho: { name: 'Barzinho', icon: 'food', outdoor: true, spawn: [7.4, 7.6], floor: ['#d9cdb8', '#8f8674'], back: (g, s, t) => { g.faceY(0, 0, 6.6, 0, 58, '#ffc93c'); g.faceY(0, 0, 6.6, 46, 58, '#ef476f'); for (let i = 0; i < 7; i++) g.faceY(0, i, i + 0.5, 40, 46, i % 2 ? '#fff8e7' : '#ef476f'); g.faceY(0.01, 1.4, 5.2, 49, 55, '#fff8e7'); g.faceY(0.02, 1.8, 4.8, 51, 53, '#1b1033'); g.faceY(0.01, 0.6, 6, 14, 38, '#6b4226'); for (let i = 0; i < 12; i++) g.faceY(0.02, 0.9 + i * 0.42, 1.1 + i * 0.42, 28, 36, ['#2ec27e', '#8a5a2b', '#5ed0fa'][i % 3]); },
     parts: [...chair(3.3, 3.2, '#ffc93c', 'n'), ...chair(1.6, 4.9, '#ffc93c', 'o')],
     objects: [
       obj('Balcão', 0.4, 0.7, 5.8, 1, 18, (g) => { g.box(0.4, 0.7, 0, 5.8, 1, 16, '#8a5a2b'); g.box(0.4, 0.7, 16, 5.8, 1, 2, '#e0b27a'); g.box(4.8, 0.9, 18, 1, 0.6, 9, '#d8e4f5'); g.faceY(1.51, 4.95, 5.65, 20, 25, '#ff8a3d'); }, ['uma_so', 'karaoke']),
       obj('Mesa na calçada', 2.8, 4.4, 2, 2, 24, (g) => { P.table(g, 2.8, 4.4, 2, 2, 15, '#ffc93c'); g.box(3.3, 4.9, 15, 0.35, 0.35, 11, '#8a5a2b'); g.box(3.9, 5.2, 15, 0.3, 0.3, 5, '#ffe27a'); g.box(3.3, 5.7, 15, 0.3, 0.3, 5, '#ffe27a'); g.box(4, 4.6, 15, 0.6, 0.45, 2, '#ff8a3d'); }, ['role']),
       exit(9.2, 8.6),
-    ], people: [seat('rafa', 2.1, 5.4, { dir: 1, pose: 'brindar', z: 8 }), seat('bia', 5.7, 4.8, { dir: 5, pose: 'conversar' }), seat('karaoke', 8.2, 4, { dir: 0, pose: 'conversar' }), seat('duda', 6.8, 2.6, { dir: 0, pose: 'conversar' })] },
+    ], people: [seat('rafa', 2.1, 5.4, { dir: 1, pose: 'brindar', z: 8 }), seat('bia', 5.7, 4.8, { dir: 5, pose: 'conversar' }), seat('karaoke', 8.2, 4, { dir: 0, pose: 'conversar' }), seat('duda', 6.8, 2.6, { dir: 0, pose: 'conversar' }), seat('pai', 3.8, 6.8, { dir: 7, pose: 'conversar' })] },
   balada: { name: 'Balada', icon: 'party', spawn: [7, 7.4], floor: ['#3b1e6e', '#2a1452'], walls: ['#1f0f40', '#271350'],
     back: (g, s, t) => { const k = Math.floor(t / 350); const c = ['#ef476f', '#ffc93c', '#2ec27e', '#3a86ff', '#9b5de5', '#5ed0fa']; for (let i = 2; i < 8; i++) for (let j = 2; j < 8; j++) g.top(i, j, 0, 0.94, 0.94, c[(i * 3 + j * 5 + k) % 6]); g.faceY(0, 2, 8, 20, 48, '#0f0726'); for (let i = 0; i < 12; i++) { const h = 6 + ((i * 7 + k * 5) % 20); g.faceY(0.01, 2.3 + i * 0.46, 2.6 + i * 0.46, 22, 22 + h, c[i % 6]); } },
     objects: [
@@ -172,7 +172,7 @@ export const PLACES = {
       obj('Árvore', 1.2, 7.6, 1, 1, 56, (g) => P.tree(g, 1.7, 8.2)),
       obj('Árvore', 8.4, 0.4, 1, 1, 56, (g) => P.tree(g, 8.9, 0.9)),
       exit(3.2, 9.2),
-    ], people: [seat('rafa', 6.6, 6.2, { dir: 7, pose: 'conversar' }), seat('kaue', 2.4, 3.6, { dir: 1, pose: 'celular' }), seat('luna', 8.3, 4.3, { dir: 7, pose: 'folhear' }), seat('cachorro', 2.1, 6.6, { dir: 7, pose: 'conversar' }), seat('xadrez', 7.4, 5.2, { dir: 7, pose: 'folhear' })], dog: [3.2, 6.6] },
+    ], people: [seat('rafa', 6.6, 6.2, { dir: 7, pose: 'conversar' }), seat('kaue', 2.4, 3.6, { dir: 1, pose: 'celular' }), seat('luna', 8.3, 4.3, { dir: 7, pose: 'folhear' }), seat('cachorro', 2.1, 6.6, { dir: 7, pose: 'conversar' }), seat('xadrez', 7.4, 5.2, { dir: 7, pose: 'folhear' }), seat('irma', 4.2, 4.8, { dir: 0, pose: 'celular' }), seat('irmao', 5.6, 5.4, { dir: 7, pose: 'conversar' }), seat('avo', 4.6, 3.4, { dir: 0, pose: 'conversar' }), seat('priminho', 3.6, 7.6, { dir: 7, pose: 'celular' })], dog: [3.2, 6.6] },
 };
 
 /** Áreas que só parecem ocupadas: aqui está o que de fato bloqueia o caminho. */

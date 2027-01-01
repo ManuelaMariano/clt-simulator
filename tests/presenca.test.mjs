@@ -29,7 +29,7 @@ test('cada pessoa presente tem lugar no cenário', () => {
 test('falas: toda voz tem o que dizer em toda situação, sem marcador sobrando nem repetição seguida', () => {
   for (const n of data.npcs) assert.ok(data.talks.voices[n.id], n.id);
   for (const known of [true, false]) for (const n of data.npcs.filter((x) => known || x.meet)) for (const affinity of [10, 50, 90]) {
-    const g = go(); if (n.id === 'theo') g.state.social.ex = true; if (known && n.meet) g.state.met[n.id] = 1; g.state.npcs[n.id].affinity = affinity; let last = '';
+    const g = go(); g.setFamily(data.npcs.filter((x) => x.role === 'familia').map((x) => x.id)); if (n.id === 'theo') g.state.social.ex = true; if (known && n.meet) g.state.met[n.id] = 1; g.state.npcs[n.id].affinity = affinity; let last = '';
     for (const action of ['papo', 'elogio', 'ajuda', 'ignorar', ...(n.meet ? ['flerte'] : [])]) for (let i = 0; i < 4; i++) { const t = g.say(lineFor(g.state, data, n.id, action)); assert.doesNotMatch(t, /[{}]|undefined/); if (action === 'papo') { assert.notEqual(t, 'Vocês trocaram um aceno.', `${n.id} ${affinity} ${known}`); assert.notEqual(t, last); } last = t; }
     for (const action of ['ajuda', ...(n.meet ? ['flerte'] : [])]) assert.notEqual(lineFor(g.state, data, n.id, action, { no: true }), 'Vocês trocaram um aceno.');
   }

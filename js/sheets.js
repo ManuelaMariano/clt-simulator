@@ -2,13 +2,12 @@
  * Gavetas de ação: o que dá para fazer com um objeto, um lugar, uma pessoa ou no expediente.
  * No celular sobem de baixo; no computador, abrem no meio. Nenhuma delas gasta nada antes do botão de confirmar.
  */
+import { aboutBlock } from './peopleEditor.js';
 import { avatar, el, button, effectChips } from './dom.js';
 import { icon } from './art.js';
-import { PLACES, objectName, placeName } from './scenes.js';
+import { objectName, placeName } from './scenes.js';
 import { BAD_WHEN_HIGH } from './gameState.js';
-import { openAt } from './routine.js';
 import { presentAt } from './presence.js';
-import { lockedBy } from './progress.js';
 import { formatMoney } from './economy.js';
 import { durationText, hhmm } from './time.js';
 import { bondOf, mood } from './relationships.js';
@@ -28,7 +27,7 @@ export function activityRow(ui, row, onPick) {
 }
 
 const EXTRA = {
-  mapa: (ui) => mapSheet(ui), despensa: (ui) => bagSheet(ui), visual: (ui) => lookSheet(ui),
+  despensa: (ui) => bagSheet(ui), visual: (ui) => lookSheet(ui),
   pausa: (ui) => (ui.game.state.shift ? shiftSheet(ui) : ui.toast('A máquina de café só solta café para quem está no expediente.')),
 };
 
@@ -51,19 +50,6 @@ export async function objectSheet(ui, o) {
   else if (pick.special) await EXTRA[pick.special](ui);
   else if (pick.app) ui.goHelp({ app: pick.app });
   else if (pick.person) await personSheet(ui, pick.person);
-}
-
-/** Tudo o que dá para fazer no lugar, em lista. É o caminho de quem prefere não usar o cenário. */
-export async function placeSheet(ui) {
-  const { game } = ui, s = game.state;
-  const rows = game.activities(s.place).sort((a, b) => b.ok - a.ok);
-  const pick = await ui.sheet((close) => [head(placeName(s, s.place), PLACES[s.place].icon, close, 'Tudo o que dá para fazer aqui'),
-    game.present().length ? el('div', { class: 'people-row' }, game.present().map(({ person, known }) => el('button', { type: 'button', class: 'person-chip', data: { person: person.id }, onClick: () => close({ person: person.id }) }, avatar(person.look, 40), el('span', {}, known ? person.name : 'Alguém novo')))) : null,
-    el('div', { class: 'lines' }, rows.length ? rows.map((r) => activityRow(ui, r, () => close({ act: r.act.id }))) : el('p', { class: 'muted' }, 'Nada para fazer aqui agora.')),
-    button('Sair daqui', () => close({ map: true }), { cls: 'wide', ico: 'map' })]);
-  if (pick?.act) await activitySheet(ui, pick.act);
-  else if (pick?.person) await personSheet(ui, pick.person);
-  else if (pick?.map) await mapSheet(ui);
 }
 
 /** Separa o que ajuda do que pesa, para a pessoa comparar antes de confirmar. */
@@ -124,24 +110,6 @@ export async function routineSheet(ui, r) {
   if (go) await ui.run(() => game.runRoutine(r.id), { done: r.name });
 }
 
-// ---------- Lugares
-/** Mapa com distância, horário e quem costuma estar em cada lugar. */
-export async function mapSheet(ui) {
-  const { game, data } = ui, s = game.state;
-  const groups = [['Em casa', (p) => p.home], ['Na cidade', (p) => !p.home]];
-  const place = await ui.sheet((close) => [head('Aonde ir?', 'map', close, `${hhmm(s.minute)} · você está em: ${placeName(s, s.place)}`),
-    groups.map(([title, test]) => [el('h3', {}, title), el('div', { class: 'map' }, Object.entries(PLACES).filter(([, p]) => test(p)).map(([id, p]) => {
-      const way = game.travelTo(id), at = s.minute + way;
-      const open = openAt(data, id, at), hours = data.config.hours[id];
-      const who = open ? presentAt(s, data, id, at).filter((n) => isKnown(s, n)).map((n) => game.person(n)) : [];
-      const news = data.activities.filter((a) => a.unlock && [a.place].flat().includes(id) && !lockedBy(s, a.unlock)).length;
-      return el('button', { type: 'button', class: `place ${s.place === id ? 'on' : ''} ${open ? '' : 'shut'}`, data: { key: `place-${id}`, place: id }, 'aria-current': s.place === id ? 'true' : undefined, onClick: () => close(id) }, icon(p.icon, 28),
-        el('span', { class: 'grow' }, el('strong', {}, placeName(s, id)), el('small', {}, s.place === id ? 'Você está aqui' : !open ? `Fechado. Abre às ${hhmm(hours[0])}` : way ? `${durationText(way)}${hours ? ` · até ${hhmm(hours[1])}` : ''}` : 'Na hora')),
-        who.length ? el('span', { class: 'who', title: who.map((w) => w.name).join(', ') }, who.slice(0, 2).map((w) => avatar(w.look, 28))) : news && !p.home ? icon('star', 16) : null);
-    }))])], { cls: 'wide' });
-  if (place) await ui.travel(place, { asked: true });
-}
-
 // ---------- Pessoas
 /** Menu de alguém que está no mesmo lugar: conversa, ajuda, elogio, paquera e o que a amizade já liberou. */
 export async function personSheet(ui, id) {
@@ -167,9 +135,10 @@ export async function personSheet(ui, id) {
         draw();
       };
       box.querySelector('.person-body').replaceChildren(...[
-        el('div', { class: 'contact' }, avatar(person.look, 76, said && effects && Object.values(effects.affinity ?? {}).some((v) => v < 0) ? 'triste' : 'feliz'), el('div', { class: 'grow' }, el('h2', {}, known ? person.name : 'Alguém novo'), el('small', {}, known ? game.say(person.desc) : person.meet?.scene ?? ''),
+        el('div', { class: 'contact' }, avatar(person.look, 76, said && effects && Object.values(effects.affinity ?? {}).some((v) => v < 0) ? 'triste' : 'feliz'), el('div', { class: 'grow' }, el('h2', {}, known ? person.name : 'Alguém novo'), el('small', {}, known ? `${game.about(id).relation} · ${game.about(id).age} anos` : person.meet?.scene ?? ''),
           known ? [el('div', { class: 'meter heart' }, el('i', { style: `width:${rel.affinity}%` })), el('small', {}, [bondOf(s, id), mood(rel.affinity), `afinidade ${rel.affinity}`].filter(Boolean).join(' · '))] : null), el('button', { type: 'button', class: 'square close', 'aria-label': 'Fechar', onClick: () => close() }, '×')),
         said ? el('div', { class: 'speech', role: 'status' }, el('p', {}, said), effects && Object.keys(effects).length ? effectChips(effects, namesOf(s, ui.data)) : null) : null,
+        known && !said ? el('details', { class: 'about-more' }, el('summary', {}, `Quem é ${person.name}?`), aboutBlock(game.about(id))) : null,
         el('div', { class: 'talks' }, list.map((a) => el('button', { type: 'button', class: `talk ${a.ok ? '' : 'off'}`, disabled: !a.ok, data: { talk: a.id }, onClick: () => pick(a) }, el('strong', {}, a.label), el('small', {}, a.ok ? [a.minutes ? durationText(a.minutes) : 'na hora', a.via && a.id === 'invite' ? 'abre o ZapZap' : null].filter(Boolean).join(' · ') : a.reason), a.ok && a.hint ? el('small', { class: 'hint' }, a.hint) : null))),
       ].filter(Boolean));
     };

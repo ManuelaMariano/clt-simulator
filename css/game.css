@@ -1,5 +1,5 @@
 /* Tela da partida. Em pé, uma coluna que cabe na altura do aparelho; deitada ou no computador, três colunas. */
-.game { --layout: tall; display: grid; height: 100dvh; grid-template: auto auto minmax(0, 1fr) auto / minmax(0, 1fr); max-width: 52rem; margin: auto; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); overflow: hidden; }
+.game { --layout: tall; display: grid; height: 100dvh; grid-template: auto auto auto auto minmax(0, 1fr) auto / minmax(0, 1fr); max-width: 52rem; margin: auto; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); overflow: hidden; }
 .square { display: grid; place-items: center; width: 44px; height: 44px; flex: none; padding: 0; border: 0; background: var(--panel-2); color: var(--cream); font: 400 1.7rem/1 var(--title); box-shadow: inset 0 -3px 0 rgba(0,0,0,.28), inset 0 2px 0 rgba(255,255,255,.12); }
 .square:hover { background: #4b3387; }
 .link { min-height: 32px; padding: 0 .3rem; border: 0; background: transparent; color: var(--soft); font-size: .88rem; text-decoration: underline; text-underline-offset: 3px; }
@@ -34,39 +34,41 @@
 .spots { pointer-events: none; } .spots > * { pointer-events: auto; }
 .floats { pointer-events: none; }
 .spot { position: absolute; border: 0; background: transparent; padding: 0; }
-.dot-mark { position: absolute; left: 50%; top: 26%; width: 8px; height: 8px; margin-left: -4px; background: var(--yellow); box-shadow: 0 0 0 2px var(--ink); transform: rotate(45deg); opacity: .85; pointer-events: none; }
-.exit .dot-mark { background: var(--green); }
 .spot span { position: absolute; left: 50%; top: 4px; z-index: 3; transform: translate(-50%, -100%); padding: 0 .45rem; background: var(--ink); color: var(--yellow); font: 400 1.15rem/1.35 var(--title); white-space: nowrap; opacity: 0; pointer-events: none; }
 .spot.npc span { color: var(--cream); }
 .spot:hover, .spot:focus-visible { z-index: 4; } .spot:focus-visible { outline: 3px solid var(--yellow); outline-offset: -3px; }
-.spot:hover span, .spot:focus-visible span { opacity: 1; } .spot:hover .dot-mark { transform: rotate(45deg) scale(1.4); opacity: 1; }
-.spots.named span { opacity: 1; font-size: .98rem; }
+.spot:hover span, .spot:focus-visible span { opacity: 1; }
 .place-name { position: absolute; left: 8px; top: 8px; padding: .05rem .55rem; background: var(--ink); font: 400 1.35rem/1.3 var(--title); pointer-events: none; }
-.stage-tools { position: absolute; right: 8px; bottom: 8px; display: grid; gap: 6px; } .stage-tools .square { background: rgba(42, 26, 78, .92); }
 .skip-hint { position: absolute; left: 8px; bottom: 8px; padding: .1rem .6rem; background: var(--ink); color: var(--soft); font-size: .85rem; pointer-events: none; }
 .passing { position: absolute; left: 50%; top: 8px; transform: translateX(-50%); display: grid; justify-items: center; gap: 2px; min-width: 9.5rem; padding: .35rem .9rem .5rem; background: var(--ink); box-shadow: 0 0 0 3px var(--yellow); pointer-events: none; text-align: center; }
 .passing span { font-size: .88rem; } .passing b { font: 400 2.2rem/1 var(--title); color: var(--yellow); font-variant-numeric: tabular-nums; } .passing .meter { width: 100%; margin: .15rem 0 0; height: 6px; background: var(--panel-2); }
 
 /* Painel de baixo: necessidades, agora e rotinas */
-.side-panel { display: flex; flex-direction: column; gap: 8px; min-height: 0; padding: 8px 8px 6px; overflow-y: auto; overscroll-behavior: contain; background: var(--night); }
+.side-panel { display: grid; gap: 6px; padding: 6px 8px 0; background: var(--night); }
+/* Lugares: todos à vista, um toque para ir */
+.places { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; padding: 6px 8px 0; background: var(--night); }
+.places .place { position: relative; display: grid; justify-items: center; align-content: center; gap: 1px; min-height: 46px; padding: 2px 1px; text-align: center; font-size: .74rem; font-weight: 700; line-height: 1.05; }
+.places .place .px-icon { width: 20px !important; height: 20px !important; } .places .place span { max-width: 100%; overflow: hidden; } .places .full-name { display: none; }
+.places .place.shut > * { opacity: .55; } .places .new { position: absolute; right: 3px; top: 3px; width: 7px; height: 7px; background: var(--yellow); }
+/* O que dá para fazer aqui: cartões em páginas, sem rolagem */
+.here { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; align-content: start; min-height: 0; padding: 6px 8px; overflow-y: auto; background: var(--night); }
+.here .line { min-width: 0; min-height: 50px; padding: .25rem .6rem; gap: .45rem; } .here .line strong { font-size: .93rem; line-height: 1.1; } .here .line small { font-size: .78rem; line-height: 1.1; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } .here .line:not(.off):not(.extra):not(.someone) { box-shadow: inset 4px 0 0 var(--green); } .here .someone { box-shadow: inset 4px 0 0 #ff9ff3; } .here .avatar { flex: none; }
+.off-page { display: none !important; } .paged { overflow: hidden !important; }
+.pager { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: 1rem; height: 40px; margin-top: 4px; font-weight: 700; font-size: .92rem; } .pager button { width: 58px; height: 38px; border: 0; background: var(--panel-2); font: 400 1.7rem/1 var(--title); } .pager button:disabled { opacity: .35; }
 .attrs { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; }
-.attr { display: grid; justify-items: center; align-content: center; gap: 2px; min-width: 0; min-height: 58px; padding: 4px 4px 5px; border: 0; background: var(--panel); font-size: .84rem; }
+.attr { display: grid; justify-items: center; align-content: center; gap: 2px; min-width: 0; min-height: 52px; padding: 4px 4px 5px; border: 0; background: var(--panel); font-size: .84rem; }
 .attr:hover { background: var(--panel-2); }
 .attr > span { display: none; } .attr b { font: 400 1.15rem/1 var(--title); font-variant-numeric: tabular-nums; }
 .bar { width: 100%; height: 6px; background: var(--ink); }
 .bar i { display: block; height: 100%; background: var(--green); transition: width .4s steps(10); } .bar.inv i { background: #ff8a3d; } .bar.big { height: 14px; margin: .7rem 0; } .bar.low i { background: var(--pink); }
 .attr.alert { box-shadow: inset 0 0 0 2px var(--pink); } .attr.alert .bar i { background: var(--pink); } .attr.alert b { color: var(--pink); }
 .attrs.full { grid-template-columns: 1fr 1fr; gap: 6px; margin-top: .8rem; } .full .attr { grid-template-columns: auto 1fr auto; justify-items: start; padding: 8px 10px; background: var(--ink); } .full .attr > span { display: block; } .full .bar { grid-column: 1 / -1; }
-.now { display: grid; gap: 8px; align-content: start; }
-.what { width: 100%; margin: 0; min-height: 46px; box-shadow: inset 0 -4px 0 rgba(0,0,0,.22), inset 0 3px 0 rgba(255,255,255,.3); }
+.now { display: none; gap: 8px; align-content: start; }
 .missions { display: grid; gap: 5px; } .missions h3 { margin: .7rem 0 .1rem; } .panel-head { display: flex; align-items: baseline; justify-content: space-between; } .panel-head h3 { margin: 0; }
-.mission { display: flex; align-items: center; gap: .6rem; min-height: 44px; padding: .3rem .65rem; border: 0; text-align: left; line-height: 1.18; background: var(--panel); box-shadow: inset 4px 0 0 var(--blue); }
-.mission:hover { background: var(--panel-2); } .mission.obrigacao { box-shadow: inset 4px 0 0 var(--yellow); } .mission.especial { box-shadow: inset 4px 0 0 #ff9ff3; }
+.mission { display: flex; align-items: center; gap: .6rem; min-height: 44px; padding: .3rem .65rem; border: 0; text-align: left; line-height: 1.18; background: var(--panel); box-shadow: inset 4px 0 0 var(--yellow); }
+.mission:hover { background: var(--panel-2); }
 .mission strong { display: block; font-size: .95rem; } .mission small { display: block; font-size: .82rem; } .mission.feita, .mission.perdida, .mission.adiada { background: #211540; } .mission.feita strong { color: var(--green); } .mission.perdida strong { color: var(--soft); text-decoration: line-through; }
-.track { display: block; height: 5px; margin-top: 4px; background: var(--ink); } .track b { display: block; height: 100%; background: var(--blue); }
-.routines { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip-btn { display: inline-flex; align-items: center; gap: .4rem; min-height: 42px; padding: .2rem .7rem; border: 0; background: var(--panel-2); font-size: .9rem; font-weight: 700; } .chip-btn:hover { background: #4b3387; }
-.shift-card { display: grid; gap: 4px; padding: .5rem .7rem; background: var(--panel); box-shadow: inset 4px 0 0 var(--green); } .shift-card .btn { width: calc(100% - 6px); }
 .notices { display: grid; gap: 6px; } .notices:not(:has(> :not([hidden]))) { display: none; } .notices .due, .notices .tip { margin: 0; padding: .35rem .6rem; box-shadow: inset 4px 0 0 var(--yellow); font-size: .92rem; } .notices .due.atrasada { box-shadow: inset 4px 0 0 var(--pink); } .notices .tip { box-shadow: inset 4px 0 0 var(--blue); }
 
 /* Botões principais */
@@ -86,7 +88,7 @@
 .sides { display: grid; gap: .6rem; margin: .7rem 0; } .sides > div { display: grid; gap: .3rem; } .sides p { margin: 0; }
 .warn { display: flex; align-items: center; gap: .6rem; padding: .5rem .7rem; background: #4a1836; box-shadow: inset 4px 0 0 var(--pink); } .warn.light { background: var(--ink); box-shadow: inset 4px 0 0 var(--yellow); }
 .steps { margin: .4rem 0; padding-left: 1.4rem; }
-.sheet .map { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; } .sheet h3:first-of-type { margin-top: .3rem; }
+.sheet h3:first-of-type { margin-top: .3rem; }
 .place { display: flex; align-items: center; gap: .55rem; min-width: 0; min-height: 56px; padding: .35rem .6rem; border: 0; text-align: left; line-height: 1.15; background: var(--panel-2); } .place:hover { background: #4b3387; } .place small { display: block; font-size: .82rem; } .place.shut { background: #211540; } .place.shut strong { opacity: .6; }
 .place.on { background: var(--yellow); color: var(--ink); } .place.on small { color: #4b3b73; } .who { display: flex; } .who .avatar + .avatar { margin-left: -8px; }
 .people-row { display: flex; flex-wrap: wrap; gap: 6px; margin: .4rem 0; } .person-chip { display: inline-flex; align-items: center; gap: .5rem; min-height: 46px; padding: .2rem .7rem .2rem .25rem; border: 0; background: var(--ink); font-weight: 700; } button.person-chip:hover { background: #4b3387; }
@@ -112,19 +114,18 @@
   .sheet .btn.wide { margin-inline: 3px; }
 }
 @media (max-width: 380px) { .talks { grid-template-columns: 1fr; } .hud { gap: 5px 6px; padding-inline: 6px; } .moods { gap: 2px; } .moods .mood { width: 36px; } .square { width: 40px; } .clock-ico { width: 34px; } .wallet small { font-size: .7rem; } .wallet b { font-size: 1.3rem; } }
-@media (min-width: 600px) { .hud { grid-template: "clock wallet next moods acts" auto / auto auto minmax(8rem, 1fr) auto auto; gap: 14px; } .wallet { justify-items: start; text-align: left; } .now { grid-template-columns: 1fr 1fr; } .now .what, .now .routines { grid-column: 1 / -1; } .now .missions { grid-column: 1 / -1; grid-template-columns: 1fr 1fr; } .now .panel-head { grid-column: 1 / -1; } .now .shift-card { grid-column: 1 / -1; } }
-/* Aparelho baixo: o cenário manda, e o resto rola dentro do painel */
+@media (min-width: 600px) { .hud { grid-template: "clock wallet next moods acts" auto / auto auto minmax(8rem, 1fr) auto auto; gap: 14px; } .wallet { justify-items: start; text-align: left; } .here { grid-template-columns: repeat(3, minmax(0, 1fr)); } .places .place { font-size: .86rem; } }
 @media (max-height: 700px) and (max-width: 1079px) { .dock-btn { min-height: 48px; } }
 
 @media (min-width: 1080px), (min-width: 760px) and (orientation: landscape) {
-  .game { --layout: wide; max-width: none; grid-template: "hud hud hud" auto "side stage phone" minmax(0, 1fr) "side dock phone" auto / clamp(15.5rem, 21vw, 23rem) minmax(0, 1fr) clamp(19rem, 25vw, 25rem); }
+  .game { --layout: wide; max-width: none; grid-template: "hud hud hud" auto "side stage phone" minmax(0, 1fr) "side places phone" auto "side here phone" clamp(118px, 24vh, 230px) "side dock phone" auto / clamp(15.5rem, 21vw, 23rem) minmax(0, 1fr) clamp(19rem, 25vw, 25rem); }
   .hud { grid-area: hud; padding: 8px 14px; gap: 18px; grid-template-columns: auto auto minmax(10rem, 22rem) minmax(0, 1fr) auto; }
   .clock-time { font-size: 2.1rem; } .wallet b { font-size: 1.95rem; } .wallet small { font-size: .85rem; } .moods .mood { width: 44px; height: 46px; } .moods .mood .px-icon { width: 30px !important; height: 30px !important; }
-  .stage { grid-area: stage; } .side-panel { grid-area: side; padding: 12px; gap: 12px; } .phone-wrap { grid-area: phone; min-height: 0; padding: 12px; } .phone { height: 100%; max-height: 50rem; margin: 0 auto; }
-  .now, .now .missions { grid-template-columns: minmax(0, 1fr); }
+  .stage { grid-area: stage; } .side-panel { grid-area: side; align-content: start; min-height: 0; padding: 12px; gap: 12px; overflow-y: auto; overscroll-behavior: contain; } .places { grid-area: places; grid-template-columns: repeat(7, minmax(0, 1fr)); padding-top: 8px; } .places .place { display: flex; justify-content: center; gap: .4rem; min-height: 40px; font-size: .9rem; } .places .full-name { display: block; } .places .short-name { display: none; } .here { grid-area: here; grid-template-columns: repeat(auto-fill, minmax(12.5rem, 1fr)); } .phone-wrap { grid-area: phone; min-height: 0; padding: 12px; } .phone { height: 100%; max-height: 50rem; margin: 0 auto; }
+  .now { display: grid; }
   .attrs:not(.full) { grid-template-columns: 1fr 1fr; gap: 6px; } .attrs:not(.full) .bar { grid-column: 1 / -1; } .attrs:not(.full) .attr { grid-template-columns: auto 1fr auto; column-gap: 5px; min-height: 44px; padding: 6px 8px; } .attrs:not(.full) .attr > span { display: block; justify-self: start; font-size: .8rem; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
   .dock { grid-area: dock; display: flex; justify-content: center; gap: 8px; box-shadow: none; background: var(--night); padding: 8px; } .dock-btn { display: flex; align-items: center; gap: .55rem; min-height: 48px; padding: 0 1rem; background: var(--panel); font-size: .98rem; } .dock-btn .badge { position: static; } .dock .phone-fab { display: none; }
-  .place-name { font-size: 1.7rem; } .sheet .map { grid-template-columns: repeat(3, 1fr); }
+  .place-name { font-size: 1.7rem; }
 }
 .modal { overflow-x: hidden; overflow-wrap: anywhere; } .sum > div { min-width: 0; } @media (max-width: 430px) { .sum { grid-template-columns: repeat(auto-fit, minmax(5.6rem, auto)); gap: 5px; } .sum div { padding: .45rem .4rem; } .sum b { font-size: 1.25rem; white-space: nowrap; } .sum-mood b { font-size: 1.05rem !important; } }
 .panel-head .link { min-height: 40px; }
@@ -147,3 +148,10 @@
 @media (max-width: 420px) { .compare { font-size: .9rem; } .compare th, .compare td { padding: .35rem .25rem; } }
 .facts li { padding: .2rem 0; } .month-view .facts { margin-top: .8rem; } .year-view { padding: 1.2rem; background: var(--panel); box-shadow: var(--frame); } .hints li { display: flex; align-items: center; gap: .4rem; padding: .2rem 0; }
 .end-hero .btn { margin-top: .6rem; }
+/* Aparelho deitado: pouca altura. Lugares em uma faixa, e o que dá para fazer vai para a coluna da esquerda */
+@media (max-height: 560px) and (min-width: 760px) and (orientation: landscape) {
+  .game { grid-template: "hud hud" auto "side stage" auto "here stage" minmax(0, 1fr) "here places" auto "here dock" auto / minmax(17rem, 40vw) minmax(0, 1fr); }
+  .places { grid-template-columns: repeat(13, minmax(0, 1fr)); gap: 3px; } .places .place { min-height: 38px; } .places .place span { display: none !important; }
+  .side-panel { padding: 6px; gap: 4px; } .now { display: none; } .attrs:not(.full) { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; } .attrs:not(.full) .attr { min-height: 36px; padding: 3px 5px; } .attrs:not(.full) .attr > span { display: none; }
+  .here { grid-template-columns: 1fr 1fr; } .hud { grid-template-columns: auto auto minmax(8rem, 1fr) auto auto; gap: 10px; } .dock { padding: 4px; gap: 4px; } .dock-btn { min-height: 40px; padding: 0 .5rem; font-size: .84rem; gap: .3rem; } .dock-btn .px-icon { width: 20px !important; height: 20px !important; }
+}

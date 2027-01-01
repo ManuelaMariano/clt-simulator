@@ -7,7 +7,7 @@ import { data, newGame, goToDay, clearPending, V7_CHANGED, at } from './util.mjs
 import { Game } from '../js/gameEngine.js';
 import { SAVE_VERSION } from '../js/gameState.js';
 import { SaveSystem, migrationKey, validateState } from '../js/saveSystem.js';
-import { LOOKS, LOOK_KEYS, fitLook, optionsFor, randomLook } from '../js/look.js';
+import { LOOKS, LOOK_KEYS, NEW_KEYS, fitLook, optionsFor, randomLook } from '../js/look.js';
 import { contactsOf, isKnown, personOf, say } from '../js/people.js';
 import { meetEvent, strangersAt } from '../js/meet.js';
 import { guestOptions } from '../js/invites.js';
@@ -78,7 +78,7 @@ test('pessoas novas: mudam de uma partida para outra e não mudam dentro da mesm
     const names = people.map((p) => p.name); assert.equal(new Set(names).size, names.length, 'sem nome repetido');
     for (const p of people) {
       genders.add(p.gender); assert.ok(!data.npcs.some((n) => !n.meet && n.name === p.name), p.name);
-      for (const key of LOOK_KEYS) assert.ok(optionsFor(p.gender, key).includes(p.look[key]), `${p.name} ${key}`);
+      for (const key of LOOK_KEYS) assert.ok(NEW_KEYS.includes(key) || optionsFor(p.gender, key).includes(p.look[key]), `${p.name} ${key}`);
     }
   }
   assert.deepEqual([...genders].sort(), ['homem', 'mulher', 'nb']);

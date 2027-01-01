@@ -2,11 +2,11 @@
 
 **Cansado, Liso e Tentando.**
 
-Jogo em pixel art sobre trabalho, boletos e vida adulta no Brasil. O primeiro mês é para sobreviver. Os seguintes são para construir uma vida. **347 eventos, 27 histórias, 14 sonhos, 62 conquistas e 15 finais.** JavaScript puro, sem frameworks.
+Jogo em pixel art sobre trabalho, boletos e vida adulta no Brasil. O primeiro mês é para sobreviver. Os seguintes são para construir uma vida. **369 eventos, 29 histórias, 14 sonhos, 62 conquistas e 15 finais.** JavaScript puro, sem frameworks.
 
 **[Jogar agora no navegador](https://manuelamariano.github.io/clt-simulator/)**
 
-![O jogo no computador: necessidades e missões à esquerda, a praça no meio e o celular à direita](docs/capturas/computador.png)
+![O jogo no computador: necessidades e rotina à esquerda, a praça e os lugares no meio, o celular à direita](docs/capturas/computador.png)
 
 ## O jogo
 
@@ -18,9 +18,9 @@ A pergunta não é qual é a sua profissão, e sim em que condições você trab
 - **As pessoas também vivem:** trocam de emprego, namoram, mudam de cidade, postam no Espia e fofocam com quem conhecem.
 - **Ano brasileiro:** 19 datas, do carnaval à confraternização da firma, e um resumo do ano para baixar.
 - **O dia é seu, de minuto em minuto:** cada atividade dura um tempo, e várias deixam escolher quanto. Dá para chegar cedo, atrasar, avisar, faltar ou virar a noite.
-- **27 histórias com escolhas**, 11 delas só do Modo Vida e com duração de meses, com capítulos e desfechos diferentes. O que você faz hoje volta duas semanas depois.
-- **Missões do dia e "O que fazer agora?":** sempre há um próximo passo, com o motivo. Nada é executado sem você confirmar.
-- **O cenário é o menu:** toque na cama, na geladeira ou na porta. As pessoas têm rotina, entram, saem e conversam.
+- **29 histórias com escolhas**, 13 delas só do Modo Vida e com duração de meses, com capítulos e desfechos diferentes. O que você faz hoje volta duas semanas depois.
+- **Rotina básica e o resto livre:** trabalho, aula, conta e combinado ficam na Agenda. Fora isso, você faz o que quiser. "E agora?" sugere caminhos para quem pedir.
+- **Tudo à vista:** os lugares e o que dá para fazer ficam na tela. No celular, páginas no lugar de rolagem. As pessoas têm rotina, entram, saem e conversam.
 - **37 emoções:** ficam ao lado do relógio, com ícone próprio. Um toque explica o que cada uma faz e leva até onde ela melhora.
 - **Convites pelo ZapZap:** aceite, sugira algo mais barato, mude o dia, leve alguém ou diga não. Cada resposta tem consequência.
 - **Dinheiro ou vida:** quem aceita tudo termina feliz e devendo. Quem só guarda termina com saldo e sem amigos.
@@ -28,10 +28,12 @@ A pergunta não é qual é a sua profissão, e sim em que condições você trab
 - **Escalas de verdade:** 5x2, 5x2 alternada, 6x1, 12x36, meio período e flexível, calculadas dia a dia entre os meses.
 - **TrampoJá:** vagas que se renovam, entrevistas, propostas, negociação, promoções e bicos.
 - **9 jeitos de encarar o expediente**, do "dar o máximo" ao "enrolar no banheiro".
-- **347 eventos** que respeitam a sua situação: sem emprego, sem mensagem do chefe.
-- **13 cenários**, celular com 11 aplicativos, 8 personagens, 16 pessoas para conhecer, 62 conquistas e 15 finais.
-- **Tutorial que se joga:** 29 passos em modo treino, sem gastar nada da sua partida. Dá para pular, continuar depois e refazer.
-- **Personagem do seu jeito:** gênero, visual correspondente e textos que acompanham.
+- **369 eventos** que respeitam a sua situação: sem emprego, sem mensagem do chefe.
+- **13 cenários**, celular com 11 aplicativos, sua família, 6 personagens fixos, 16 pessoas para conhecer, 62 conquistas e 15 finais.
+- **Tutorial que se joga:** 28 passos em modo treino, sem gastar nada da sua partida. Dá para pular, continuar depois e refazer.
+- **Personagem do seu jeito:** cabelo, rosto, olhos, corpo, roupa, cores de cada peça e acessórios, com textos que acompanham o gênero.
+- **Sua família:** pai, irmã, irmão, avó, tia e priminho. Você escolhe quem existe, com nome e cara.
+- **Quem é quem:** cada contato tem relação, idade, o que faz, do que gosta e o que vocês viveram.
 - **Gente nova em cada lugar:** puxe papo, faça amizade e receba convites. As pessoas mudam a cada partida.
 - **Você decide:** amizade, ficar ou namorar, com quem quiser.
 - **Vida social:** romance opcional, ex só para quem quiser e nome e visual dos contatos editáveis no ZapZap.
@@ -39,15 +41,15 @@ A pergunta não é qual é a sua profissão, e sim em que condições você trab
 - **Personagens animados:** oito direções, expressões e uma pose para cada atividade.
 - **3 espaços de save**, com exportação e importação. Partidas de todas as versões anteriores continuam funcionando.
 
-| No celular | Missões | Expediente | Alguém novo |
+| No celular | Agenda | Sua família | Quem é |
 | --- | --- | --- | --- |
-| ![Praça no celular](docs/capturas/celular.png) | ![Missões de hoje](docs/capturas/missoes.png) | ![Escolha do ritmo no trabalho](docs/capturas/expediente.png) | ![Conversa com alguém na praça](docs/capturas/gente-nova.png) |
+| ![Praça no celular](docs/capturas/celular.png) | ![Rotina de hoje na Agenda](docs/capturas/agenda.png) | ![Quem faz parte da família](docs/capturas/familia.png) | ![Ficha de uma pessoa no ZapZap](docs/capturas/quem-e.png) |
 
 ![Modo Vida: resumo do ano, sonhos, investimentos e a rede social do jogo](docs/capturas/modo-vida.png)
 
-| Emoções | Tutorial | Consequências | Fim do mês |
+| Visual | Tutorial | Alguém novo | Fim do mês |
 | --- | --- | --- | --- |
-| ![Lista de emoções na ficha do personagem](docs/capturas/emocao.png) | ![Passo do tutorial](docs/capturas/tutorial.png) | ![Consequência de uma escolha antiga, com três respostas](docs/capturas/historia.png) | ![Final e nota](docs/capturas/final.png) |
+| ![Opções de aparência na criação](docs/capturas/criacao.png) | ![Passo do tutorial](docs/capturas/tutorial.png) | ![Conversa com alguém na praça](docs/capturas/gente-nova.png) | ![Final e nota](docs/capturas/final.png) |
 
 ![Personagem antes e depois do redesenho, parado, andando e em atividades](docs/capturas/personagem.png)
 
@@ -87,7 +89,7 @@ js/
   routine.js       deslocamento, sono, compromissos e conflitos
   duty.js, shift.js      hora de sair, atraso e expediente em partes
   stories.js, memory.js  histórias, capítulos e o que os outros lembram
-  missions.js, advisor.js, progress.js   missões, sugestões e as quatro semanas
+  missions.js, advisor.js, progress.js   rotina do dia, sugestões e as quatro semanas
   presence.js, talk.js   quem está onde e o que diz
   quickRoutines.js       rotinas rápidas
   calendar.js      escalas, turnos, folgas e agenda

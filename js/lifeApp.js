@@ -109,9 +109,11 @@ export function renderLife(ph) {
   const { s, ui, data } = ph, at = ph.view?.at;
   if (at && VIEWS[at]) return [el('h3', { class: 'first' }, SECTIONS.find((x) => x[0] === at)[1]), !s.vida.on && NEEDS_LIFE.includes(at) ? p('Isto abre quando o primeiro mês acabar e você escolher continuar a história.', 'result') : VIEWS[at](ph)];
   const hints = hintList(ui, (go) => { if (go.app === 'vida') ph.open('vida', go.view); else ui.goHelp(go); });
-  return [
+  const parts = [
     el('div', { class: 'balance' }, el('small', {}, s.vida.on ? `${MONTHS[monthOfYear(s.month) - 1]}, ano ${yearOf(s.month)} · mês ${s.month} da sua vida adulta` : 'Primeiro mês'), el('b', {}, formatMoney(patrimonyOf(s, data))), el('small', {}, 'patrimônio, já sem as dívidas'), s.job.active && s.vida.on ? el('small', {}, `Trabalha em: ${companyOf(s.job).name.toLowerCase()}`) : null),
     s.vida.on ? [el('h3', {}, 'Hoje na sua vida'), hints.length ? el('div', { class: 'ways' }, hints) : p('Nada urgente. Um dia normal também é vida.')] : p('Sobreviva ao mês. Depois dele, sua história continua, e este aplicativo ganha sonhos, moradia, cursos e viagens.', 'result'),
     el('div', { class: 'life-grid' }, SECTIONS.map(([id, name, ico]) => el('button', { type: 'button', class: 'life-btn', data: { life: id }, onClick: () => ph.open('vida', { at: id }) }, icon(ico, 26), el('span', {}, name)))),
   ];
+  // Em tela pequena, o menu vem antes das novidades para caber na primeira página
+  return ui.small ? [parts[0], parts[2], parts[1]].flat() : parts;
 }

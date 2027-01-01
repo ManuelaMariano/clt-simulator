@@ -19,7 +19,7 @@ import * as meeting from './meet.js';
 import { faceActions, faceToFace } from './talk.js';
 import { nextSeen, presentAt } from './presence.js';
 import { freshNews, newsEvent, tellNews } from './npcLife.js';
-import { cleanPerson, contactsOf, isKnown, originalOf, personOf, pinPar, say } from './people.js';
+import { cleanPerson, contactsOf, isKnown, originalOf, personOf, pinPar, say, settleFamily } from './people.js';
 import { checkAchievements } from './achievements.js';
 import { monthRecord, retrospective } from './endings.js';
 import { pickObjectives } from './objectives.js';
@@ -27,6 +27,7 @@ import { clearExpired, feelProud, moodEffects, moodsOf, nightEffects, noteMoods,
 import { random, randomInt } from './rng.js';
 import { remember } from './memory.js';
 import { dueStory, noteShown, openStories, planStories, settleStory, storyEvent, storyLog } from './stories.js';
+import { contextOf, peopleIn, relationOf } from './who.js';
 import { dailyMissions, checkMissions, closeMissions, missionsOf } from './missions.js';
 import { advise } from './advisor.js';
 import { opensOn, phaseOf } from './progress.js';
@@ -103,6 +104,8 @@ export class Game {
   agenda() { return commitmentsOf(this.state, this.data); }
   nextUp() { return nextCommitment(this.state, this.data); }
   /** Missões de hoje com o andamento, histórias do mês e a semana em que a partida está. */
+  /** A ficha de alguém: quem é, o que faz, do que gosta, com quem fala e o que vocês viveram. */
+  about(id) { return contextOf(this.state, this.data, id); }
   missions() { return missionsOf(this.state, this.data).map((m) => ({ ...m, title: this.say(m.title), text: this.say(m.text) })); }
   stories() { const tell = (x) => ({ ...x, title: this.say(x.title), hook: this.say(x.hook), ...(x.ending ? { ending: { ...x.ending, title: this.say(x.ending.title), text: this.say(x.ending.text) } } : {}) }); const log = storyLog(this.state, this.data); return { open: log.open.map(tell), done: log.done.map(tell) }; }
   phase() { return phaseOf(this.state.day); }
@@ -130,7 +133,7 @@ export class Game {
       : tellNews(this.state, castWho(eventFor(this.state, this.data.events.find((e) => e.id === head.id), this.data), head.who), head.who);
     // Uma consequência diz de onde veio
     if (head.later) { const item = this.state.vida.later.find((x) => x.id === head.later); if (item) event.why = becauseOf(this.state, item); }
-    return { ...event, title: this.say(event.title), why: this.say(event.why), chapter: this.say(event.chapter), description: this.say(event.description), options: describeChoices(this.state, this.data, event).map((o) => ({ ...o, text: this.say(o.text) })) };
+    return { ...event, people: peopleIn(this.state, event).map((id) => ({ id, name: this.person(id).name, look: this.person(id).look, relation: relationOf(this.state, this.data, id) })), title: this.say(event.title), why: this.say(event.why), chapter: this.say(event.chapter), description: this.say(event.description), options: describeChoices(this.state, this.data, event).map((o) => ({ ...o, text: this.say(o.text) })) };
   }
 
   // ---------- Ações
@@ -550,6 +553,8 @@ export class Game {
       return { ok: true };
     }, { quiet: true });
   }
+  /** Quem faz parte da família, além da mãe. */
+  setFamily(list) { return this.#transaction((s) => { settleFamily(s, this.data, list); return { ok: true }; }, { quiet: true }); }
   setGym(active) {
     return this.#transaction((s) => {
       if (s.gym === active) return fail('Nada mudou.');

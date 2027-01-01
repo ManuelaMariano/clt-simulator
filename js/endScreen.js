@@ -11,6 +11,7 @@ import { MONTHS, monthOfYear } from './calendar.js';
 import { compareMonths, monthName, traitChanges, yearBook } from './yearbook.js';
 import { dreamsOf } from './dreams.js';
 import { shownTraits } from './traits.js';
+import { paginate } from './pager.js';
 
 const CATEGORY = { moradia: 'Moradia', contas: 'Contas', alimentacao: 'Alimentação', lazer: 'Lazer', compras: 'Compras', transporte: 'Transporte', saude: 'Saúde', casa: 'Casa', faculdade: 'Faculdade', familia: 'Família', juros: 'Juros e multas', negocio: 'Negócio', faltas: 'Faltas', outros: 'Outros' };
 const FILE = 'clt-simulator-resultado.png';
@@ -44,7 +45,7 @@ export function showEnding(ui) {
     return 'Este navegador não compartilha imagens. Baixei para você postar.';
   };
 
-  ui.screen('end', el('section', { class: `end-hero ${r.victory ? 'win' : 'lose'}` }, art, el('div', {}, el('p', { class: 'event-tag' }, `Fim de ${s.vida.on ? monthName(s.month).toLowerCase() : 'mês'}: ${r.victory ? 'no azul' : 'no vermelho'}`), el('h1', {}, r.title), el('p', {}, r.text), button('Continuar minha história', () => ui.continueLife(), { cls: 'primary', ico: 'play', data: { go: 'continuar' } }))),
+  const parts = [el('section', { class: `end-hero ${r.victory ? 'win' : 'lose'}` }, art, el('div', {}, el('p', { class: 'event-tag' }, `Fim de ${s.vida.on ? monthName(s.month).toLowerCase() : 'mês'}: ${r.victory ? 'no azul' : 'no vermelho'}`), el('h1', {}, r.title), el('p', {}, r.text), button('Continuar minha história', () => ui.continueLife(), { cls: 'primary', ico: 'play', data: { go: 'continuar' } }))),
     book ? yearSection(ui, book, withImage) : null,
     el('section', { class: 'score' }, el('div', { class: `rank ${r.score.rank}`, role: 'img', 'aria-label': `Classificação ${r.score.rank}` }, r.score.rank), el('div', {}, el('h2', {}, `${r.score.total} pontos de 1.000`), el('p', { class: 'rank-title' }, r.rankTitle), r.score.heldBack ? el('p', { class: 'neg' }, `Tinha pontos para nota S, mas ela pede ${S_LIFE.happiness} de felicidade e ${S_LIFE.social} de vida social no dia 30.`) : null, el('div', { class: 'chips' }, Object.entries(r.score.parts).map(([k, v]) => el('span', { class: 'chip' }, `${k[0].toUpperCase()}${k.slice(1)}: ${v}`))),
       el('ul', { class: 'plain checks' }, s.objectives.map((id) => { const ok = r.score.done.includes(id); return el('li', { class: ok ? 'pos' : 'neg' }, `${ok ? '✓' : '✗'} ${OBJECTIVES[id].text}`); })))),
@@ -65,7 +66,29 @@ export function showEnding(ui) {
     el('section', {}, el('h2', {}, 'E agora?'), el('p', {}, s.vida.on ? 'O mês que vem começa com tudo do jeito que está: dinheiro, dívidas, pessoas e promessas.' : 'Você sobreviveu ao mês. Se continuar, tudo fica: emprego, contas, amizades e o que você deixou pendente.'),
       el('div', { class: 'end-go' }, button('Continuar minha história', () => ui.continueLife(), { cls: 'primary big-choice', ico: 'play' }), button('Começar uma nova vida', () => ui.playAgain(), { cls: 'big-choice', ico: 'star', data: { go: 'nova' } }), button('Voltar ao menu', () => ui.menu(), { cls: 'ghost big-choice', ico: 'home', data: { go: 'menu' } }))),
     el('div', { class: 'end-go' }, button('Baixar imagem', withImage(async (c) => { await downloadImage(c, FILE); return 'Imagem pronta para postar.'; }), { ico: 'star' }),
-      canShare() ? button('Compartilhar', withImage(share), { ico: 'socialapp' }) : null, button('Todas as conquistas', () => ui.achievementsDialog(), { ico: 'reputation' }), s.months.length > 1 ? button('Histórico', () => ui.historyDialog(), { ico: 'book' }) : null));
+      canShare() ? button('Compartilhar', withImage(share), { ico: 'socialapp' }) : null, button('Todas as conquistas', () => ui.achievementsDialog(), { ico: 'reputation' }), s.months.length > 1 ? button('Histórico', () => ui.historyDialog(), { ico: 'book' }) : null)];
+  // Em tela grande tudo fica numa página só. No celular, cada assunto é uma aba e nada depende de rolar até o fim.
+  const [hero, year, score, money, month, moments, charts, life, tales_, going_, bonds, changes, trophies, next, share_] = parts;
+  const TABS = [['Resumo', [hero, score]], ['Ano', [year]], ['Mês', [month]], ['Dinheiro', [money, moments, charts]], ['Vida', [life, changes]], ['Gente', [bonds, tales_, going_]], ['Mais', [next, share_, trophies]]].map(([name, list]) => [name, list.filter(Boolean)]).filter(([, list]) => list.length);
+  const body = el('div', { class: 'end-body' }), pages = {};
+  let tab = 0;
+  function draw(focus = false) {
+    const box = body.parentElement, { small } = ui;
+    box.classList.toggle('tabbed', small);
+    for (const n of [bar, foot]) n.hidden = !small;
+    for (const n of box.querySelectorAll('.off-page')) n.classList.remove('off-page');
+    if (!small) { body.replaceChildren(...parts.filter(Boolean)); body.classList.remove('paged'); return; }
+    body.replaceChildren(...TABS[tab][1]);
+    [...bar.children].forEach((b, n) => { b.setAttribute('aria-selected', String(n === tab)); b.tabIndex = n === tab ? 0 : -1; });
+    paginate(body, { store: pages, key: tab });
+    if (focus) bar.children[tab].focus({ preventScroll: true });
+  }
+  const bar = el('div', { class: 'tabs', role: 'tablist', onKeydown: (e) => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { tab = (tab + d + TABS.length) % TABS.length; draw(true); } } },
+    TABS.map(([name], n) => el('button', { type: 'button', role: 'tab', onClick: () => { tab = n; ui.sound.play('click'); draw(true); } }, name)));
+  const foot = el('div', { class: 'end-foot' }, button('Continuar minha história', () => ui.continueLife(), { cls: 'primary', ico: 'play', data: { go: 'continuar' } }));
+  ui.screen('end', bar, body, foot);
+  ui.refit = () => { if (body.isConnected) draw(); };
+  draw();
 }
 
 function lineChart(history) {
