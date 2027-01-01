@@ -1,6 +1,6 @@
 # Progresso do Modo Vida
 
-Atualizado em 31/12/2026. Versão 5.0.0, em teste. **Nada foi publicado:** o site continua na 3.2.0, e a 4.0.0 e a 5.0.0 esperam aprovação.
+Atualizado em 01/01/2027. Versão 5.0.0, publicada no site com a aprovação da Manuela. Ela já inclui a 4.0.0.
 
 ## Concluído
 
@@ -23,7 +23,6 @@ Atualizado em 31/12/2026. Versão 5.0.0, em teste. **Nada foi publicado:** o sit
 
 ## Pendente
 
-- Aprovação da Manuela para publicar.
 - Teste em aparelhos físicos, no Firefox e no Safari.
 
 ## Decisões técnicas
@@ -49,6 +48,5 @@ Resultados em [docs/TESTES.md](docs/TESTES.md).
 ## Próximos passos
 
 1. Receber o retorno da Manuela e corrigir.
-2. Publicar, quando ela liberar.
-3. Um desenho para cada casa.
-4. Mais respostas por tom nas conversas do dia a dia.
+2. Um desenho para cada casa.
+3. Mais respostas por tom nas conversas do dia a dia.

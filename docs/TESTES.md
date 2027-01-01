@@ -1,6 +1,6 @@
 # Relatório de testes
 
-Execução de 31/12/2026, versão 5.0.0 em teste, com Node.js 22 e Chromium.
+Execução de 31/12/2026, versão 5.0.0, com Node.js 22 e Chromium.
 
 | Suíte | Resultado | Como repetir |
 | --- | --- | --- |

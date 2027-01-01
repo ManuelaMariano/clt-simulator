@@ -1,6 +1,6 @@
 # Mudanças
 
-## 5.0.0, em teste (31/12/2026)
+## 5.0.0 (01/01/2027)
 
 ### Novo
 - **A história continua depois do dia 30.** Continuar, começar de novo ou voltar ao menu. Quem continua leva tudo, sem limite de meses.
