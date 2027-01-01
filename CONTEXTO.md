@@ -96,6 +96,6 @@ O par não é uma pessoa fixa. Em eventos, mensagens e convites de amor, use `{p
 
 ## Estado atual
 
-Versão 5.1.0, com save na versão 9, no branch `modo-vida` para teste. No site está a 5.0.0. O que falta e o que se sabe que ainda não está bom fica em [PROGRESSO.md](PROGRESSO.md).
+Versão 5.1.0, com save na versão 9, publicada. O que falta e o que se sabe que ainda não está bom fica em [PROGRESSO.md](PROGRESSO.md).
 
 Nada do Modo Vida vale no primeiro mês: tudo confere `state.vida.on`, que liga na primeira virada. O motor do Modo Vida está em [docs/MODO-VIDA.md](docs/MODO-VIDA.md).

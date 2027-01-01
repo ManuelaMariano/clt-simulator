@@ -1,6 +1,6 @@
 # Progresso do Modo Vida
 
-Atualizado em 01/01/2027. Versão 5.1.0, no branch `modo-vida` para a Manuela testar. No site está a 5.0.0.
+Atualizado em 01/01/2027. Versão 5.1.0, publicada no site com a aprovação da Manuela.
 
 ## Concluído
 
